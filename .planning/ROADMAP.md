@@ -121,7 +121,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1 — Backend Foundation + Auth | 0/2 | Planned | - |
+| 1 — Backend Foundation + Auth | 2/2 | Executed | 2026-07-17 |
 | 2 — Training Plan Engine | 0/0 | Not started | - |
 | 3 — Workout Logging + Dashboard | 0/0 | Not started | - |
 | 4 — Mobile Shell | 0/0 | Not started | - |
