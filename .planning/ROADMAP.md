@@ -32,7 +32,11 @@
   3. Admin can deploy the full system (backend + database) with a single `docker compose up` command using multi-stage builds on alpine
   4. System exposes a health check endpoint and PostgreSQL migrations are automated
   5. JWT secret misconfiguration is detected at startup with a clear error message
-**Plans:** TBD
+**Plans:** 2 plans
+
+**Plans:**
+- [ ] `01-01-PLAN.md` — Core Infrastructure: scaffold, database schema, config, health check
+- [ ] `01-02-PLAN.md` — Auth System + Docker Deployment + CI
 
 ### Phase 2: Training Plan Engine
 **Goal:** Runners can browse, customize, and follow training plans generated from pre-built templates
@@ -117,7 +121,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1 — Backend Foundation + Auth | 0/0 | Not started | - |
+| 1 — Backend Foundation + Auth | 0/2 | Planned | - |
 | 2 — Training Plan Engine | 0/0 | Not started | - |
 | 3 — Workout Logging + Dashboard | 0/0 | Not started | - |
 | 4 — Mobile Shell | 0/0 | Not started | - |

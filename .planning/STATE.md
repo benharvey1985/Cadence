@@ -25,8 +25,8 @@
 | Dimension | Value |
 |-----------|-------|
 | **Phase** | Phase 1: Backend Foundation + Auth |
-| **Plan** | Not yet planned |
-| **Status** | Not started |
+| **Plan** | Planned (2 plans: 01-01 Core Infrastructure, 01-02 Auth + Docker + CI) |
+| **Status** | Planned |
 | **Progress** | ░░░░░░░░░░░░░░░░░░░░ (0%) |
 
 **Phase goal:** Users can securely access the system and the application can be deployed via Docker Compose
@@ -53,7 +53,7 @@
 |----------|--------------|-----------|-----------|
 | Backend framework | Express 5 | Async-native, largest ecosystem for open-source contributors | Initial |
 | ORM | Drizzle | SQL transparency, zero code generation, ~12KB gzip | Initial |
-| JWT library | jose 5.x | Zero-dependency, ESM-native, forced algorithm declarations | Initial |
+| JWT library | jose 6.x | Zero-dependency, ESM-native, forced algorithm declarations | Initial |
 | Mobile framework | React Native (Expo SDK 55+) | Code sharing, managed build pipeline | Initial |
 | Offline sync | WatermelonDB 4.0+ | Built-in sync protocol, SQLite-local, relational | Initial |
 | State management (mobile) | Zustand + TanStack Query | Client/server state separation, offline-first patterns | Initial |
@@ -64,15 +64,15 @@
 
 | Decision | Options | Needed By |
 |----------|---------|-----------|
-| Repository structure (monorepo vs separate repos) | Single repo with packages/ or separate backend/mobile repos | Phase 1 planning |
-| Port/host configuration for Docker | Env vars with defaults | Phase 1 planning |
-| CI platform | GitHub Actions | Phase 1 planning |
-| JWT secret generation on first startup | Auto-generate vs require user to set | Phase 1 planning |
+| Repository structure (monorepo vs separate repos) | ✅ Resolved — D-01: Single monorepo with packages/ | Phase 1 |
+| Port/host configuration for Docker | ✅ Resolved — D-08: Env vars with defaults | Phase 1 |
+| CI platform | ✅ Resolved — D-09: GitHub Actions | Phase 1 |
+| JWT secret generation on first startup | ✅ Resolved — D-11: Zod validates min 32 chars; auto-generation deferred to Phase 7 | Phase 1 |
 
 ### To-Do
 
-- [ ] Plan Phase 1: Backend Foundation + Auth
-- [ ] Execute Phase 1
+- [x] Plan Phase 1: Backend Foundation + Auth
+- [ ] Execute Phase 1 (2 plans, Wave 1 → Wave 2)
 - [ ] Verify Phase 1 completion
 
 ### Blockers
@@ -90,13 +90,14 @@ None yet.
 ## Session Continuity
 
 ### Current Focus
-Phase 1 context captured — proceeding to planning.
+Phase 1 planned with 2 plans — ready for execution.
 
 ### Next Actions
-1. `/gsd-plan-phase 1` to plan the first phase
+1. `/gsd-execute-phase 01` to execute Phase 1 (Wave 1: Plan 01, Wave 2: Plan 02)
 
 ### Open Questions for User
-- Phase 1 context captured — ready for planning.
+- The ROADMAP.md Phase 1 goal is not in user-story format (`As a... I want to... so that...`). MVP mode is enabled but the user story is derived in PLAN.md. Consider running `/gsd mvp-phase 1` to formalize if desired.
+- Plans are ready for review. Run `/gsd-execute-phase 01` to begin implementation.
 
 ### Environment Notes
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
