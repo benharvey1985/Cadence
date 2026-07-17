@@ -1,0 +1,130 @@
+# Roadmap: Cadence
+
+**Core Value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
+
+**Milestone:** v1 — MVP
+**Created:** 2026-07-17
+
+---
+
+## Phases
+
+- [ ] **Phase 1: Backend Foundation + Auth** — Establish Express 5 backend, PostgreSQL schema, JWT auth, and Docker Compose deployment
+- [ ] **Phase 2: Training Plan Engine** — Build plan templates, customization, and rule-based schedule generation
+- [ ] **Phase 3: Workout Logging + Dashboard** — Enable workout CRUD, weekly view, planned vs actual tracking, and progress analytics
+- [ ] **Phase 4: Mobile Shell** — Build React Native (Expo) mobile app with auth, weekly view, logging, and dashboard screens
+- [ ] **Phase 5: Offline Sync** — Add WatermelonDB offline-first sync layer to the mobile app
+- [ ] **Phase 6: Social Features** — Add running clubs, friends, messaging, leaderboards, and activity feed
+- [ ] **Phase 7: Admin + Polish** — Add admin panel for user management, server health, backups, and logs
+
+---
+
+## Phase Details
+
+### Phase 1: Backend Foundation + Auth
+**Goal:** Users can securely access the system and the application can be deployed via Docker Compose
+**Mode:** mvp
+**Depends on:** Nothing (foundation phase)
+**Requirements:** AUTH-01, AUTH-02, AUTH-03, AUTH-04, DOCKER-01, DOCKER-02
+**Success Criteria** (what must be TRUE):
+  1. User can register with email/password and log in, receiving a JWT session
+  2. User can refresh an expired access token and log out to invalidate the session
+  3. Admin can deploy the full system (backend + database) with a single `docker compose up` command using multi-stage builds on alpine
+  4. System exposes a health check endpoint and PostgreSQL migrations are automated
+  5. JWT secret misconfiguration is detected at startup with a clear error message
+**Plans:** TBD
+
+### Phase 2: Training Plan Engine
+**Goal:** Runners can browse, customize, and follow training plans generated from pre-built templates
+**Mode:** mvp
+**Depends on:** Phase 1
+**Requirements:** PLAN-01, PLAN-02, PLAN-03, PLAN-04, PLAN-05
+**Success Criteria** (what must be TRUE):
+  1. User can browse pre-built plan templates (5K, 10K, Half Marathon, Marathon, Custom)
+  2. User can customize a plan by setting race date, training days per week, and duration
+  3. System generates a periodized training schedule (base → build → peak → taper) from plan parameters
+  4. User can view their active plan's weekly schedule and track overall progress against it
+**Plans:** TBD
+
+### Phase 3: Workout Logging + Dashboard
+**Goal:** Runners can log workouts against their plan and see performance trends, streaks, and personal records
+**Mode:** mvp
+**Depends on:** Phase 2
+**Requirements:** WRK-01, WRK-02, WRK-03, WRK-04, WEEK-01, WEEK-02, WEEK-03, DASH-01, DASH-02, DASH-03, DASH-04, DASH-05
+**Success Criteria** (what must be TRUE):
+  1. User can log a workout (distance, duration, pace, perceived effort, notes) and edit or delete past entries
+  2. User can see this week's planned workouts in a 7-day view and mark workouts as done or skipped
+  3. User can view planned vs actual performance for each workout and see upcoming weeks
+  4. User can see monthly mileage totals, pace trends over time, running streak, recent activity summary, and personal records on a dashboard
+**Plans:** TBD
+**UI hint:** yes
+
+### Phase 4: Mobile Shell
+**Goal:** Runners can use iOS and Android mobile apps to view plans, log workouts, and check progress
+**Mode:** mvp
+**Depends on:** Phase 3
+**Requirements:** MOB-01, MOB-02, MOB-03
+**Success Criteria** (what must be TRUE):
+  1. User can log in on mobile and see their weekly workout plan via a dedicated screen
+  2. User can log workouts from their phone with distance, duration, pace, effort, and notes
+  3. User can view a progress dashboard with mileage and pace charts on mobile
+  4. User can navigate between weekly view, workout logging, and dashboard via bottom tab navigation
+**Plans:** TBD
+**UI hint:** yes
+
+### Phase 5: Offline Sync
+**Goal:** Runners can use the mobile app offline and their data syncs automatically when connectivity returns
+**Mode:** mvp
+**Depends on:** Phase 4
+**Requirements:** MOB-04
+**Success Criteria** (what must be TRUE):
+  1. User can view their planned workouts and log training data while offline (no network connection)
+  2. Offline workout data syncs automatically to the server when connectivity is restored
+  3. No data is lost during sync — workouts created offline appear correctly on other devices after sync
+  4. Sync conflicts are handled predictably: single-writer resources use last-write-wins, multi-writer resources use server-side merge
+**Plans:** TBD
+
+### Phase 6: Social Features
+**Goal:** Runners can form clubs, connect with friends, and share training activity within their community
+**Mode:** mvp
+**Depends on:** Phase 3
+**Requirements:** COMM-01, COMM-02, COMM-03, COMM-04, COMM-05, COMM-06
+**Success Criteria** (what must be TRUE):
+  1. User can create a running group/club and manage membership
+  2. User can add friends and see an activity feed of their friends' workouts
+  3. User can comment on workouts and send/receive direct messages
+  4. User can view club-scoped leaderboards (local and monthly scoped)
+  5. Data isolation is enforced — users only see content they have permission to (club-scoped visibility)
+**Plans:** TBD
+**UI hint:** yes
+
+### Phase 7: Admin + Polish
+**Goal:** Self-hosters can manage users, monitor server health, and maintain backups through an admin interface
+**Mode:** mvp
+**Depends on:** Phase 1
+**Requirements:** ADMIN-01, ADMIN-02, ADMIN-03, ADMIN-04
+**Success Criteria** (what must be TRUE):
+  1. Admin can list, disable, and delete users from a web interface
+  2. Admin can view server health dashboard (database status, memory usage, connection pool)
+  3. Admin can trigger database backups on demand
+  4. Admin can view recent application logs and errors
+**Plans:** TBD
+**UI hint:** yes
+
+---
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1 — Backend Foundation + Auth | 0/0 | Not started | - |
+| 2 — Training Plan Engine | 0/0 | Not started | - |
+| 3 — Workout Logging + Dashboard | 0/0 | Not started | - |
+| 4 — Mobile Shell | 0/0 | Not started | - |
+| 5 — Offline Sync | 0/0 | Not started | - |
+| 6 — Social Features | 0/0 | Not started | - |
+| 7 — Admin + Polish | 0/0 | Not started | - |
+
+---
+
+*Roadmap created: 2026-07-17*
