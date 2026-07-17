@@ -47,8 +47,13 @@
   1. User can browse pre-built plan templates (5K, 10K, Half Marathon, Marathon, Custom)
   2. User can customize a plan by setting race date, training days per week, and duration
   3. System generates a periodized training schedule (base → build → peak → taper) from plan parameters
-  4. User can view their active plan's weekly schedule and track overall progress against it
-**Plans:** TBD
+   4. User can view their active plan's weekly schedule and track overall progress against it
+**Plans:** 3 plans
+
+**Plans:**
+- [ ] `02-01-PLAN.md` — Database schema, relations, Zod schemas, seed data + schema push
+- [ ] `02-02-PLAN.md` — Template browsing API + Plan CRUD + schedule generation engine + routes
+- [ ] `02-03-PLAN.md` — Tests: template API, plan API, schedule generation unit tests
 
 ### Phase 3: Workout Logging + Dashboard
 **Goal:** Runners can log workouts against their plan and see performance trends, streaks, and personal records
@@ -122,7 +127,7 @@
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1 — Backend Foundation + Auth | 2/2 | Executed | 2026-07-17 |
-| 2 — Training Plan Engine | 0/0 | Not started | - |
+| 2 — Training Plan Engine | 0/3 | Planned | 2026-07-17 |
 | 3 — Workout Logging + Dashboard | 0/0 | Not started | - |
 | 4 — Mobile Shell | 0/0 | Not started | - |
 | 5 — Offline Sync | 0/0 | Not started | - |
