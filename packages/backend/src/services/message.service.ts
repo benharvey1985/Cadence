@@ -10,13 +10,12 @@ export class MessageService {
     const conversationRows = await db.select({
       partnerId: sql<string>`CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END`,
       lastMessageAt: sql<string>`MAX(created_at)`,
-      lastMessageBody: sql<string>`,
-        (SELECT body FROM messages m2
+      lastMessageBody: sql<string>`(
+        SELECT body FROM messages m2
          WHERE (m2.sender_id = messages.sender_id AND m2.receiver_id = messages.receiver_id)
             OR (m2.sender_id = messages.receiver_id AND m2.receiver_id = messages.sender_id)
          ORDER BY m2.created_at DESC LIMIT 1
-        )
-      `,
+      )`,
       unreadCount: sql<number>`COUNT(*) FILTER (WHERE receiver_id = ${userId} AND read_at IS NULL)`,
     })
       .from(messages)
