@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 interface LayoutProps {
   children: ReactNode;
@@ -9,23 +9,34 @@ const navStyle: Record<string, React.CSSProperties> = {
   nav: {
     display: 'flex',
     alignItems: 'center',
-    gap: '24px',
+    gap: '20px',
     padding: '12px 24px',
     background: 'var(--color-white)',
     borderBottom: '1px solid var(--color-gray-200)',
     boxShadow: 'var(--shadow-sm)',
+    flexWrap: 'wrap' as const,
   },
   logo: {
     fontWeight: 700,
     fontSize: '18px',
     color: 'var(--color-primary)',
     textDecoration: 'none',
+    marginRight: '4px',
   },
   link: {
     color: 'var(--color-gray-600)',
     textDecoration: 'none',
     fontSize: '14px',
     fontWeight: 500,
+    padding: '4px 0',
+  },
+  linkActive: {
+    color: 'var(--color-primary)',
+    textDecoration: 'none',
+    fontSize: '14px',
+    fontWeight: 600,
+    padding: '4px 0',
+    borderBottom: '2px solid var(--color-primary)',
   },
   logButton: {
     marginLeft: 'auto',
@@ -42,17 +53,39 @@ const navStyle: Record<string, React.CSSProperties> = {
 };
 
 export default function Layout({ children }: LayoutProps) {
+  const location = useLocation();
+
+  const isActive = (path: string) => {
+    if (path === '/dashboard') return location.pathname === '/dashboard';
+    return location.pathname.startsWith(path);
+  };
+
+  const linkStyle = (path: string) =>
+    isActive(path) ? navStyle.linkActive : navStyle.link;
+
   return (
     <div>
       <nav style={navStyle.nav}>
         <Link to="/dashboard" style={navStyle.logo}>
           Cadence
         </Link>
-        <Link to="/dashboard" style={navStyle.link}>
+        <Link to="/dashboard" style={linkStyle('/dashboard')}>
           Dashboard
         </Link>
-        <Link to="/week" style={navStyle.link}>
+        <Link to="/week" style={linkStyle('/week')}>
           Week
+        </Link>
+        <Link to="/feed" style={linkStyle('/feed')}>
+          Feed
+        </Link>
+        <Link to="/clubs" style={linkStyle('/clubs')}>
+          Clubs
+        </Link>
+        <Link to="/friends" style={linkStyle('/friends')}>
+          Friends
+        </Link>
+        <Link to="/messages" style={linkStyle('/messages')}>
+          Messages
         </Link>
         <Link to="/log" style={navStyle.logButton}>
           Log Workout
