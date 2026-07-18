@@ -12,7 +12,7 @@
 - [x] **Phase 1: Backend Foundation + Auth** — Establish Express 5 backend, PostgreSQL schema, JWT auth, and Docker Compose deployment
 - [x] **Phase 2: Training Plan Engine** — Build plan templates, customization, and rule-based schedule generation
 - [ ] **Phase 3: Workout Logging + Dashboard** — Enable workout CRUD, weekly view, planned vs actual tracking, and progress analytics
-- [ ] **Phase 4: Mobile Shell** — Build React Native (Expo) mobile app with auth, weekly view, logging, and dashboard screens
+- [x] **Phase 4: Mobile Shell** — Build React Native (Expo) mobile app with auth, weekly view, logging, and dashboard screens
 - [ ] **Phase 5: Offline Sync** — Add WatermelonDB offline-first sync layer to the mobile app
 - [ ] **Phase 6: Social Features** — Add running clubs, friends, messaging, leaderboards, and activity feed
 - [ ] **Phase 7: Admin + Polish** — Add admin panel for user management, server health, backups, and logs
@@ -83,7 +83,10 @@
   2. User can log workouts from their phone with distance, duration, pace, effort, and notes
   3. User can view a progress dashboard with mileage and pace charts on mobile
   4. User can navigate between weekly view, workout logging, and dashboard via bottom tab navigation
-**Plans:** TBD
+**Plans:** 1 plan ✓
+
+**Plans:**
+- [x] `04-01-PLAN.md` — Expo mobile app scaffold with auth, tabs, weekly view, logging, dashboard
 **UI hint:** yes
 
 ### Phase 5: Offline Sync
@@ -96,7 +99,10 @@
   2. Offline workout data syncs automatically to the server when connectivity is restored
   3. No data is lost during sync — workouts created offline appear correctly on other devices after sync
   4. Sync conflicts are handled predictably: single-writer resources use last-write-wins, multi-writer resources use server-side merge
-**Plans:** TBD
+**Plans:** 1 plan ✓
+
+**Plans:**
+- [x] `05-01-PLAN.md` — Backend sync endpoint + WatermelonDB + offline-first screen migration
 
 ### Phase 6: Social Features
 **Goal:** Runners can form clubs, connect with friends, and share training activity within their community

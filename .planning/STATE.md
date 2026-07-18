@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "04 — In Progress (1/1 plans: 04-01)"
+current_phase: "05 — In Progress (1/1 plans: 05-01)"
 status: in_progress
-last_updated: "2026-07-18T08:00:07.538Z"
+last_updated: "2026-07-18T08:09:33.000Z"
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 11
-  completed_plans: 10
-  percent: 57
+  completed_plans: 11
+  percent: 71
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-07-18
-**Current phase:** 04 — In Progress (1/1 plans: 04-01)
+**Current phase:** 05 — In Progress (1/1 plans: 05-01)
 
 ---
 
@@ -40,12 +40,12 @@ progress:
 
 | Dimension | Value |
 |-----------|-------|
-| **Phase** | Phase 4: Mobile Shell |
-| **Plan** | 04-01 Completed (Expo app scaffold with auth, tabs, weekly view, logging, dashboard) |
+| **Phase** | Phase 5: Offline Sync |
+| **Plan** | 05-01 Completed (Backend sync endpoint + WatermelonDB schema/models + offline-first screens) |
 | **Status** | In Progress (1 of 1 plan) |
 | **Progress** | ████████████████████████ (95%) |
 
-**Phase goal:** Runners can log in on mobile, view their weekly plan, log workouts with form, and see dashboard with charts
+**Phase goal:** Runners can use the mobile app offline and their data syncs automatically when connectivity returns
 
 ---
 
@@ -55,14 +55,15 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 26/37 | 37/37 | ↑ |
-| **Phases completed** | 3/7 | 7/7 | ↑ |
-| **Plans completed** | 10/11 | 11/11 | ↑ |
+| **Requirements completed** | 27/37 | 37/37 | ↑ |
+| **Phases completed** | 5/7 | 7/7 | ↑ |
+| **Plans completed** | 11/11 | 11/11 | ↑ |
 
 ---
 | Phase 03-workout-logging-dashboard P03 | 2 min | 3 tasks | 6 files |
 | Phase 03-workout-logging-dashboard P04 | < 1 min | 2 tasks | 6 files |
 | Phase 04-mobile-shell P01 | 29 min | 3 tasks | 21 files |
+| Phase 05-offline-sync P01 | 8 min | 3 tasks | 27 files |
 
 ## Accumulated Context
 
@@ -131,33 +132,36 @@ None.
 
 ### Current Focus
 
-Phase 4 Plan 1 complete — Expo mobile app shell at packages/mobile/ with:
+Phase 5 Plan 1 complete — Offline sync layer with WatermelonDB:
 
-- JWT auth with SecureStore and auto-refresh
-- Bottom tab navigation (Weekly, Log, Dashboard)
-- Weekly view with week picker and day cards (done/skip actions)
-- Workout logging form with planned-prefill and free-form
-- Dashboard with Victory Native charts (mileage bar, pace line), metrics row, PR cards, recent activity
-- TypeScript compiles with zero errors; all 162 backend tests pass
+- Backend POST /api/sync endpoint with pull (timestamp-based), push (upsert), and combined sync
+- WatermelonDB 4.0+ schema + models for all 4 tables (workout_logs, plans, plan_weeks, plan_workouts)
+- SQLite adapter with Database singleton and sync adapter calling backend /sync
+- OfflineProvider context with NetInfo connectivity listener and auto-sync
+- Weekly screen reads from local WatermelonDB (not API), syncs on mount
+- Log screen creates via WatermelonDB writes, syncs after save
+- Dashboard computes metrics from local WatermelonDB queries
+- Offline banner visible when disconnected
+- TypeScript compiles with zero errors; all 168 backend tests pass
 
 ### Next Actions
 
-1. `/gsd-verify-work 04` to verify the complete Phase 4 mobile shell
-2. Or plan Phase 5 (Offline sync with WatermelonDB)
-3. Or plan Phase 6 (Social features / community)
+1. Plan Phase 5 plan 2 if needed, or verify Phase 5
+2. Or plan Phase 6 (Social features / community)
 
 ### Open Questions for User
 
-- Phase 4 Plan 1 complete! Expo SDK 55+ mobile app with auth, weekly view, workout logging, and dashboard.
-- 21 files created, 3 tasks executed atomically.
-- Ready for Phase 5 (offline sync) or verification.
+- Phase 5 Plan 1 complete! Backend sync endpoint, WatermelonDB schema/models, and offline-first screen migration.
+- 27 files created/modified, 3 tasks executed atomically.
+- Ready for Phase 5 verification or Phase 6 planning.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
 - Date: 2026-07-18
-- Phase 4 code: packages/mobile/ (Expo SDK 55+ React Native app)
-- Existing Phase 3 code: packages/web/ (Vite 8 + React 19 SPA), packages/backend/ (Express 5 API)
+- Phase 5 code: packages/backend/ (sync endpoint), packages/mobile/ (WatermelonDB + screens)
+- Backend tests: 168 passing (6 new sync tests)
+- Mobile typecheck: tsc --noEmit passes with 0 errors
 - Model: deepseek-v4-flash-free
 
 ---

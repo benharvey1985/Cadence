@@ -46,7 +46,7 @@
 - [ ] **MOB-01**: Mobile app displays this week's workouts
 - [ ] **MOB-02**: Mobile app supports logging workouts (distance, duration, pace, effort, notes)
 - [ ] **MOB-03**: Mobile app shows progress and stats with charts
-- [ ] **MOB-04**: Mobile app works offline and syncs when connected
+- [x] **MOB-04**: Mobile app works offline and syncs when connected
 
 ### Community
 
@@ -118,7 +118,7 @@
 | MOB-01 | Phase 4 | Pending |
 | MOB-02 | Phase 4 | Pending |
 | MOB-03 | Phase 4 | Pending |
-| MOB-04 | Phase 5 | Pending |
+| MOB-04 | Phase 5 | Completed |
 | COMM-01 | Phase 6 | Pending |
 | COMM-02 | Phase 6 | Pending |
 | COMM-03 | Phase 6 | Pending |
