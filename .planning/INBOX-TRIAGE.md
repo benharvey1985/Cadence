@@ -1,8 +1,8 @@
-<!-- generated-by: gsd-inbox -->
 # GSD Inbox Triage
 
 **Repo:** benharvey1985/Cadence
 **Date:** 2026-07-18
+**Flags:** `--label`
 
 ---
 
@@ -12,44 +12,55 @@
 |------|-------|
 | Open issues | 1 |
 | Open PRs | 0 |
-| Gate violations | 0 |
 
-## Issue Classification
+### Breakdown
 
-| # | Title | Type | Labels | Score | Age |
-|---|-------|------|--------|-------|-----|
-| 1 | Launching with docker compose produced error | Bug | *(none)* | N/A | 0 days |
+| Type | Issues | PRs |
+|------|--------|-----|
+| Bug | 1 | 0 |
+| Feature | 0 | 0 |
+| Enhancement | 0 | 0 |
+| Feature PR | — | 0 |
+| Enhancement PR | — | 0 |
+| Fix PR | — | 0 |
+| Unclassified | 0 | 0 |
+| No linked issue | — | 0 |
+
+### Gate Violations
+
+None — no open PRs.
 
 ---
 
-## Findings
+## Issues
 
-### Issue #1 — Bug (unclassified)
+### #3 — Bug — "Web frontend missing login page and auth guards"
 
-**Title:** Launching with docker compose producec error
 **Author:** benharvey1985
-**Created:** 2026-07-18 (today)
-**Labels:** *(none)*
+**Labels:** `bug` → added `needs-triage`
+**Created:** 2026-07-18 (0 days ago)
 
-The issue contains a `docker compose up -d` build log showing a failure at the `npm run build -w packages/backend` step. The root cause is the Dockerfile running `npm run build` in `/app` without a root `package.json` present — only `packages/backend/package.json` has been copied.
-
-**Concerns:**
-- No issue template was used — the project has no `.github/ISSUE_TEMPLATE/` files yet
-- No labels applied (suggested: `bug`, `needs-triage`)
-- Body is a raw terminal log with no structured description, steps to reproduce, environment, or expected vs actual behavior
-- The submitter is the repo owner, so this may be a personal note rather than a community bug report
+**Score:** 80% — MOSTLY COMPLETE
+**Missing:** Screenshots (minor — not critical for this type of bug)
 
 ---
 
-## Notes
+## Auto-Actions (--label)
 
-- **No formal issue/PR templates exist** in `.github/ISSUE_TEMPLATE/` or `.github/PULL_REQUEST_TEMPLATE/`. The `CONTRIBUTING.md` describes a lightweight process. Template-based compliance scoring was skipped.
-- **No open PRs** — no gate violations to report.
+| Action | Detail |
+|--------|--------|
+| Created label `needs-triage` | Repo didn't have this label |
+| Added `needs-triage` to #3 | Bug report now properly tagged |
 
 ---
 
-## Recommendations
+## Report
 
-1. Apply `bug` and `needs-triage` labels to issue #1
-2. Consider triaging the Docker build issue — the error is clear: the Dockerfile's `npm run build` step cannot find a root `package.json` because only `packages/backend/package.json` is copied in that stage
-3. Create issue/PR templates if the project expects structured submissions from external contributors
+**Reviewed:** 1 issue, 0 PRs
+**Gate violations:** 0
+**Ready to merge:** 0
+**Needing attention:** 0
+**Stale (30+ days):** 0
+
+**Next steps:**
+- Issue #3 is now labeled `bug` + `needs-triage` — ready for review
