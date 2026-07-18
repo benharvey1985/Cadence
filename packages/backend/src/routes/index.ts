@@ -11,6 +11,7 @@ import friendRouter from './friend.routes';
 import feedRouter from './feed.routes';
 import commentRouter from './comment.routes';
 import messageRouter from './message.routes';
+import userRouter from './user.routes';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/friends', friendRouter);
 router.use('/feed', feedRouter);
 router.use('/workouts/:workoutLogId/comments', commentRouter);
 router.use('/messages', messageRouter);
+router.use('/admin/users', userRouter);
 
 export default router;

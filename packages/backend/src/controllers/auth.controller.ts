@@ -2,6 +2,10 @@ import type { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
 
 export class AuthController {
+  static async me(req: Request, res: Response) {
+    res.json({ data: { id: req.user!.id, email: req.user!.email, isAdmin: req.user!.isAdmin }, error: null });
+  }
+
   static async register(req: Request, res: Response) {
     const result = await AuthService.register(req.body);
     res.status(201).json({ data: result, error: null });

@@ -6,6 +6,7 @@ const secret = new TextEncoder().encode(env.JWT_SECRET);
 export interface AccessTokenPayload extends JWTPayload {
   sub: string;
   email: string;
+  isAdmin: boolean;
 }
 
 export interface RefreshTokenPayload extends JWTPayload {
@@ -14,7 +15,7 @@ export interface RefreshTokenPayload extends JWTPayload {
 }
 
 export async function signAccessToken(payload: AccessTokenPayload): Promise<string> {
-  return new SignJWT({ sub: payload.sub, email: payload.email })
+  return new SignJWT({ sub: payload.sub, email: payload.email, isAdmin: payload.isAdmin })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(env.JWT_ACCESS_EXPIRES_IN)

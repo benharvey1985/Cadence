@@ -23,7 +23,7 @@ interface LoginInput {
 interface AuthResult {
   accessToken: string;
   refreshToken: string;
-  user: { id: string; email: string; name: string | null };
+  user: { id: string; email: string; name: string | null; isAdmin: boolean };
 }
 
 export class AuthService {
@@ -35,10 +35,16 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
+    // First registered user gets admin role
+    const existingUsers = await db.select({ id: users.id }).from(users).limit(1);
+    const isAdmin = existingUsers.length === 0;
+
     const [user] = await db.insert(users).values({
       email: input.email,
       passwordHash,
       name: input.name ?? null,
+      isAdmin,
+      isActive: true,
     }).returning();
 
     return this.generateTokenPair(user);
@@ -108,7 +114,7 @@ export class AuthService {
       .where(eq(refreshTokens.id, payload.jti));
   }
 
-  private static async generateTokenPair(user: { id: string; email: string; name: string | null }): Promise<AuthResult> {
+  private static async generateTokenPair(user: { id: string; email: string; name: string | null; isAdmin: boolean }): Promise<AuthResult> {
     const jti = randomUUID();
 
     const expiresAt = new Date();
@@ -123,6 +129,7 @@ export class AuthService {
     const accessToken = await signAccessToken({
       sub: user.id,
       email: user.email,
+      isAdmin: user.isAdmin,
     });
 
     const refreshToken = await signRefreshToken({
@@ -133,7 +140,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken,
-      user: { id: user.id, email: user.email, name: user.name },
+      user: { id: user.id, email: user.email, name: user.name, isAdmin: user.isAdmin },
     };
   }
 }
