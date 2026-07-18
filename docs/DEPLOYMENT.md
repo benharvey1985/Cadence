@@ -1,7 +1,7 @@
 <!-- generated-by: gsd-doc-writer -->
 # Deployment
 
-Cadence is designed for self-hosted deployment via Docker Compose on a Linux VPS or home server. The deployment runs two containers: a PostgreSQL 17 database and the Node.js backend application, which also serves the React single-page application (SPA) in production.
+Cadence is designed for self-hosted deployment via Docker Compose on a Linux VPS or home server. The deployment runs two core containers (PostgreSQL 17 database and the Node.js backend application) plus an optional web development container. The backend serves the React single-page application (SPA) in production.
 
 ## Prerequisites
 
@@ -78,6 +78,7 @@ Optional variables:
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Host port mapped to the backend container. |
+| `WEB_PORT` | `5173` | Host port mapped to the web dev container (if running). |
 | `DB_USER` | `cadence` | PostgreSQL user name (docker-compose only). |
 | `DB_NAME` | `cadence` | PostgreSQL database name (docker-compose only). |
 | `LOG_LEVEL` | `info` | Logging verbosity. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
@@ -85,6 +86,7 @@ Optional variables:
 | `JWT_ACCESS_EXPIRES_IN` | `15m` | Access token lifetime. |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` | Refresh token lifetime. |
 | `HOST` | `0.0.0.0` | Backend bind address within the container. |
+| `VITE_API_PROXY_TARGET` | `http://backend:3000` | Vite proxy target for the web dev container. |
 
 ### The .env file
 
@@ -106,6 +108,32 @@ PORT=8080 docker compose up -d
 ```
 
 The backend will be reachable on port 8080. The container-internal port remains 3000.
+
+## Services
+
+### Docker Compose services
+
+The `docker-compose.yml` defines three services:
+
+**`db`** — PostgreSQL 17 Alpine database:
+- Health check via `pg_isready`
+- Persistent volume at `/var/lib/postgresql/data`
+- Configured via `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+
+**`backend`** — Express API server:
+- Builds from `Dockerfile` (multi-stage production build)
+- Runs as non-root `cadence` user (UID 1001)
+- Container health check at `GET /api/health`
+- Waits for `db` service health check
+
+**`web`** — Vite dev server (development only):
+- Builds from `Dockerfile.web` (node:22-alpine)
+- Runs as non-root `cadence` user (UID 1001)
+- Exposes port `5173`
+- Proxies `/api` requests to the backend via `VITE_API_PROXY_TARGET`
+- Runs in `development` mode with hot-reload
+
+> **Note:** The web service is intended for development workflows. In production, the backend serves the compiled SPA from `packages/web/dist`.
 
 ## Database Setup
 

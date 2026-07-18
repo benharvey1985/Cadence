@@ -76,7 +76,21 @@ The web package is a React 19 application built with Vite 8.
 npm run dev -w packages/web
 ```
 
-The Vite dev server starts on `http://localhost:5173`. It proxies `/api` requests to `http://localhost:3000` (the backend), so the web app works without additional CORS configuration during development.
+The Vite dev server starts on `http://localhost:5173`. It proxies `/api` requests to the backend using the `VITE_API_PROXY_TARGET` environment variable (defaults to `http://localhost:3000`). The proxy target can be overridden without modifying `vite.config.ts`:
+
+```bash
+VITE_API_PROXY_TARGET=http://localhost:3001 npm run dev -w packages/web
+```
+
+### Running the Web SPA in Docker
+
+A dedicated `Dockerfile.web` builds a container for running the Vite dev server:
+
+```bash
+docker compose up web
+```
+
+This starts the web service on port `5173` with `VITE_API_PROXY_TARGET` set to `http://backend:3000` for service discovery within the Docker network.
 
 ### Running the Mobile App
 

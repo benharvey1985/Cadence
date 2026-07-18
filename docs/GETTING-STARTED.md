@@ -102,7 +102,7 @@ Edit `.env` — set `DB_PASSWORD` and `JWT_SECRET` (see Standard Setup step 3 fo
 docker compose up -d
 ```
 
-This starts PostgreSQL and the backend API server.
+This starts PostgreSQL, the backend API server, and the web Vite dev server.
 
 ### 4. Run database migrations
 
@@ -116,7 +116,7 @@ npm run db:migrate
 npm run db:seed
 ```
 
-The API is available at `http://localhost:3000/api/health`.
+The API is available at `http://localhost:3000/api/health`. The web app is available at `http://localhost:5173`.
 
 ---
 
@@ -142,7 +142,7 @@ Response includes `accessToken` and `refreshToken` — use the access token in t
 npm run dev -w packages/web
 ```
 
-The web app runs on the port assigned by Vite (typically `http://localhost:5173`).
+The web app runs on port 5173. The Vite dev server proxies `/api` requests to `http://localhost:3000` (configurable via `VITE_API_PROXY_TARGET`).
 
 ### Mobile app (React Native + Expo)
 

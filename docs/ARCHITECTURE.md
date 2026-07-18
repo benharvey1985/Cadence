@@ -3,7 +3,7 @@
 
 ## System Overview
 
-Cadence is a self-hosted running training platform that helps runners design training plans, log workouts, track progress, and engage socially through clubs, friendships, and activity feeds. The system follows a three-tier architecture: a JSON REST API backend built with Express 5 and PostgreSQL (via Drizzle ORM), a single-page application (SPA) frontend built with Vite + React + react-router-dom, and a React Native mobile application built with Expo Router and WatermelonDB for offline-first operation. All three tiers share a single backend API, with the web SPA served as static files by the Express server in production, and the mobile app communicating over HTTPS.
+Cadence is a self-hosted running training platform that helps runners design training plans, log workouts, track progress, and engage socially through clubs, friendships, and activity feeds. The system follows a three-tier architecture: a JSON REST API backend built with Express 5 and PostgreSQL (via Drizzle ORM), a single-page application (SPA) frontend built with Vite + React + react-router-dom, and a React Native mobile application built with Expo Router and WatermelonDB for offline-first operation. All three tiers share a single backend API, with the web SPA served as static files by the Express server in production (or run via its own Vite dev server during development), and the mobile app communicating over HTTPS.
 
 ## Monorepo Structure
 
@@ -13,16 +13,17 @@ The project is organized as an npm workspaces monorepo with three packages under
 cadence/
 ├── packages/
 │   ├── backend/          REST API server (Express 5, Drizzle ORM, PostgreSQL)
-│   ├── web/              React SPA (Vite, react-router-dom, Recharts)
+│   ├── web/              React SPA (Vite, react-router-dom 7, Recharts)
 │   └── mobile/           React Native app (Expo Router, WatermelonDB)
 ├── Dockerfile            Multi-stage production build (backend only)
-├── docker-compose.yml    Production stack (PostgreSQL + backend)
+├── Dockerfile.web        Development container for the web Vite dev server
+├── docker-compose.yml    Production stack (PostgreSQL + backend + web dev)
 ├── .env.example          Environment variable documentation
 └── tsconfig.json         Root TypeScript configuration
 ```
 
 - **`@cadence/backend`** — The API server. Express 5 application with routes, controllers, services, Drizzle ORM schema, middleware (auth, validation, error handling), and a connection pool to PostgreSQL.
-- **`@cadence/web`** — A browser-based SPA. Vite dev server proxies `/api` requests to `localhost:3000`. In production, the backend serves the compiled `web/dist/` directory as a static SPA.
+- **`@cadence/web`** — A browser-based SPA. Vite dev server proxies `/api` requests to the backend. Uses `VITE_API_PROXY_TARGET` environment variable to configure the proxy target (defaults to `http://localhost:3000`). In production, the backend serves the compiled `web/dist/` directory as a static SPA.
 - **`@cadence/mobile`** — A React Native (Expo) application with Expo Router for file-based navigation. Runs offline-first using WatermelonDB (SQLite on-device) with a custom sync protocol to the backend.
 
 Root scripts delegate to the backend workspace (`npm run dev` starts the backend, `npm run test` runs backend tests, `npm run db:generate` / `npm run db:migrate` run Drizzle Kit commands).
@@ -112,10 +113,10 @@ Cadence uses JWT-based authentication with refresh token rotation.
 │        │  { accessToken,            │          │  INSERT
 │        │    refreshToken, user }    │          │─────────►┌────────────────┐
 └────────┘                            └──────────┘          │ refresh_tokens │
-                                                            │ jti, userId,   │
-                                                            │ expires_at,    │
-                                                            │ revoked=false  │
-                                                            └────────────────┘
+                                                             │ jti, userId,   │
+                                                             │ expires_at,    │
+                                                             │ revoked=false  │
+                                                             └────────────────┘
 ```
 
 ### Refresh Token Rotation
@@ -205,9 +206,19 @@ users (id, email, password_hash, name, is_admin, is_active, created_at, updated_
 - **Charts**: Recharts
 - **CSS**: Global stylesheet (`index.css`)
 
+### Authentication
+
+The web app implements auth-protected routing using React context:
+
+- `AuthProvider` (in `src/contexts/AuthContext.tsx`) wraps the entire app, managing auth state (token, user, login/logout functions)
+- `<ProtectedRoute />` component wraps all authenticated routes — it checks auth state and redirects to `/login` if unauthenticated
+- `Login` page (`src/pages/Login.tsx`) provides email + password login and registration
+- Access token is stored in `localStorage`
+
 ### Route Structure
 
 ```
+/login               → Login page (unauthenticated)
 /                    → Redirect to /dashboard
 /dashboard           → Dashboard (metrics, charts, recent activity)
 /week                → WeeklyView (plan schedule overlay)
@@ -233,12 +244,17 @@ The web client at `src/api/client.ts` is a thin fetch wrapper. It reads the acce
 ### Component Architecture
 
 Pages are composed from shared components in `src/components/`:
-- `Layout.tsx` — Shell with navigation
+- `Layout.tsx` — Shell with navigation sidebar
+- `ProtectedRoute.tsx` — Auth gate, redirects to `/login` if unauthenticated
 - `CalendarGrid.tsx`, `DayCell.tsx`, `WeekPicker.tsx` — Weekly view components
 - `DashboardMetrics.tsx`, `MileageChart.tsx`, `PaceTrendChart.tsx`, `RecentActivity.tsx` — Dashboard widgets
 - `WorkoutForm.tsx` — Shared workout entry form
 
 Admin pages under `src/pages/admin/` use an `AdminLayout` wrapper component.
+
+### Vite Dev Server Configuration
+
+The Vite dev server runs on port 5173 with `host: true`. It proxies `/api` requests using the `VITE_API_PROXY_TARGET` environment variable (defaults to `http://localhost:3000`), enabling the web app to work without CORS configuration during development.
 
 ## Mobile Architecture
 
@@ -299,9 +315,9 @@ The root `_layout.tsx` orchestrates the entire app startup:
 │  ● plan_workouts         │    remote → merge)            │ HTTPS
 │                          │                               ▼
 └──────────────────────────┘                       ┌───────────────────────┐
-                                                   │  Backend API          │
-                                                   │  POST /api/sync       │
-                                                   └───────────────────────┘
+                                                    │  Backend API          │
+                                                    │  POST /api/sync       │
+                                                    └───────────────────────┘
 ```
 
 The mobile app stores a local copy of the user's training data in WatermelonDB (SQLite). The sync protocol works as follows:
@@ -310,11 +326,6 @@ The mobile app stores a local copy of the user's training data in WatermelonDB (
 2. **Pull**: The backend returns all records modified since `lastPulledAt` (incremental sync on subsequent runs, full sync on first run).
 3. **Merge**: WatermelonDB's built-in `synchronize()` function handles conflict resolution (last-write-wins).
 
-The sync is triggered:
-- On app mount (in `OfflineProvider`).
-- When transitioning from offline to online.
-- The `triggerSync` function is also exposed via `OfflineContext` for manual pull-to-refresh.
-
 ## Data Flow Diagrams
 
 ### Authentication (Login)
@@ -322,17 +333,17 @@ The sync is triggered:
 ```
 Mobile App                          Backend                           PostgreSQL
 ──────────                         ────────                         ──────────
-POST /auth/login                   
-{ email, password }                
-         │                         
-         ▼                         
+POST /auth/login
+{ email, password }
+         │
+         ▼
 AuthController.login()            AuthService.login()
          │                         ├── SELECT users WHERE email
          │                         │   (bcrypt.compare)
          │                         ├── INSERT refresh_token (jti)
          │                         ├── signAccessToken (jose, HS256)
          │                         └── signRefreshToken (jose, HS256)
-         │                         
+         │
          ◄──── { accessToken, refreshToken, user } ────
          │
 SecureStore.setItem(accessToken)
@@ -347,21 +358,21 @@ Redirect → /(tabs)/weekly
 ```
 Mobile App                          Backend                           PostgreSQL
 ──────────                         ────────                         ──────────
-LogWorkout form                    
-User enters: date,                 
-distance, duration,                
-effort, notes, etc.                
-         │                         
-         ▼                         
-WatermelonDB: write                
-to workout_logs table              
-(local SQLite)                     
-         │                         
-Online? ─── No ───→ Deferred       
-         │                         
-       Yes                         
-         │                         
-Sync: push local changes           
+LogWorkout form
+User enters: date,
+distance, duration,
+effort, notes, etc.
+         │
+         ▼
+WatermelonDB: write
+to workout_logs table
+(local SQLite)
+         │
+Online? ─── No ───→ Deferred
+         │
+       Yes
+         │
+Sync: push local changes
 POST /api/sync                     SyncService.push()
 { changes: { workout_logs:         ├── upsertWorkoutLogs()
     { created: [...] } } }         │   ├── SELECT (check exists)
@@ -380,10 +391,10 @@ Sync: pull remote changes         SyncService.pull()
 ```
 Mobile App                          Backend                           PostgreSQL
 ──────────                         ────────                         ──────────
-Feed screen                         
-GET /api/feed?cursor=...            
-         │                         
-         ▼                         
+Feed screen
+GET /api/feed?cursor=...
+         │
+         ▼
 FeedController.getFeed()           FeedService.getFeed()
          │                         ├── SELECT friendships (accepted)
          │                         │   → friendIds
@@ -398,7 +409,7 @@ FeedController.getFeed()           FeedService.getFeed()
          │                         │   ORDER BY created_at DESC
          │                         │   LIMIT 20+1 (cursor pagination)
          │                         ├── Enrich: join workout_logs + users
-         │                         
+         │
          ◄──── { entries: [...], nextCursor: "..." } ────
          │
 TanStack Query cache → render
@@ -444,7 +455,7 @@ TanStack Query cache → render
 
 ### 1. Monorepo with npm Workspaces
 
-All three packages share a root `node_modules` and TypeScript configuration. The backend drives the main dev workflow (`npm run dev` starts the backend only). The web SPA is served as static files by Express in production, eliminating the need for a separate web server. The mobile app is a separate project that communicates with the API over the network.
+All three packages share a root `node_modules` and TypeScript configuration. The backend drives the main dev workflow (`npm run dev` starts the backend only). The web SPA is served as static files by Express in production, eliminating the need for a separate web server, or can be run via a dedicated Vite dev server during development. The mobile app is a separate project that communicates with the API over the network.
 
 ### 2. Layered Backend (Routes → Controllers → Services → Drizzle ORM)
 
@@ -480,4 +491,4 @@ All external input is validated against Zod schemas at the route level via the `
 
 ### 10. Production Deployment via Docker
 
-The multi-stage Dockerfile compiles TypeScript in a builder stage and serves the compiled output with only production dependencies in a non-root container. Docker Compose provides the full stack (PostgreSQL 17 Alpine + backend). Environment variable validation at startup prevents misconfigured production deployments from running.
+The multi-stage Dockerfile compiles TypeScript in a builder stage and serves the compiled output with only production dependencies in a non-root container. Docker Compose provides the full stack (PostgreSQL 17 Alpine + backend + optional web dev container). Environment variable validation at startup prevents misconfigured production deployments from running.

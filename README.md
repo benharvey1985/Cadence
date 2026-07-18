@@ -21,6 +21,7 @@ Cadence is an open-source alternative to commercial running apps. Deploy it on y
 - Offline-first mobile experience with local database and background sync
 - Social features: clubs, friends, activity feed, comments, and direct messaging
 - Admin panel for user management, server health monitoring, database backups, and logs
+- Web dashboard with auth-protected routes, login page, and admin pages
 - Docker Compose deployment for simple self-hosting
 
 ## Quick Start
@@ -42,17 +43,13 @@ docker compose exec backend npx drizzle-kit migrate
 # Access the application at http://localhost:3000
 ```
 
-## Screenshots
-
-_Screenshots coming soon._
-
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
 | Backend | Express 5, TypeScript, Drizzle ORM |
 | Database | PostgreSQL 17 |
-| Web App | React 19, Vite 8, Recharts |
+| Web App | React 19, Vite 8, react-router-dom 7, Recharts |
 | Mobile App | React Native (Expo SDK 55+), Victory Native, WatermelonDB |
 | Deployment | Docker Compose |
 
@@ -69,16 +66,18 @@ Cadence/
 │   │   └── ...
 │   ├── web/            # React web dashboard (Vite)
 │   │   ├── src/
-│   │   │   ├── components/
-│   │   │   ├── pages/
-│   │   │   └── App.tsx
+│   │   │   ├── components/  # Shared UI components
+│   │   │   ├── contexts/    # AuthContext (login/session)
+│   │   │   ├── pages/       # Route pages + admin pages
+│   │   │   └── App.tsx      # Root with auth-protected routes
 │   │   └── ...
 │   └── mobile/         # React Native app (Expo)
 │       ├── app/        # Expo Router screens
 │       ├── components/
 │       └── ...
-├── docker-compose.yml  # Production deployment config
+├── docker-compose.yml  # Production stack (PostgreSQL + backend + web)
 ├── Dockerfile          # Backend container build
+├── Dockerfile.web      # Web dev container build (Vite dev server)
 ├── .env.example        # Environment variable template
 └── package.json        # Workspace root
 ```

@@ -7,6 +7,8 @@ Cadence is configured primarily through environment variables. A validation laye
 
 All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template.
 
+### Backend environment variables
+
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `NODE_ENV` | No | `development` | Runtime environment. One of `development`, `production`, `test`. |
@@ -19,6 +21,12 @@ All environment variables are read from the process environment at startup. A `.
 | `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
 | `LOG_DIR` | No | `.` (current directory) | Directory where the log viewer reads `cadence.log`. Only used by the admin log viewer feature; does not affect pino output destination. |
+
+### Web environment variables
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `VITE_API_PROXY_TARGET` | No | `http://localhost:3000` | Vite dev server proxy target for `/api` requests. Used by the web package's `vite.config.ts`. In Docker Compose, set to `http://backend:3000` to reach the backend container. |
 
 ### PostgreSQL user variables (docker-compose only)
 
@@ -50,7 +58,7 @@ Request/response validation schemas for API endpoints are defined in `packages/b
 
 ### docker-compose.yml
 
-The project includes a `docker-compose.yml` at the project root for local development and self-hosted deployment. It defines two services:
+The project includes a `docker-compose.yml` at the project root for local development and self-hosted deployment. It defines three services:
 
 **`db`** — PostgreSQL 17 Alpine:
 - Image: `postgres:17-alpine`
@@ -66,6 +74,13 @@ The project includes a `docker-compose.yml` at the project root for local develo
 - Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`
 - Depends on the `db` service with a health check condition
 
+**`web`** — Vite development server:
+- Builds from `Dockerfile.web`
+- Port: `5173` (configurable via `WEB_PORT` environment variable)
+- Sets `VITE_API_PROXY_TARGET` to `http://backend:3000` so the Vite dev server proxies API calls to the backend container
+- Depends on the `backend` service
+- Runs in `development` mode with hot-reload
+
 ### Dockerfile
 
 The production `Dockerfile` at the project root uses a three-stage build:
@@ -74,6 +89,15 @@ The production `Dockerfile` at the project root uses a three-stage build:
 3. **runner** — Copy only production artifacts and install production dependencies only
 
 Runs as a non-root `cadence` user. Health check pings `http://localhost:3000/api/health`.
+
+### Dockerfile.web
+
+A separate `Dockerfile.web` provides a containerized environment for the Vite web dev server:
+- Based on `node:22-alpine`
+- Runs as a non-root `cadence` user
+- Exposes port `5173`
+- Starts the Vite dev server with `npm run dev -w packages/web`
+- Intended for development use only (not production)
 
 ## Database Configuration
 
