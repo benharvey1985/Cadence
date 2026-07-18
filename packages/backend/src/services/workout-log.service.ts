@@ -5,6 +5,7 @@ import { planWorkouts } from '../db/schema/plan-workouts';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { plans } from '../db/schema/plans';
 import { AppError } from '../middleware/error.middleware';
+import { DashboardService } from './dashboard.service';
 import type { CreateWorkoutLogInput, UpdateWorkoutLogInput } from '../config/schemas';
 
 export class WorkoutLogService {
@@ -107,6 +108,10 @@ export class WorkoutLogService {
     }
 
     return log;
+  }
+
+  static async getPersonalRecords(userId: string) {
+    return DashboardService.getPersonalRecords(userId);
   }
 
   static async getWeeklyView(userId: string, dateStr: string) {
