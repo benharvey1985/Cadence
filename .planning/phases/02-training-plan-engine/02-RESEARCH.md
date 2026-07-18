@@ -878,22 +878,22 @@ async function getProgressStats(planId: string, userId: string): Promise<Progres
 | A4 | `drizzle-kit generate` + migrate is the correct migration workflow for this phase | Architecture | Low — Phase 1 already established this pattern with `db:generate` and `db:migrate` scripts |
 | A5 | Seed script pattern (standalone tsx file) is the right approach for template data | Seed Data | Medium — Drizzle doesn't have a built-in seed command. Alternative: use `drizzle-kit`'s `push` with migrations. The standalone script pattern is more transparent |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should plan creation immediately generate the schedule, or should there be a separate "finalize" step?**
    - What we know: D-18 says generate all weeks upfront when plan is finalized. D-23 lets users set optional preferences.
    - What's unclear: Is plan creation = finalization? Or should the user create an empty plan, then confirm preferences, then click "Generate Schedule"?
-   - Recommendation: **Make creation also generate.** POST /api/plans immediately runs generation and returns `PlanWithSchedule`. This is simpler and matches the MVP scope. The "draft then generate" pattern can be added later if users want to save incomplete plans.
+   - **RESOLVED: Make creation also generate.** POST /api/plans immediately runs generation and returns `PlanWithSchedule`. This is simpler and matches the MVP scope. The "draft then generate" pattern can be added later if users want to save incomplete plans.
 
 2. **How detailed should the template config JSON be for Custom plans?**
    - What we know: Custom templates generate a generic periodized schedule from user parameters (D-13). The user then fine-tunes individual weeks.
    - What's unclear: What default config values should the Custom template use? (e.g., 5K-like progression for short races, marathon-like for long)
-   - Recommendation: Use a **generic config** with mid-range values (40/35/15/10 splits, moderate progression). The template's config generator should scale based on user's `durationWeeks` — longer plans get more gradual progression.
+   - **RESOLVED: Use a generic config** with mid-range values (40/35/15/10 splits, moderate progression). The template's config generator should scale based on user's `durationWeeks` — longer plans get more gradual progression.
 
 3. **Should we include a `planWorkouts` `is_rest_day` column or just use `workout_type = 'rest'`?**
    - What we know: Five workout types defined in D-19, including Rest Day.
    - What's unclear: Whether rest days need special handling (e.g., always excluded from progress stats, always shown as "Rest" in UI).
-   - Recommendation: **Use `workout_type = 'rest'`** — no separate column needed. Frontend can filter `workout_type !== 'rest'` for progress calculations. This keeps the schema simpler.
+   - **RESOLVED: Use `workout_type = 'rest'`** — no separate column needed. Frontend can filter `workout_type !== 'rest'` for progress calculations. This keeps the schema simpler.
 
 ## Environment Availability
 

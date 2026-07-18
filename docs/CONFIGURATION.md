@@ -1,0 +1,212 @@
+<!-- generated-by: gsd-doc-writer -->
+# Configuration
+
+Cadence is configured primarily through environment variables. A validation layer using Zod reads and validates `process.env` at application startup. If any required variable is missing or invalid, the application exits immediately with a description of the failure.
+
+## Environment Variables
+
+All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `NODE_ENV` | No | `development` | Runtime environment. One of `development`, `production`, `test`. |
+| `PORT` | No | `3000` | HTTP server listen port. |
+| `HOST` | No | `0.0.0.0` | HTTP server bind address. |
+| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string. Format: `postgres://user:password@host:5432/dbname`. The application will refuse to start without this value. |
+| `JWT_SECRET` | **Yes** | — | Secret key used to sign and verify JWT tokens. Must be at least 32 characters. Generate one with `openssl rand -hex 64`. The application will refuse to start if shorter than 32 characters. |
+| `JWT_ACCESS_EXPIRES_IN` | No | `15m` | Access token lifetime. Uses `ms`-style duration strings (e.g., `15m`, `1h`, `7d`). |
+| `JWT_REFRESH_EXPIRES_IN` | No | `7d` | Refresh token lifetime. Uses the same duration format. |
+| `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
+| `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
+| `LOG_DIR` | No | `.` (current directory) | Directory where the log viewer reads `cadence.log`. Only used by the admin log viewer feature; does not affect pino output destination. |
+
+### PostgreSQL user variables (docker-compose only)
+
+These variables are used only by `docker-compose.yml` to configure the PostgreSQL container. They are not read by the application itself.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `DB_USER` | No | `cadence` | PostgreSQL user name. |
+| `DB_PASSWORD` | **Yes** | — | PostgreSQL user password. |
+| `DB_NAME` | No | `cadence` | PostgreSQL database name. |
+
+## Configuration File Overview
+
+The application does not use a standalone configuration file. All configuration is loaded through `packages/backend/src/config/env.ts`, which defines a Zod schema and parses `process.env` at import time:
+
+- `NODE_ENV`: validated as a strict enum (`development`, `production`, `test`)
+- `PORT`: coerced from string to number
+- `DATABASE_URL`: validated as a URL string
+- `JWT_SECRET`: validated as a string with a minimum length of 32 characters
+- `JWT_ACCESS_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN`: validated as strings
+- `LOG_LEVEL`: validated as a strict enum (`fatal`, `error`, `warn`, `info`, `debug`, `trace`)
+- `CORS_ORIGIN`: validated as a string
+
+On validation failure, the application prints field-level errors to stderr and exits with code 1.
+
+Request/response validation schemas for API endpoints are defined in `packages/backend/src/config/schemas.ts` and are separate from the environment configuration.
+
+## Docker Configuration
+
+### docker-compose.yml
+
+The project includes a `docker-compose.yml` at the project root for local development and self-hosted deployment. It defines two services:
+
+**`db`** — PostgreSQL 17 Alpine:
+- Image: `postgres:17-alpine`
+- Port: `5432` (host mapped to container)
+- Volume: `postgres_data` mounted at `/var/lib/postgresql/data`
+- Health check: `pg_isready` against the configured database
+- User/database configured via `DB_USER`, `DB_PASSWORD`, `DB_NAME` environment variables
+- Database URL for the application: `postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}`
+
+**`backend`** — Node.js application:
+- Builds from the project `Dockerfile`
+- Port: `3000` (configurable via `PORT` environment variable)
+- Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`
+- Depends on the `db` service with a health check condition
+
+### Dockerfile
+
+The production `Dockerfile` at the project root uses a three-stage build:
+1. **deps** — Install all dependencies with `npm ci`
+2. **builder** — Compile TypeScript with `tsc`
+3. **runner** — Copy only production artifacts and install production dependencies only
+
+Runs as a non-root `cadence` user. Health check pings `http://localhost:3000/api/health`.
+
+## Database Configuration
+
+### Connection
+
+The database is PostgreSQL, accessed through the `pg` driver and Drizzle ORM. The connection is configured in `packages/backend/src/db/index.ts`:
+
+```ts
+const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  max: 20,
+  idleTimeoutMillis: 30000,
+});
+```
+
+- **Pool size**: Maximum 20 concurrent connections.
+- **Idle timeout**: Idle connections are closed after 30 seconds.
+- **Connection string format**: `postgres://user:password@host:5432/dbname`
+
+### SSL
+
+PostgreSQL connection SSL is configured through the connection string. Append `?sslmode=require` or other libpq query parameters to `DATABASE_URL` to enable SSL. No application-level SSL configuration is applied — the `pg` driver uses libpq defaults.
+
+### Migrations
+
+Database schema migrations use Drizzle Kit. Migration files are stored in `packages/backend/migrations/`. Commands:
+
+| Command | Purpose |
+|---|---|
+| `npm run db:generate` | Generate a new migration from schema changes |
+| `npm run db:migrate` | Apply pending migrations to the database |
+
+Migration configuration is in `packages/backend/drizzle.config.ts`:
+- Schema source: `./src/db/schema/*.ts`
+- Dialect: `postgresql`
+- Connection: reads `DATABASE_URL` from the process environment
+
+## JWT Configuration
+
+Authentication uses the `jose` library (version 6.x) for JWT signing and verification.
+
+### Token types
+
+| Token | Environment Variable | Default Lifetime | Purpose |
+|---|---|---|---|
+| Access token | `JWT_ACCESS_EXPIRES_IN` | 15 minutes | Authorizes API requests. Sent in the `Authorization: Bearer <token>` header. |
+| Refresh token | `JWT_REFRESH_EXPIRES_IN` | 7 days | Issued alongside the access token. Used to obtain a new access token pair without re-authentication. Stored in the database for rotation and revocation. |
+
+### Secret requirements
+
+- `JWT_SECRET` must be at least 32 characters.
+- The `.env.example` recommends generating one with `openssl rand -hex 64` (128 hex characters).
+- The application validates the minimum length at startup and will exit with an error if the secret is too short.
+
+### Refresh token rotation
+
+When a refresh token is used to obtain a new token pair, the old refresh token is invalidated and a new one is issued. This limits the window of vulnerability if a refresh token is compromised.
+
+## CORS Configuration
+
+CORS is configured in `packages/backend/src/app.ts`:
+
+```ts
+app.use(cors({ origin: env.CORS_ORIGIN }));
+```
+
+The default value of `CORS_ORIGIN` is `*`, which allows requests from any origin. In production, set this to the specific origin of your frontend application (e.g., `https://cadence.example.com`).
+
+No additional CORS options (methods, headers, credentials) are configured — the `cors` middleware default values are used:
+- Methods: GET, HEAD, PUT, PATCH, POST, DELETE
+- Allowed headers: depends on the request's `Access-Control-Request-Headers`
+- Credentials: not enabled by default
+
+## Logging Configuration
+
+### Framework
+
+Logging uses **pino** (version 10.x) with the `pino-http` middleware for HTTP request logging.
+
+### Log levels
+
+Configured via `LOG_LEVEL`. The valid levels in increasing severity order are:
+
+| Level | Priority |
+|---|---|
+| `trace` | 10 |
+| `debug` | 20 |
+| `info` | 30 |
+| `warn` | 40 |
+| `error` | 50 |
+| `fatal` | 60 |
+
+### Output
+
+- **Production**: Logs are written as newline-delimited JSON to stdout. This is the default pino output and is compatible with log aggregation systems (e.g., Loki, Datadog, Papertrail).
+- **Development**: When `NODE_ENV` is `development`, pino automatically uses `pino-pretty` with colorized output for human-readable log lines in the terminal.
+
+### HTTP request logging
+
+The `pino-http` middleware logs every HTTP request with method, URL, status code, response time, and request ID.
+
+### Admin log viewer
+
+The admin log viewer at `GET /api/admin/logs` reads a file named `cadence.log` from the directory specified by the `LOG_DIR` environment variable (defaults to the current working directory). This feature is independent of pino's stdout output and is intended for setups where logs are also written to a file.
+
+<!-- VERIFY: LOG_DIR default value is the current working directory of the Node.js process, which may vary by deployment. -->
+
+## Backup Configuration
+
+### Backup directory
+
+Backups are written to `/var/backups/cadence/` on the server filesystem. This path is hardcoded in `packages/backend/src/services/admin.service.ts`.
+
+<!-- VERIFY: /var/backups/cadence/ must exist and be writable by the application process for backups to work. -->
+
+### Backup mechanism
+
+The backup endpoint (`POST /api/admin/backup`) triggers an on-demand database backup using `pg_dump`:
+
+```bash
+pg_dump "${DATABASE_URL}" > /var/backups/cadence/cadence-backup-{timestamp}.sql
+```
+
+- The `pg_dump` command runs synchronously via `execSync` with a 5-minute (300,000 ms) timeout.
+- Backup filenames follow the pattern `cadence-backup-{ISO-timestamp}.sql` with colons and periods replaced by hyphens.
+- The command's stdout and stderr are discarded — errors result in an empty or partial backup file.
+- Backup runs as a fire-and-forget operation from the admin API perspective; the endpoint returns a `jobId` immediately but the dump executes in the same process.
+
+### Listing backups
+
+The `GET /api/admin/backups` endpoint reads the backup directory and returns a sorted list of files matching `cadence-backup-*.sql`, including file size and creation timestamp.
+
+### Security
+
+- Backup filenames are validated by the `startsWith('cadence-backup-')` and `endsWith('.sql')` prefix and suffix check, preventing path traversal through filename manipulation.
+- There is no automatic scheduled backup — backups must be triggered manually via the admin API or an external cron job.

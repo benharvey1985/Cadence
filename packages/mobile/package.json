@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nozbe/watermelondb": "^0.27.1",
+    "@nozbe/watermelondb": "^0.27.0",
     "@nozbe/with-observables": "^1.6.0",
     "@react-native-community/netinfo": "^11.5.2",
     "@shopify/react-native-skia": "^1.5.0",

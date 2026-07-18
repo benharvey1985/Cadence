@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": {
+      "/Users/benharvey/Desktop/CodeProjects/Cadence/.opencode/get-shit-done/*": "allow"
+    },
+    "external_directory": {
+      "/Users/benharvey/Desktop/CodeProjects/Cadence/.opencode/get-shit-done/*": "allow"
+    }
+  }
+}
