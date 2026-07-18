@@ -13,7 +13,7 @@ async function attemptTokenRefresh(): Promise<boolean> {
 
   refreshPromise = (async () => {
     try {
-      const res = await fetch('/api/auth/refresh', { method: 'POST' });
+      const res = await fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' });
       if (!res.ok) throw new Error('Refresh failed');
       await res.json();
       return true;
@@ -34,6 +34,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<ApiRespo
       'Content-Type': 'application/json',
       ...options?.headers,
     },
+    credentials: 'include',
   });
 
   if (res.status === 401) {
@@ -45,10 +46,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<ApiRespo
           'Content-Type': 'application/json',
           ...options?.headers,
         },
+        credentials: 'include',
       });
-      const retryBody = await retryRes.json();
-      if (!retryRes.ok) throw retryBody.error;
-      return retryBody;
+      if (!retryRes.ok) {
+        const retryError = await retryRes.json().catch(() => ({ error: { code: 'RETRY_FAILED', message: 'Retry request failed' } }));
+        throw retryError.error;
+      }
+      return retryRes.json();
     }
   }
 
