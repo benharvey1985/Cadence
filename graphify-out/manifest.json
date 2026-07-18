@@ -145,13 +145,13 @@
     "semantic_hash": ""
   },
   "packages/backend/package.json": {
-    "mtime": 1784321575.8826401,
-    "ast_hash": "387b13f2b8483d72c3cbc428b6c35310",
+    "mtime": 1784370223.7872312,
+    "ast_hash": "45741b36c09b744ab1562b26e2d0b68b",
     "semantic_hash": ""
   },
   "packages/backend/src/app.ts": {
-    "mtime": 1784359469.112651,
-    "ast_hash": "61d2b4108db4a58e00caae1f6930ba80",
+    "mtime": 1784370306.005751,
+    "ast_hash": "518f4034e308c61214841ca37b76554a",
     "semantic_hash": ""
   },
   "packages/backend/src/config/env.ts": {
@@ -375,8 +375,8 @@
     "semantic_hash": ""
   },
   "packages/backend/src/routes/health.routes.ts": {
-    "mtime": 1784307190.6056523,
-    "ast_hash": "38255855ffd3679981668bcdc4b4a744",
+    "mtime": 1784370502.4112537,
+    "ast_hash": "9d8f3f005d1556ae7f23a1395bfa3957",
     "semantic_hash": ""
   },
   "packages/backend/src/routes/index.ts": {
@@ -465,8 +465,8 @@
     "semantic_hash": ""
   },
   "packages/backend/src/services/sync.service.ts": {
-    "mtime": 1784361697.9852176,
-    "ast_hash": "b6284a932605a4a43a8abfc5406a1442",
+    "mtime": 1784370117.5187166,
+    "ast_hash": "d88ff0c5576dda3df6555dbfca4d12cf",
     "semantic_hash": ""
   },
   "packages/backend/src/services/template.service.ts": {
@@ -550,8 +550,8 @@
     "semantic_hash": ""
   },
   "packages/backend/tsconfig.json": {
-    "mtime": 1784307124.9502442,
-    "ast_hash": "a295cb14b55f43acc210e824a0819508",
+    "mtime": 1784370215.2205744,
+    "ast_hash": "f69e8ec49327b30fdb24ec2317dab3e3",
     "semantic_hash": ""
   },
   "packages/backend/vitest.config.d.ts": {
@@ -2815,8 +2815,8 @@
     "semantic_hash": ""
   },
   "docs/GETTING-STARTED.md": {
-    "mtime": 1784366803.611982,
-    "ast_hash": "9029a3e998432412e5a3ae6f1bc1f7dd",
+    "mtime": 1784369651.3631213,
+    "ast_hash": "353b51ff1839b62065dfe7678b8b1888",
     "semantic_hash": ""
   },
   "docs/TESTING.md": {
@@ -2827,6 +2827,31 @@
   "packages/web/index.html": {
     "mtime": 1784359747.9174175,
     "ast_hash": "c7bf8bd4c0a687eaf1f47f294e5a2fac",
+    "semantic_hash": ""
+  },
+  ".planning/graphs/.last-build-snapshot.json": {
+    "mtime": 1784369098.928876,
+    "ast_hash": "c8f8ee3b39a994824ad4c6b442ea66c2",
+    "semantic_hash": ""
+  },
+  ".planning/graphs/graph.json": {
+    "mtime": 1784369098.8759363,
+    "ast_hash": "ea6a9d1f90b33a5fca962f2f5b4f1074",
+    "semantic_hash": ""
+  },
+  ".planning/INBOX-TRIAGE.md": {
+    "mtime": 1784369881.771395,
+    "ast_hash": "0600d23244c357a2ab858acefa92c62b",
+    "semantic_hash": ""
+  },
+  ".planning/graphs/GRAPH_REPORT.md": {
+    "mtime": 1784369098.8807878,
+    "ast_hash": "2b024daf37a46fe79c83bc38fed1e649",
+    "semantic_hash": ""
+  },
+  ".planning/graphs/graph.html": {
+    "mtime": 1784369098.8787966,
+    "ast_hash": "dab1d4df29631b09396de20f3e0b25f2",
     "semantic_hash": ""
   }
 }

@@ -2,6 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import path from 'node:path';
+import fs from 'node:fs';
 import { httpLogger } from './lib/logger';
 import { env } from './config/env';
 import routes from './routes';
@@ -24,11 +25,12 @@ app.use(express.json());
 // Routes
 app.use('/api', routes);
 
-// Serve SPA in production
-if (env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../../web/dist')));
-  app.get('*', (_req, res) => {
-    res.sendFile(path.join(__dirname, '../../web/dist/index.html'));
+// Serve SPA in production (if web dist exists — e.g., may be absent in Docker dev)
+const webDistPath = path.join(__dirname, '../../web/dist');
+if (env.NODE_ENV === 'production' && fs.existsSync(webDistPath)) {
+  app.use(express.static(webDistPath));
+  app.get('/{*path}', (_req, res) => {
+    res.sendFile(path.join(webDistPath, 'index.html'));
   });
 }
 

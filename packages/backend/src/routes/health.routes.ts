@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 
 const router = Router();
 
-router.get('/health', async (_req, res) => {
+router.get('/', async (_req, res) => {
   let dbStatus = 'connected';
   try {
     await db.execute(sql`SELECT 1`);

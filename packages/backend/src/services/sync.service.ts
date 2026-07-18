@@ -35,6 +35,7 @@ export class SyncService {
   static async pull(lastPulledAt: string | null, userId: string): Promise<PullResult> {
     const now = new Date().toISOString();
     const timestamp = lastPulledAt ? new Date(lastPulledAt).toISOString() : new Date(0).toISOString();
+    const lastPulledDate = lastPulledAt ? new Date(lastPulledAt) : null;
 
     // Query each table for records updated after lastPulledAt
     const [workoutLogsData, plansData, planWeeksData, planWorkoutsData] = await Promise.all([
@@ -43,8 +44,8 @@ export class SyncService {
         .where(
           and(
             eq(workoutLogs.userId, userId),
-            lastPulledAt
-              ? gt(workoutLogs.updatedAt, lastPulledAt)
+            lastPulledDate
+              ? gt(workoutLogs.updatedAt, lastPulledDate)
               : sql`1=1`, // full initial sync
           ),
         )
@@ -55,8 +56,8 @@ export class SyncService {
         .where(
           and(
             eq(plans.userId, userId),
-            lastPulledAt
-              ? gt(plans.updatedAt, lastPulledAt)
+            lastPulledDate
+              ? gt(plans.updatedAt, lastPulledDate)
               : sql`1=1`,
           ),
         )
@@ -65,8 +66,8 @@ export class SyncService {
       db.select()
         .from(planWeeks)
         .where(
-          lastPulledAt
-            ? gt(planWeeks.updatedAt, lastPulledAt)
+          lastPulledDate
+            ? gt(planWeeks.updatedAt, lastPulledDate)
             : sql`1=1`,
         )
         .limit(MAX_PULL_RECORDS),
@@ -74,8 +75,8 @@ export class SyncService {
       db.select()
         .from(planWorkouts)
         .where(
-          lastPulledAt
-            ? gt(planWorkouts.updatedAt, lastPulledAt)
+          lastPulledDate
+            ? gt(planWorkouts.updatedAt, lastPulledDate)
             : sql`1=1`,
         )
         .limit(MAX_PULL_RECORDS),

@@ -1,16 +1,16 @@
 # Graph Report - Cadence  (2026-07-18)
 
 ## Corpus Check
-- 563 files · ~515,301 words
+- 567 files · ~1,126,556 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4460 nodes · 4423 edges · 530 communities (472 shown, 58 thin omitted)
+- 4824 nodes · 4785 edges · 538 communities (480 shown, 58 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `662d6b8d`
+- Built from commit: `dec2d09a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -315,7 +315,6 @@
 - [[_COMMUNITY_Community 297|Community 297]]
 - [[_COMMUNITY_Community 298|Community 298]]
 - [[_COMMUNITY_Community 299|Community 299]]
-- [[_COMMUNITY_Community 300|Community 300]]
 - [[_COMMUNITY_Community 301|Community 301]]
 - [[_COMMUNITY_Community 302|Community 302]]
 - [[_COMMUNITY_Community 303|Community 303]]
@@ -410,18 +409,26 @@
 - [[_COMMUNITY_Community 393|Community 393]]
 - [[_COMMUNITY_Community 394|Community 394]]
 - [[_COMMUNITY_Community 395|Community 395]]
+- [[_COMMUNITY_Community 530|Community 530]]
+- [[_COMMUNITY_Community 531|Community 531]]
+- [[_COMMUNITY_Community 532|Community 532]]
+- [[_COMMUNITY_Community 533|Community 533]]
+- [[_COMMUNITY_Community 534|Community 534]]
+- [[_COMMUNITY_Community 535|Community 535]]
+- [[_COMMUNITY_Community 536|Community 536]]
+- [[_COMMUNITY_Community 537|Community 537]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `Cadence: Open-Source Self-Hosted Running Platform` - 22 edges
-2. `Phase 2: Training Plan Engine - Research` - 21 edges
-3. `Pattern Assignments` - 19 edges
-4. `compilerOptions` - 18 edges
-5. `Core Workflow` - 18 edges
-6. `Phase 1: Backend Foundation + Auth - Research` - 18 edges
-7. `AppError` - 17 edges
-8. `Cadence API Reference` - 17 edges
-9. `db` - 16 edges
-10. `compilerOptions` - 16 edges
+1. `Communities (530 total, 58 thin omitted)` - 338 edges
+2. `Cadence: Open-Source Self-Hosted Running Platform` - 22 edges
+3. `Phase 2: Training Plan Engine - Research` - 21 edges
+4. `Pattern Assignments` - 19 edges
+5. `compilerOptions` - 18 edges
+6. `Core Workflow` - 18 edges
+7. `Phase 1: Backend Foundation + Auth - Research` - 18 edges
+8. `AppError` - 17 edges
+9. `Cadence API Reference` - 17 edges
+10. `db` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `DashboardScreen()` --calls--> `useOfflineStatus()`  [EXTRACTED]
@@ -438,11 +445,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (530 total, 58 thin omitted)
+## Communities (538 total, 58 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.07
-Nodes (39): createClubSchema, CreateCommentInput, createCommentSchema, createPlanSchema, createWorkoutLogSchema, friendRequestSchema, LoginInput, loginSchema (+31 more)
+Cohesion: 0.09
+Nodes (34): createClubSchema, CreateCommentInput, createCommentSchema, createPlanSchema, createWorkoutLogSchema, friendRequestSchema, LoginInput, loginSchema (+26 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.03
@@ -453,8 +460,8 @@ Cohesion: 0.04
 Nodes (47): Anti-Patterns and Extended Examples, Authentication Gates, Building the Dependency Graph, Checkpoint Reached / Revision Complete, Checkpoint Types, Chunked Mode Returns, Context Budget for TDD, Context Budget Rules (+39 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.05
-Nodes (42): 10. Production Deployment via Docker, 1. Monorepo with npm Workspaces, 2. Layered Backend (Routes → Controllers → Services → Drizzle ORM), 3. Refresh Token Rotation, 4. Offline-First Mobile (WatermelonDB Sync), 5. Plan Generation from Templates, 6. Curated Activity Feed with Privacy Tiers, 7. Admin Endpoints for Self-Hosting (+34 more)
+Cohesion: 0.12
+Nodes (16): Activity Feed, Architecture, Authentication (Login), Backend Architecture, Configuration, Data Flow Diagrams, Database Schema, Entity Relationship Overview (+8 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.05
@@ -462,7 +469,7 @@ Nodes (37): Configuration Scope Blindness, Deprecated Features, Detect Test Infr
 
 ### Community 5 - "Community 5"
 Cohesion: 0.05
-Nodes (37): dependencies, bcrypt, cors, dotenv, drizzle-orm, express, helmet, jose (+29 more)
+Nodes (36): dependencies, bcrypt, cors, dotenv, drizzle-orm, express, helmet, jose (+28 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.05
@@ -477,8 +484,8 @@ Cohesion: 0.06
 Nodes (35): Check 8a — Automated Verify Presence, Check 8b — Feedback Latency Assessment, Check 8c — Sampling Continuity, Check 8d — Wave 0 Completeness, Check 8e — VALIDATION.md Existence (Gate), Dimension 10: AGENTS.md Compliance, Dimension 11: Research Resolution (#1602), Dimension 12: Pattern Compliance (#1861) (+27 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.06
-Nodes (36): Admin health endpoint, Admin log viewer, Automatic initialisation, Backup location, Backup Management, Backup scheduling, Backup via cron (recommended), Configuration (+28 more)
+Cohesion: 0.12
+Nodes (16): Backup scheduling, Configuration, Database persistence, Deployment, Docker socket access, Environment variables, First Admin User, Frontend build (+8 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.06
@@ -530,7 +537,7 @@ Nodes (27): API Route Stubs, Create VERIFICATION.md, Final Artifact Status, MVP 
 
 ### Community 22 - "Community 22"
 Cohesion: 0.09
-Nodes (13): envSchema, parsed, AdminController, pool, httpLogger, logger, errorHandler(), app (+5 more)
+Nodes (14): envSchema, parsed, AdminController, pool, httpLogger, logger, errorHandler(), app (+6 more)
 
 ### Community 23 - "Community 23"
 Cohesion: 0.16
@@ -585,8 +592,8 @@ Cohesion: 0.09
 Nodes (21): 6-Pillar Scoring (1-4 per pillar), Automated Screenshot Capture via Playwright-MCP (preferred when available), Output: UI-REVIEW.md, Pillar 1: Copywriting, Pillar 2: Visuals, Pillar 3: Color, Pillar 4: Typography, Pillar 5: Spacing (+13 more)
 
 ### Community 36 - "Community 36"
-Cohesion: 0.13
-Nodes (4): CreateClubInput, UpdateClubInput, ClubController, ClubService
+Cohesion: 0.29
+Nodes (3): CreateClubInput, UpdateClubInput, ClubService
 
 ### Community 37 - "Community 37"
 Cohesion: 0.09
@@ -701,8 +708,8 @@ Cohesion: 0.13
 Nodes (3): FriendRequestInput, FriendController, FriendService
 
 ### Community 65 - "Community 65"
-Cohesion: 0.12
-Nodes (17): Branch Conventions, Code of Conduct, Commit Messages, Contributing to Cadence, Development Workflow, Getting Started, How to Contribute, Prerequisites (+9 more)
+Cohesion: 0.07
+Nodes (28): API Routes, Branch Conventions, Code of Conduct, Coding Standards, Commit Messages, Contributing to Cadence, Development Workflow, Error Handling (+20 more)
 
 ### Community 66 - "Community 66"
 Cohesion: 0.12
@@ -733,8 +740,8 @@ Cohesion: 0.12
 Nodes (14): autoRefreshActive, autoRefreshInactive, btnBase, containerStyle, controlsStyle, errorStyle, headerStyle, loadingStyle (+6 more)
 
 ### Community 73 - "Community 73"
-Cohesion: 0.13
-Nodes (14): CalendarGrid(), CalendarGridProps, DAY_NAMES, FreeFormDay, FreeFormLog, gridStyle, Workout, WorkoutActual (+6 more)
+Cohesion: 0.08
+Nodes (24): CalendarGrid(), CalendarGridProps, DAY_NAMES, FreeFormDay, FreeFormLog, gridStyle, Workout, WorkoutActual (+16 more)
 
 ### Community 74 - "Community 74"
 Cohesion: 0.12
@@ -745,16 +752,16 @@ Cohesion: 0.12
 Nodes (4): CreateWorkoutLogInput, UpdateWorkoutLogInput, WorkoutLogController, WorkoutLogService
 
 ### Community 76 - "Community 76"
-Cohesion: 0.12
+Cohesion: 0.22
 Nodes (9): Badges, Cadence, Documentation, Features, License, Project Structure, Quick Start, Screenshots (+1 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.12
-Nodes (16): Configuration, Configuration File Overview, Connection, CORS Configuration, Database Configuration, docker-compose.yml, Docker Configuration, Dockerfile (+8 more)
+Cohesion: 0.07
+Nodes (27): Admin log viewer, Backup Configuration, Backup directory, Backup mechanism, Configuration, Configuration File Overview, Connection, CORS Configuration (+19 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.12
-Nodes (16): Branch naming, Build Commands, CI pipeline, Code Quality, Commit messages, Database Management, Development, Git Workflow (+8 more)
+Cohesion: 0.08
+Nodes (26): Branch naming, Build Commands, "Cannot find module" or import errors, CI pipeline, Code Quality, Commit messages, Database connection refused, Database Management (+18 more)
 
 ### Community 79 - "Community 79"
 Cohesion: 0.12
@@ -793,8 +800,8 @@ Cohesion: 0.17
 Nodes (10): AuthGuard(), OfflineContext, OfflineContextValue, queryClient, styles, LoginScreen(), styles, AuthState (+2 more)
 
 ### Community 88 - "Community 88"
-Cohesion: 0.13
-Nodes (15): 1. Install dependencies, 2. Start PostgreSQL, 3. Configure environment variables, 4. Run database migrations, 5. Seed plan templates, 6. Start the development server, First User Registration, Frontend Setup (+7 more)
+Cohesion: 0.15
+Nodes (13): 1. Prerequisites, 2. Clone & configure, 3. Start the stack, 4. Run database migrations, 5. Seed plan templates, Docker Setup (Containerized), First User Registration, Frontend Setup (+5 more)
 
 ### Community 89 - "Community 89"
 Cohesion: 0.13
@@ -932,8 +939,8 @@ Cohesion: 0.18
 Nodes (10): breakdownItemStyle, breakdownListStyle, breakdownSectionStyle, breakdownTitleStyle, MileageChartData, sectionStyle, sectionTitleStyle, formatMonth() (+2 more)
 
 ### Community 121 - "Community 121"
-Cohesion: 0.18
-Nodes (10): containerStyle, WeekPicker(), WeekPickerProps, containerStyle, FreeFormDay, FreeFormLog, WeeklyData, WeeklyView() (+2 more)
+Cohesion: 0.01
+Nodes (338): Communities (530 total, 58 thin omitted), Community 0 - "Community 0", Community 100 - "Community 100", Community 101 - "Community 101", Community 102 - "Community 102", Community 103 - "Community 103", Community 104 - "Community 104", Community 105 - "Community 105" (+330 more)
 
 ### Community 122 - "Community 122"
 Cohesion: 0.18
@@ -1099,8 +1106,8 @@ Cohesion: 0.20
 Nodes (9): Dimension 1: Copywriting, Dimension 2: Visuals, Dimension 3: Color, Dimension 4: Typography, Dimension 5: Spacing, Dimension 6: Registry Safety, Issues Found, Output Format (+1 more)
 
 ### Community 162 - "Community 162"
-Cohesion: 0.20
-Nodes (9): compilerOptions, declaration, declarationMap, outDir, rootDir, sourceMap, exclude, extends (+1 more)
+Cohesion: 0.17
+Nodes (11): compilerOptions, declaration, declarationMap, module, moduleResolution, outDir, rootDir, sourceMap (+3 more)
 
 ### Community 163 - "Community 163"
 Cohesion: 0.20
@@ -1277,6 +1284,10 @@ Nodes (7): 1. Fault Tree Analysis, 2. Hypothesis-Driven Investigation, 3. Occam'
 ### Community 207 - "Community 207"
 Cohesion: 0.25
 Nodes (7): Anti-Features, Differentiators, Feature Dependencies, Feature Landscape, MVP Recommendation (Phase 1-2), Sources, Table Stakes
+
+### Community 208 - "Community 208"
+Cohesion: 0.24
+Nodes (3): DashboardController, router, DashboardService
 
 ### Community 210 - "Community 210"
 Cohesion: 0.25
@@ -1459,8 +1470,8 @@ Cohesion: 0.40
 Nodes (5): styles, todayString(), WorkoutForm(), WorkoutFormData, WorkoutFormProps
 
 ### Community 257 - "Community 257"
-Cohesion: 0.33
-Nodes (6): API Routes, Coding Standards, Error Handling, Imports, Linting and Formatting, TypeScript
+Cohesion: 0.18
+Nodes (11): 10. Production Deployment via Docker, 1. Monorepo with npm Workspaces, 2. Layered Backend (Routes → Controllers → Services → Drizzle ORM), 3. Refresh Token Rotation, 4. Offline-First Mobile (WatermelonDB Sync), 5. Plan Generation from Templates, 6. Curated Activity Feed with Privacy Tiers, 7. Admin Endpoints for Self-Hosting (+3 more)
 
 ### Community 258 - "Community 258"
 Cohesion: 0.33
@@ -1471,12 +1482,8 @@ Cohesion: 0.33
 Nodes (6): DELETE /workouts/:id, GET /workouts/:id, GET /workouts/weekly, POST /workouts, PUT /workouts/:id, Workout Logs
 
 ### Community 260 - "Community 260"
-Cohesion: 0.33
-Nodes (6): Admin log viewer, Framework, HTTP request logging, Log levels, Logging Configuration, Output
-
-### Community 261 - "Community 261"
-Cohesion: 0.33
-Nodes (6): "Cannot find module" or import errors, Database connection refused, Migration conflicts, Port already in use, Troubleshooting, `tsx watch` stops detecting changes
+Cohesion: 0.18
+Nodes (10): Community Hubs (Navigation), Corpus Check, God Nodes (most connected - your core abstractions), Graph Freshness, Graph Report - Cadence  (2026-07-18), Import Cycles, Knowledge Gaps, Suggested Questions (+2 more)
 
 ### Community 262 - "Community 262"
 Cohesion: 0.33
@@ -1619,16 +1626,12 @@ Cohesion: 0.40
 Nodes (4): Focus Areas, Output Style, Review Context Profile, Verbosity
 
 ### Community 298 - "Community 298"
-Cohesion: 0.40
-Nodes (5): Framework, Running Tests, Test File Naming, Testing Requirements, Writing Tests
+Cohesion: 0.25
+Nodes (7): Findings, GSD Inbox Triage, Issue #1 — Bug (unclassified), Issue Classification, Notes, Recommendations, Summary
 
 ### Community 299 - "Community 299"
 Cohesion: 0.40
 Nodes (5): GET /messages/conversations, GET /messages/:userId, Messages, POST /messages, PUT /messages/:id/read
-
-### Community 300 - "Community 300"
-Cohesion: 0.40
-Nodes (5): Backup Configuration, Backup directory, Backup mechanism, Listing backups, Security
 
 ### Community 301 - "Community 301"
 Cohesion: 0.40
@@ -1743,8 +1746,8 @@ Cohesion: 0.50
 Nodes (4): Comments, DELETE /workouts/:workoutLogId/comments/:id, GET /workouts/:workoutLogId/comments, POST /workouts/:workoutLogId/comments
 
 ### Community 330 - "Community 330"
-Cohesion: 0.50
-Nodes (4): Development Workflow, Running the Backend, Running the Mobile App, Running the Web SPA
+Cohesion: 0.33
+Nodes (3): FeedController, router, FeedService
 
 ### Community 331 - "Community 331"
 Cohesion: 0.50
@@ -1798,24 +1801,56 @@ Nodes (3): **For Developers Who Want to Build This**, **For Users Who Want to Us
 Cohesion: 0.67
 Nodes (3): 8.5.1 Outline Phase (outline-only mode, ~2 min), 8.5.2 Per-Plan Tasks (single-plan mode, ~3-5 min each), 8.5. Chunked Planning Mode
 
+### Community 530 - "Community 530"
+Cohesion: 0.29
+Nodes (7): 1. Prerequisites, 2. Install dependencies, 3. Configure environment variables, 4. Run database migrations, 5. Seed plan templates, 6. Start the development server, Standard Setup (Native)
+
+### Community 531 - "Community 531"
+Cohesion: 0.33
+Nodes (6): Backup location, Backup Management, Backup via cron (recommended), Listing backups, Manual backup via admin API, Restoring a backup
+
+### Community 532 - "Community 532"
+Cohesion: 0.40
+Nodes (5): API Client, Component Architecture, Framework Stack, Route Structure, Web SPA Architecture
+
+### Community 533 - "Community 533"
+Cohesion: 0.40
+Nodes (5): Auth Flow Diagram, Authentication Flow, Refresh Token Rotation, Token Refresh on Mobile, Token Types
+
+### Community 534 - "Community 534"
+Cohesion: 0.40
+Nodes (5): Framework Stack, Mobile Architecture, Offline-First Architecture, Root Layout Responsibilities, Route Structure (Expo Router file-based)
+
+### Community 535 - "Community 535"
+Cohesion: 0.40
+Nodes (5): Admin health endpoint, Admin log viewer, Docker health, Health endpoint (public), Monitoring
+
+### Community 536 - "Community 536"
+Cohesion: 0.40
+Nodes (5): Container exits immediately, Database connection refused, Migration errors, Permission errors for backups, Troubleshooting
+
+### Community 537 - "Community 537"
+Cohesion: 0.50
+Nodes (4): Automatic initialisation, Database Setup, Migrations, Seed data
+
 ## Knowledge Gaps
-- **3103 isolated node(s):** `fs`, `path`, `{ execFileSync }`, `MANAGED_HOOKS`, `staleHooks` (+3098 more)
+- **3460 isolated node(s):** `fs`, `path`, `{ execFileSync }`, `MANAGED_HOOKS`, `staleHooks` (+3455 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Deployment` connect `Community 9` to `Community 76`?**
-  _High betweenness centrality (0.001) - this node is a cross-community bridge._
-- **Why does `db` connect `Community 23` to `Community 0`, `Community 64`, `Community 106`, `Community 18`, `Community 22`, `Community 122`, `Community 29`?**
-  _High betweenness centrality (0.001) - this node is a cross-community bridge._
+- **Why does `Communities (530 total, 58 thin omitted)` connect `Community 121` to `Community 260`?**
+  _High betweenness centrality (0.004) - this node is a cross-community bridge._
 - **Why does `FriendController` connect `Community 64` to `Community 0`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._
+- **Why does `WorkoutLogService` connect `Community 75` to `Community 23`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **What connects `fs`, `path`, `{ execFileSync }` to the rest of the system?**
-  _3103 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _3460 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.06875 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08665269042627533 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.034482758620689655 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**

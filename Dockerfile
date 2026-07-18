@@ -9,6 +9,7 @@ RUN npm ci --frozen-lockfile --ignore-scripts
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY package*.json ./
 COPY tsconfig.json ./
 COPY packages/backend/tsconfig.json packages/backend/tsconfig.json
 COPY packages/backend/src packages/backend/src

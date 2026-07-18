@@ -7,61 +7,38 @@ Cadence is a self-hosted running training platform. This guide covers getting a 
 
 ## Prerequisites
 
-| Tool | Version |
-|------|---------|
-| Node.js | >= 22 |
-| npm | (ships with Node.js) |
-| Docker | Latest (for PostgreSQL via Docker Compose) |
+| Tool | Version | Required for |
+|------|---------|--------------|
+| Node.js | >= 22 | Both paths |
+| npm | (ships with Node.js) | Both paths |
+| PostgreSQL | 17 | Standard setup only |
+| Docker | Latest | Docker setup only |
 
 ---
 
-## Quick Start (Docker Compose)
+Choose the setup path that fits your workflow:
 
-This is the fastest path to a running backend.
-
-```bash
-# 1. Clone the repository
-git clone <repo-url>
-cd cadence
-
-# 2. Copy environment configuration
-cp .env.example .env
-
-# 3. Edit .env — set DB_PASSWORD and JWT_SECRET (JWT_SECRET must be >= 32 chars)
-#    Generate a JWT secret with: openssl rand -hex 64
-
-# 4. Start PostgreSQL and the backend
-docker compose up -d
-
-# 5. Run database migrations
-npm run db:migrate
-
-# 6. Seed plan templates
-npm run db:seed
-```
-
-The API is now available at `http://localhost:3000/api/health`.
+| Path | When to use |
+|------|-------------|
+| **Standard** | Run everything natively on your host machine with a local PostgreSQL |
+| **Docker** | Run the full stack (DB + backend) in containers via Docker Compose |
 
 ---
 
-## Manual Development Setup
+## Standard Setup (Native)
 
-Use this when you want to run the backend outside of Docker (e.g., with hot-reload via tsx).
+Run the backend and database directly on your machine with hot-reload via tsx.
 
-### 1. Install dependencies
+### 1. Prerequisites
+
+- Node.js >= 22
+- npm (ships with Node.js)
+- PostgreSQL 17 (local installation) — create a database named `cadence`
+
+### 2. Install dependencies
 
 ```bash
 npm install
-```
-
-### 2. Start PostgreSQL
-
-```bash
-# Option A: Using Docker (recommended for consistency)
-docker compose up -d db
-
-# Option B: Using a local PostgreSQL 17 installation
-# Ensure a database named "cadence" is available
 ```
 
 ### 3. Configure environment variables
@@ -70,12 +47,12 @@ docker compose up -d db
 cp .env.example .env
 ```
 
-Edit `.env` and update `DATABASE_URL` if your PostgreSQL credentials differ from the defaults. At minimum, set:
+Edit `.env` and update credentials if they differ from defaults. At minimum, set:
 
 - `DB_PASSWORD` — PostgreSQL password
 - `JWT_SECRET` — random string, minimum 32 characters (generate with `openssl rand -hex 64`)
 
-See [CONFIGURATION.md](./CONFIGURATION.md) for the full environment variable reference.
+See [CONFIGURATION.md](./CONFIGURATION.md) for the full reference.
 
 ### 4. Run database migrations
 
@@ -83,15 +60,11 @@ See [CONFIGURATION.md](./CONFIGURATION.md) for the full environment variable ref
 npm run db:migrate
 ```
 
-This creates all tables defined in the Drizzle ORM schema.
-
 ### 5. Seed plan templates
 
 ```bash
 npm run db:seed
 ```
-
-This inserts 5 plan templates (5K, 10K, Half Marathon, Marathon, Custom).
 
 ### 6. Start the development server
 
@@ -99,7 +72,51 @@ This inserts 5 plan templates (5K, 10K, Half Marathon, Marathon, Custom).
 npm run dev
 ```
 
-The server starts at `http://localhost:3000` with tsx watch mode (restarts on file changes).
+The API is available at `http://localhost:3000/api/health` with tsx watch mode (restarts on file changes).
+
+---
+
+## Docker Setup (Containerized)
+
+Run the entire stack in Docker containers — no local PostgreSQL needed.
+
+### 1. Prerequisites
+
+- Node.js >= 22
+- npm (ships with Node.js)
+- Docker (latest)
+
+### 2. Clone & configure
+
+```bash
+git clone <repo-url>
+cd cadence
+cp .env.example .env
+```
+
+Edit `.env` — set `DB_PASSWORD` and `JWT_SECRET` (see Standard Setup step 3 for details).
+
+### 3. Start the stack
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL and the backend API server.
+
+### 4. Run database migrations
+
+```bash
+npm run db:migrate
+```
+
+### 5. Seed plan templates
+
+```bash
+npm run db:seed
+```
+
+The API is available at `http://localhost:3000/api/health`.
 
 ---
 
