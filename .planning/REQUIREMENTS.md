@@ -59,10 +59,10 @@
 
 ### Admin (Self-Hosting)
 
-- [ ] **ADMIN-01**: Admin can manage users (list, disable, delete)
-- [ ] **ADMIN-02**: Admin can view server health/status (DB, memory, connections)
-- [ ] **ADMIN-03**: Admin can trigger database backups
-- [ ] **ADMIN-04**: Admin can view recent logs and errors
+- [x] **ADMIN-01**: Admin can manage users (list, disable, delete)
+- [x] **ADMIN-02**: Admin can view server health/status (DB, memory, connections)
+- [x] **ADMIN-03**: Admin can trigger database backups
+- [x] **ADMIN-04**: Admin can view recent logs and errors
 
 ### Deployment
 
@@ -125,10 +125,10 @@
 | COMM-04 | Phase 6 | Pending |
 | COMM-05 | Phase 6 | Pending |
 | COMM-06 | Phase 6 | Pending |
-| ADMIN-01 | Phase 7 | Pending |
-| ADMIN-02 | Phase 7 | Pending |
-| ADMIN-03 | Phase 7 | Pending |
-| ADMIN-04 | Phase 7 | Pending |
+| ADMIN-01 | Phase 7 (07-01) | Completed |
+| ADMIN-02 | Phase 7 (07-01) | Completed |
+| ADMIN-03 | Phase 7 (07-01) | Completed |
+| ADMIN-04 | Phase 7 (07-01) | Completed |
 | DOCKER-01 | Phase 1 | Pending |
 | DOCKER-02 | Phase 1 | Pending |
 

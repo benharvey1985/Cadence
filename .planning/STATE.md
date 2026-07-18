@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "06 — Social Features (2/2 plans: 06-02)"
-status: completed
+current_phase: "07 — Admin + Polish (1/1 plans: 07-01)"
+status: active
 last_updated: "2026-07-18T09:32:00.000Z"
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 14
-  completed_plans: 14
-  percent: 86
+  total_plans: 15
+  completed_plans: 15
+  percent: 93
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-07-18
-**Current phase:** 06 — Social Features (2/2 plans: 06-02) ✅
+**Current phase:** 07 — Admin + Polish (1/1 plans: 07-01) ✅
 
 ---
 
@@ -40,12 +40,12 @@ progress:
 
 | Dimension | Value |
 |-----------|-------|
-| **Phase** | Phase 6: Social Features |
-| **Plan** | 06-02 Completed (Web + Mobile social UI pages) |
-| **Status** | Complete (2 of 2 plans) |
+| **Phase** | Phase 7: Admin + Polish |
+| **Plan** | 07-01 Completed (Admin backend + web UI) |
+| **Status** | Complete (1 of 1 plans) |
 | **Progress** | ████████████████████████ (100%) |
 
-**Phase goal:** Runners can connect with friends, join clubs, share activities, send messages, and see community leaderboards
+**Phase goal:** Admin interface for self-hosters: user management, server health dashboard, database backups, and log viewer
 
 ---
 
@@ -55,9 +55,9 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 37/37 | 37/37 | ↑ |
+| **Requirements completed** | 41/41 | 41/41 | ↑ |
 | **Phases completed** | 6/7 | 7/7 | ↑ |
-| **Plans completed** | 14/14 | 14/14 | ↑ |
+| **Plans completed** | 15/15 | 15/15 | ↑ |
 
 ---
 | Phase 03-workout-logging-dashboard P03 | 2 min | 3 tasks | 6 files |
@@ -66,6 +66,7 @@ progress:
 | Phase 05-offline-sync P01 | 8 min | 3 tasks | 27 files |
 | Phase 06-social-features P01 | 12 min | 3 tasks | 26 files |
 | Phase 06-social-features P02 | 8 min | 2 tasks | 14 files |
+| Phase 07-admin-polish P01 | 5 min | 4 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,12 @@ progress:
 | Tab navigation (mobile) | 6 tabs: Dashboard, Weekly, Feed, Social, Messages, Log | Full social navigation alongside existing views | Phase 6 (P02) |
 | Comment UI | Lazy fetch on expand + inline form; same pattern on web and mobile | Loads only when user interacts, avoids fetching comments for the entire feed | Phase 6 (P02) |
 | Message thread layout | Bubble layout — senderId comparison with route param to determine own vs other | No auth context needed; route param userId identifies the other participant | Phase 6 (P02) |
+| Admin role | Boolean column (`isAdmin`) on users table, first user auto-assigned | Simplest approach, no separate roles table needed | Phase 7 (D-01) |
+| User management admin API | GET/PUT/DELETE under `/api/admin/users` with admin-auth middleware | Consistent with existing route pattern | Phase 7 (D-04-D-07) |
+| Server health API | Real-time metrics from process.memoryUsage(), pool.totalCount, db.query(SELECT 1) | No caching needed, lightweight | Phase 7 (D-08-D-09) |
+| Database backups | POST triggers pg_dump via execSync, GET lists backup files | Fire-and-forget background execution | Phase 7 (D-10-D-12) |
+| Log viewer | GET /api/admin/logs?level=&limit= reads pino log file | Simple file read + JSON parse + filter | Phase 7 (D-13-D-14) |
+| Admin web UI | React SPA pages under /admin/* with admin layout and sidebar nav | Consistent with existing web pattern | Phase 7 (D-15-D-19) |
 
 ### Open Decisions
 
@@ -124,6 +131,8 @@ progress:
 - [x] Execute Phase 3 Plan 4: Dashboard UI — Recharts Metrics Page
 - [x] Execute Phase 6 Plan 1: Social Backend (schema, API, tests)
 - [x] Execute Phase 6 Plan 2: Social UI (Web + Mobile screens)
+- [x] Plan Phase 7: Admin + Polish
+- [x] Execute Phase 7 Plan 1: Admin backend API + web UI
 
 ### Blockers
 
@@ -141,35 +150,37 @@ None.
 
 ### Current Focus
 
-Phase 6 Plan 2 complete — Social UI:
+Phase 7 Plan 1 complete — Admin + Polish:
 
-- 6 web social pages: Clubs, ClubDetail, Friends, Feed, Messages, MessageThread
-- 4 mobile tab screens: Feed, Social hub, Messages — plus stack screens: message-thread, club-detail
-- Web: inline comment UI on feed entries with lazy expansion
-- Mobile: FlatList with pull-to-refresh, cursor pagination, inline comments
-- Mobile tab layout: 6 tabs (Dashboard, Weekly, Feed, Social, Messages, Log)
-- All social features accessible on both platforms via the same backend API
+- Admin role: `isAdmin` boolean column, first user auto-admin, adminAuth middleware
+- User management API: list with search/filter/pagination, toggle active, delete (no self-modify)
+- Server health API: real-time metrics (DB status, memory, uptime, version, pool count)
+- Database backups: on-demand pg_dump trigger, backup file listing with size/date
+- Log viewer: pino log file reader filtered by log level, tail N lines
+- Admin web UI: Users table, Health dashboard, Backups list, Log viewer
+- Admin nav link only visible when user is admin (fetched from /api/auth/me)
+- React SPA pages under /admin/* with sidebar navigation layout
+- Backend tests: 229 passing (209 existing + 20 admin)
 
 ### Next Actions
 
-1. Plan Phase 7 (Notifications, deployment hardening, Docker Compose polish)
+1. Plan Phase 7 remaining work (if any)
 2. Or begin v1.0 release preparation
 
 ### Open Questions for User
 
-- Phase 6 (Social Features) complete! 2 plans, 5 tasks, 40 files created/modified.
-- Both web SPA and mobile app have full social UI: clubs, friends, feed, messages, comments.
-- 6 community requirements (COMM-01 through COMM-06) fulfilled.
-- Next up: Phase 7 — Notifications and deployment hardening.
+- Phase 7 Plan 1 (Admin + Polish) complete! 4 tasks, 24 files created/modified.
+- 4 admin requirements (ADMIN-01 through ADMIN-04) fulfilled.
+- Next up: remaining Phase 7 plans or v1.0 release.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
 - Date: 2026-07-18
-- Phase 6 complete: backend API + web UI + mobile UI for all social features
-- Backend tests: 209 passing (168 existing + 41 social tests)
+- Phase 7 Plan 1 complete: admin backend API + web UI
+- Backend tests: 229 passing (209 existing + 20 admin tests)
 - Web: npx tsc --noEmit — zero errors
-- Mobile: npx tsc --noEmit — zero errors
+- Mobile: npx tsc --noEmit — zero errors (no changes)
 - Model: deepseek-v4-flash-free
 
 ---
