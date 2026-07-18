@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 
 interface Message {
   id: string;
@@ -147,6 +148,7 @@ function formatDate(dateStr: string): string {
 
 export default function MessageThread() {
   const { userId } = useParams<{ userId: string }>();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -241,29 +243,16 @@ export default function MessageThread() {
           </div>
         ) : (
           messages.map((msg) => {
-            const isOwn = msg.senderId === userId;
-            // For display: we show outgoing messages on the right and incoming on the left.
-            // In a thread with another user, "own" messages are those WE sent.
-            // Since the API returns messages where we are either sender or receiver,
-            // we need to tell which is ours. The current user's ID is not stored in
-            // the frontend context. So we interpret any message where senderId === userId
-            // (the route param) as "theirs", and where receiverId === userId as "ours".
-            // Actually this is wrong — looking at it again:
-            // GET /messages/:userId returns messages between current user and :userId
-            // So senderId could be current user's ID or the other user's ID.
-            // Since we don't know our own user ID without auth context, we'll show
-            // messages from senderId === routeParam on the left (the other person),
-            // and the rest on the right (us).
-            const isOtherPerson = msg.senderId === userId;
+            const isOwn = user !== null && msg.senderId === user.id;
             return (
-              <div key={msg.id} style={messageRowStyle(!isOtherPerson)}>
+              <div key={msg.id} style={messageRowStyle(isOwn)}>
                 <div>
-                  <div style={messageBubbleStyle(!isOtherPerson)}>
+                  <div style={messageBubbleStyle(isOwn)}>
                     {msg.body}
                   </div>
-                  <div style={messageTimeStyle(!isOtherPerson)}>
+                  <div style={messageTimeStyle(isOwn)}>
                     {formatDate(msg.createdAt)}
-                    {msg.readAt && !isOtherPerson && ' · Read'}
+                    {msg.readAt && isOwn && ' · Read'}
                   </div>
                 </div>
               </div>
