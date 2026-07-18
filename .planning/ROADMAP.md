@@ -9,8 +9,8 @@
 
 ## Phases
 
-- [ ] **Phase 1: Backend Foundation + Auth** — Establish Express 5 backend, PostgreSQL schema, JWT auth, and Docker Compose deployment
-- [ ] **Phase 2: Training Plan Engine** — Build plan templates, customization, and rule-based schedule generation
+- [x] **Phase 1: Backend Foundation + Auth** — Establish Express 5 backend, PostgreSQL schema, JWT auth, and Docker Compose deployment
+- [x] **Phase 2: Training Plan Engine** — Build plan templates, customization, and rule-based schedule generation
 - [ ] **Phase 3: Workout Logging + Dashboard** — Enable workout CRUD, weekly view, planned vs actual tracking, and progress analytics
 - [ ] **Phase 4: Mobile Shell** — Build React Native (Expo) mobile app with auth, weekly view, logging, and dashboard screens
 - [ ] **Phase 5: Offline Sync** — Add WatermelonDB offline-first sync layer to the mobile app
@@ -32,11 +32,11 @@
   3. Admin can deploy the full system (backend + database) with a single `docker compose up` command using multi-stage builds on alpine
   4. System exposes a health check endpoint and PostgreSQL migrations are automated
   5. JWT secret misconfiguration is detected at startup with a clear error message
-**Plans:** 2 plans
+**Plans:** 2 plans ✓
 
 **Plans:**
-- [ ] `01-01-PLAN.md` — Core Infrastructure: scaffold, database schema, config, health check
-- [ ] `01-02-PLAN.md` — Auth System + Docker Deployment + CI
+- [x] `01-01-PLAN.md` — Core Infrastructure: scaffold, database schema, config, health check
+- [x] `01-02-PLAN.md` — Auth System + Docker Deployment + CI
 
 ### Phase 2: Training Plan Engine
 **Goal:** Runners can browse, customize, and follow training plans generated from pre-built templates
@@ -48,12 +48,12 @@
   2. User can customize a plan by setting race date, training days per week, and duration
   3. System generates a periodized training schedule (base → build → peak → taper) from plan parameters
    4. User can view their active plan's weekly schedule and track overall progress against it
-**Plans:** 3 plans
+**Plans:** 3 plans ✓
 
 **Plans:**
-- [ ] `02-01-PLAN.md` — Database schema, relations, Zod schemas, seed data + schema push
-- [ ] `02-02-PLAN.md` — Template browsing API + Plan CRUD + schedule generation engine + routes
-- [ ] `02-03-PLAN.md` — Tests: template API, plan API, schedule generation unit tests
+- [x] `02-01-PLAN.md` — Database schema, relations, Zod schemas, seed data + schema push
+- [x] `02-02-PLAN.md` — Template browsing API + Plan CRUD + schedule generation engine + routes
+- [x] `02-03-PLAN.md` — Tests: template API, plan API, schedule generation unit tests
 
 ### Phase 3: Workout Logging + Dashboard
 **Goal:** Runners can log workouts against their plan and see performance trends, streaks, and personal records
@@ -65,8 +65,13 @@
   2. User can see this week's planned workouts in a 7-day view and mark workouts as done or skipped
   3. User can view planned vs actual performance for each workout and see upcoming weeks
   4. User can see monthly mileage totals, pace trends over time, running streak, recent activity summary, and personal records on a dashboard
-**Plans:** TBD
-**UI hint:** yes
+**Plans:** 4 plans ✓
+
+**Plans:**
+- [ ] `03-01-PLAN.md` — Backend: Workout log schema + CRUD + weekly view API + schema push + tests (Wave 1)
+- [ ] `03-02-PLAN.md` — Frontend: Web SPA scaffold + weekly view calendar + workout log form (Wave 2)
+- [ ] `03-03-PLAN.md` — Backend: Dashboard metrics aggregation + PRs API + tests (Wave 2)
+- [ ] `03-04-PLAN.md` — Frontend: Dashboard page with charts, metrics, streak, PRs, activity (Wave 3)
 
 ### Phase 4: Mobile Shell
 **Goal:** Runners can use iOS and Android mobile apps to view plans, log workouts, and check progress
@@ -127,8 +132,8 @@
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1 — Backend Foundation + Auth | 2/2 | Executed | 2026-07-17 |
-| 2 — Training Plan Engine | 0/3 | Planned | 2026-07-17 |
-| 3 — Workout Logging + Dashboard | 0/0 | Not started | - |
+| 2 — Training Plan Engine | 3/3 | Executed | 2026-07-17 |
+| 3 — Workout Logging + Dashboard | 0/4 | Planning complete | - |
 | 4 — Mobile Shell | 0/0 | Not started | - |
 | 5 — Offline Sync | 0/0 | Not started | - |
 | 6 — Social Features | 0/0 | Not started | - |
