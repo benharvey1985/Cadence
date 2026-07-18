@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const styles: Record<string, React.CSSProperties> = {
@@ -152,9 +152,9 @@ export default function Login() {
 
         <p style={styles.registerLink}>
           Don't have an account?{' '}
-          <a href="/register" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
+          <Link to="/register" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
             Create one
-          </a>
+          </Link>
         </p>
       </div>
     </div>
