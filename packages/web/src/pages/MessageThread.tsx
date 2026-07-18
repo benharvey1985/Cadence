@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Message {
@@ -171,10 +171,7 @@ export default function MessageThread() {
       setMessages(response.data);
       setTimeout(scrollToBottom, 50);
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to load messages';
+      const msg = extractErrorMessage(err, 'Failed to load messages');
       setError(msg);
     } finally {
       setLoading(false);
@@ -196,10 +193,7 @@ export default function MessageThread() {
       setNewMessage('');
       fetchMessages();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to send message';
+      const msg = extractErrorMessage(err, 'Failed to send message');
       alert(msg);
     } finally {
       setSending(false);

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 
 interface Club {
   id: string;
@@ -174,10 +174,7 @@ export default function Clubs() {
       const response = await api.get<Club[]>('/clubs');
       setClubs(response.data);
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to load clubs';
+      const msg = extractErrorMessage(err, 'Failed to load clubs');
       setError(msg);
     } finally {
       setLoading(false);
@@ -201,10 +198,7 @@ export default function Clubs() {
       setNewClub({ name: '', description: '', isPublic: true });
       fetchClubs();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to create club';
+      const msg = extractErrorMessage(err, 'Failed to create club');
       alert(msg);
     } finally {
       setCreating(false);

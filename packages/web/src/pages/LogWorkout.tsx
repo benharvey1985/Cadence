@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format, startOfWeek } from 'date-fns';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 import { WorkoutForm, type WorkoutFormData } from '../components/WorkoutForm';
 
 interface WeeklyWorkout {
@@ -116,10 +116,7 @@ export default function LogWorkout() {
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          const msg =
-            err && typeof err === 'object' && 'message' in err
-              ? (err as { message: string }).message
-              : 'Failed to load planned workout';
+          const msg = extractErrorMessage(err, 'Failed to load planned workout');
           setLoadError(msg);
           setInitialValues({ planWorkoutId, date: format(new Date(), 'yyyy-MM-dd') });
         }
@@ -144,10 +141,7 @@ export default function LogWorkout() {
       });
       navigate('/week');
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to save workout';
+      const msg = extractErrorMessage(err, 'Failed to save workout');
       setSubmitError(msg);
     }
   }

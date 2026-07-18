@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api } from '../../api/client';
+import { api, extractErrorMessage } from '../../api/client';
 
 interface BackupFile {
   filename: string;
@@ -116,9 +116,7 @@ export default function AdminBackups() {
       const response = await api.get<BackupFile[]>('/admin/backups');
       setBackups(response.data);
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to load backups';
+      const msg = extractErrorMessage(err, 'Failed to load backups');
       setError(msg);
     } finally {
       setLoading(false);
@@ -137,9 +135,7 @@ export default function AdminBackups() {
       // Refresh list after creating backup
       setTimeout(fetchBackups, 2000);
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to create backup';
+      const msg = extractErrorMessage(err, 'Failed to create backup');
       setError(msg);
     } finally {
       setCreating(false);

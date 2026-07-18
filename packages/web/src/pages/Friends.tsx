@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 
 interface UserInfo {
   id: string;
@@ -170,10 +170,7 @@ export default function Friends() {
       setFriends(friendsRes.data);
       setPendingRequests(pendingRes.data);
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to load friends';
+      const msg = extractErrorMessage(err, 'Failed to load friends');
       setError(msg);
     } finally {
       setLoading(false);
@@ -189,10 +186,7 @@ export default function Friends() {
       await api.put(`/friends/${id}/accept`, {});
       fetchData();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to accept request';
+      const msg = extractErrorMessage(err, 'Failed to accept request');
       alert(msg);
     }
   };
@@ -202,10 +196,7 @@ export default function Friends() {
       await api.put(`/friends/${id}/reject`, {});
       fetchData();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to reject request';
+      const msg = extractErrorMessage(err, 'Failed to reject request');
       alert(msg);
     }
   };
@@ -215,10 +206,7 @@ export default function Friends() {
       await api.delete(`/friends/${id}`);
       fetchData();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to remove friend';
+      const msg = extractErrorMessage(err, 'Failed to remove friend');
       alert(msg);
     }
   };
@@ -230,10 +218,7 @@ export default function Friends() {
       setFriendIdInput('');
       alert('Friend request sent!');
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to send friend request';
+      const msg = extractErrorMessage(err, 'Failed to send friend request');
       alert(msg);
     }
   };

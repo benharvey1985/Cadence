@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { startOfWeek, addWeeks, subWeeks, format } from 'date-fns';
 import { WeekPicker } from '../components/WeekPicker';
 import { CalendarGrid } from '../components/CalendarGrid';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 
 interface WorkoutActual {
   id: string;
@@ -85,10 +85,7 @@ export default function WeeklyView() {
       const response = await api.get<WeeklyData>(`/workouts/weekly?date=${dateStr}`);
       setWeeklyData(response.data);
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to load weekly data';
+      const msg = extractErrorMessage(err, 'Failed to load weekly data');
       setError(msg);
     } finally {
       setLoading(false);

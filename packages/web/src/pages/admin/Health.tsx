@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../api/client';
+import { api, extractErrorMessage } from '../../api/client';
 
 interface HealthData {
   dbStatus: string;
@@ -116,9 +116,7 @@ export default function AdminHealth() {
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          const msg = err && typeof err === 'object' && 'message' in err
-            ? (err as { message: string }).message
-            : 'Failed to load health data';
+          const msg = extractErrorMessage(err, 'Failed to load health data');
           setError(msg);
         }
       } finally {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 import { DashboardMetrics } from '../components/DashboardMetrics';
 import { MileageChart } from '../components/MileageChart';
 import { PaceTrendChart } from '../components/PaceTrendChart';
@@ -163,10 +163,7 @@ export default function Dashboard() {
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          const msg =
-            err && typeof err === 'object' && 'message' in err
-              ? (err as { message: string }).message
-              : 'Failed to load dashboard data';
+          const msg = extractErrorMessage(err, 'Failed to load dashboard data');
           setError(msg);
         }
       } finally {

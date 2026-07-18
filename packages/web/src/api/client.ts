@@ -61,6 +61,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<ApiRespo
   return body;
 }
 
+export function extractErrorMessage(err: unknown, fallback = 'An unexpected error occurred'): string {
+  return err && typeof err === 'object' && 'message' in err
+    ? (err as { message: string }).message
+    : fallback;
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, data: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(data) }),

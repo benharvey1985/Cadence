@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { api } from '../../api/client';
+import { api, extractErrorMessage } from '../../api/client';
 
 interface LogResponse {
   lines: string[];
@@ -120,9 +120,7 @@ export default function AdminLogs() {
       const response = await api.get<LogResponse>(`/admin/logs?${params}`);
       setLines(response.data.lines);
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to load logs';
+      const msg = extractErrorMessage(err, 'Failed to load logs');
       setError(msg);
     } finally {
       setLoading(false);

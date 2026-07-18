@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api } from '../../api/client';
+import { api, extractErrorMessage } from '../../api/client';
 
 interface User {
   id: string;
@@ -214,9 +214,7 @@ export default function AdminUsers() {
       setUsers(response.data);
       setTotal(response.meta.total);
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to load users';
+      const msg = extractErrorMessage(err, 'Failed to load users');
       setError(msg);
     } finally {
       setLoading(false);
@@ -233,9 +231,7 @@ export default function AdminUsers() {
       setConfirm(null);
       fetchUsers();
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to toggle user';
+      const msg = extractErrorMessage(err, 'Failed to toggle user');
       setError(msg);
       setConfirm(null);
     }
@@ -247,9 +243,7 @@ export default function AdminUsers() {
       setConfirm(null);
       fetchUsers();
     } catch (err: unknown) {
-      const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : 'Failed to delete user';
+      const msg = extractErrorMessage(err, 'Failed to delete user');
       setError(msg);
       setConfirm(null);
     }
