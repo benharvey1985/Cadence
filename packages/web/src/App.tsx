@@ -9,6 +9,11 @@ import Friends from './pages/Friends';
 import Feed from './pages/Feed';
 import Messages from './pages/Messages';
 import MessageThread from './pages/MessageThread';
+import AdminLayout from './pages/admin/Layout';
+import AdminUsers from './pages/admin/Users';
+import AdminHealth from './pages/admin/Health';
+import AdminBackups from './pages/admin/Backups';
+import AdminLogs from './pages/admin/Logs';
 
 export default function App() {
   return (
@@ -25,6 +30,11 @@ export default function App() {
         <Route path="/feed" element={<Feed />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/messages/:userId" element={<MessageThread />} />
+        <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+        <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+        <Route path="/admin/health" element={<AdminLayout><AdminHealth /></AdminLayout>} />
+        <Route path="/admin/backups" element={<AdminLayout><AdminBackups /></AdminLayout>} />
+        <Route path="/admin/logs" element={<AdminLayout><AdminLogs /></AdminLayout>} />
       </Routes>
     </Layout>
   );
