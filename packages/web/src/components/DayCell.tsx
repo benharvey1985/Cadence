@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { format } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 
 interface WorkoutActual {
@@ -148,6 +149,7 @@ export function DayCell({
 }: DayCellProps) {
   const [loggingIds, setLoggingIds] = useState<Set<string>>(new Set());
   const [errorIds, setErrorIds] = useState<Set<string>>(new Set());
+  const navigate = useNavigate();
 
   const dateStr = format(date, 'yyyy-MM-dd');
 
@@ -165,6 +167,11 @@ export function DayCell({
           date: dateStr,
           distanceKm: Number(workout.distanceKm) || 0,
           durationMinutes: workout.durationMinutes || 0,
+        });
+        setLoggingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(workout.id);
+          return next;
         });
         onWorkoutLogged?.();
       } catch {
@@ -189,6 +196,11 @@ export function DayCell({
           distanceKm: 0,
           durationMinutes: 0,
           skipped: true,
+        });
+        setLoggingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(workout.id);
+          return next;
         });
         onWorkoutLogged?.();
       } catch {
@@ -224,7 +236,7 @@ export function DayCell({
       <div style={cellStyle.workoutList}>
         {workouts.map((workout) => {
           const isLogged = workout.status === 'logged';
-          const isSkipped = workout.actual?.distanceKm === '0' && workout.actual?.durationMinutes === 0;
+          const isSkipped = String(workout.actual?.distanceKm) === '0' && workout.actual?.durationMinutes === 0;
           const isLogging = loggingIds.has(workout.id);
           const hasError = errorIds.has(workout.id);
 
@@ -335,7 +347,7 @@ export function DayCell({
                 style={{ color: 'var(--color-primary)', fontSize: '11px' }}
                 onClick={(e) => {
                   e.preventDefault();
-                  window.location.href = `/log/${w.id}`;
+                  navigate(`/log/${w.id}`);
                 }}
               >
                 View Details →
@@ -358,7 +370,7 @@ export function DayCell({
             }}
             onClick={(e) => {
               e.preventDefault();
-              window.location.href = `/log?date=${dateStr}`;
+              navigate(`/log?date=${dateStr}`);
             }}
           >
             + Log Workout
