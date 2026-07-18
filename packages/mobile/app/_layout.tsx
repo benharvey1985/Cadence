@@ -7,6 +7,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useAuthStore } from '../src/store/auth';
 import { database } from '../src/db';
 import { syncDatabase } from '../src/db/sync';
+import { setIsOnline as setClientOnline } from '../src/api/client';
 
 // Initialize WatermelonDB database (singleton — import triggers adapter setup)
 void database;
@@ -53,6 +54,7 @@ function OfflineProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = NetInfo.addEventListener((state) => {
       const online = state.isConnected ?? false;
       setIsOnline(online);
+      setClientOnline(online);
 
       // Auto-sync when transitioning from offline → online
       if (online && wasOffline.current) {

@@ -8,31 +8,19 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { format, startOfWeek } from 'date-fns';
-import { api } from '../../src/api/client';
+import { Q } from '@nozbe/watermelondb';
+import { database, PlanWorkout, WorkoutLog } from '../../src/db';
+import { syncDatabase } from '../../src/db/sync';
+import { useOfflineStatus } from '../_layout';
 import {
   WorkoutForm,
   type WorkoutFormData,
 } from '../../src/components/WorkoutForm';
 
-interface WeeklyWorkout {
-  id: string;
-  dayIndex: number;
-  workoutType: string;
-  description: string;
-  distanceKm: string | null;
-  durationMinutes: number | null;
-  paceTarget: string | null;
-  status: 'planned' | 'logged';
-}
-
-interface WeeklyData {
-  weekStart: string;
-  days: WeeklyWorkout[];
-}
-
 export default function LogWorkoutScreen() {
   const { planWorkoutId } = useLocalSearchParams<{ planWorkoutId?: string }>();
   const router = useRouter();
+  const { triggerSync, isOnline } = useOfflineStatus();
 
   const [initialValues, setInitialValues] = useState<{
     planWorkoutId?: string | null;
@@ -48,7 +36,7 @@ export default function LogWorkoutScreen() {
   const [loadingPlan, setLoadingPlan] = useState(!!planWorkoutId);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Fetch planned workout details when planWorkoutId is present
+  // Fetch planned workout details from local WatermelonDB
   useEffect(() => {
     if (!planWorkoutId) return;
 
@@ -58,37 +46,42 @@ export default function LogWorkoutScreen() {
       setLoadingPlan(true);
       setLoadError(null);
       try {
-        const today = new Date();
-        const weekStart = startOfWeek(today, { weekStartsOn: 0 });
-        const dateStr = format(weekStart, 'yyyy-MM-dd');
-
-        const response = await api.get<WeeklyData>(
-          `/workouts/weekly?date=${dateStr}`,
-        );
+        // Fetch the planned workout from local DB
+        const planWorkouts = await database.get<PlanWorkout>('plan_workouts').query(
+          Q.where('id', planWorkoutId as string),
+        ).fetch();
 
         if (cancelled) return;
 
-        const allDays = response.data.days || [];
-        const planned = allDays.find((w) => w.id === planWorkoutId);
+        if (planWorkouts.length > 0) {
+          const planned = planWorkouts[0];
 
-        if (planned) {
-          const workoutDate = new Date(weekStart);
-          workoutDate.setDate(workoutDate.getDate() + planned.dayIndex);
+          // Get the plan week to calculate the date
+          const planWeeks = await database.get('plan_weeks').query(
+            Q.where('id', planned.planWeekId),
+          ).fetch();
+
+          let workoutDate: Date;
+          if (planWeeks.length > 0) {
+            const weekStart = startOfWeek(new Date(), { weekStartsOn: 0 });
+            workoutDate = new Date(weekStart);
+            workoutDate.setDate(weekStart.getDate() + planned.dayIndex);
+          } else {
+            workoutDate = new Date();
+          }
 
           setInitialValues({
             planWorkoutId,
             date: format(workoutDate, 'yyyy-MM-dd'),
-            distanceKm: planned.distanceKm
-              ? Number(planned.distanceKm)
-              : null,
-            durationMinutes: planned.durationMinutes,
-            description: planned.description,
+            distanceKm: planned.distanceKm ?? null,
+            durationMinutes: planned.durationMinutes ?? null,
+            description: planned.description ?? '',
             workoutType: planned.workoutType,
           });
         } else {
           setInitialValues({
             planWorkoutId,
-            date: format(today, 'yyyy-MM-dd'),
+            date: format(new Date(), 'yyyy-MM-dd'),
             description: 'Planned workout',
           });
         }
@@ -118,10 +111,30 @@ export default function LogWorkoutScreen() {
 
   async function handleSubmit(data: WorkoutFormData) {
     try {
-      await api.post('/workouts', {
-        ...data,
-        planWorkoutId: planWorkoutId || null,
+      // Write to WatermelonDB first
+      await database.write(async () => {
+        await database.get<WorkoutLog>('workout_logs').create((log) => {
+          (log as any).planWorkoutId = planWorkoutId ?? null;
+          (log as any).date = data.date;
+          (log as any).distanceKm = data.distanceKm;
+          (log as any).durationMinutes = data.durationMinutes;
+          (log as any).perceivedEffort = data.perceivedEffort ?? null;
+          (log as any).notes = data.notes ?? null;
+          (log as any).heartRateAvg = data.heartRateAvg ?? null;
+          (log as any).heartRateMax = data.heartRateMax ?? null;
+          (log as any).elevationGain = data.elevationGain ?? null;
+          (log as any).temperature = data.temperature ?? null;
+          (log as any).weatherConditions = data.weatherConditions ?? null;
+          (log as any).routeName = data.routeName ?? null;
+          (log as any).shoes = data.shoes ?? null;
+        });
       });
+
+      // Trigger sync if online
+      if (isOnline) {
+        await syncDatabase();
+      }
+
       Alert.alert('Workout Saved', 'Your workout has been logged.', [
         { text: 'OK', onPress: () => router.back() },
       ]);

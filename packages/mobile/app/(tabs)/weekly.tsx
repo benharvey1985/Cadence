@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,11 @@ import {
   RefreshControl,
 } from 'react-native';
 import { startOfWeek, addWeeks, subWeeks, format } from 'date-fns';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { api } from '../../src/api/client';
+import { Q } from '@nozbe/watermelondb';
+import { database, Plan, PlanWeek as PlanWeekModel, PlanWorkout, WorkoutLog } from '../../src/db';
+import { syncDatabase } from '../../src/db/sync';
+import { useOfflineStatus } from '../_layout';
 import { WeekGrid } from '../../src/components/WeekGrid';
 
 interface WorkoutActual {
@@ -44,28 +46,181 @@ interface WeeklyData {
   freeFormDays: unknown[];
 }
 
+async function fetchWeeklyData(weekStart: Date): Promise<WeeklyData> {
+  const weekStartISO = weekStart.toISOString();
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  weekEnd.setHours(23, 59, 59, 999);
+
+  const fmtWeekStart = format(weekStart, 'yyyy-MM-dd');
+  const fmtWeekEnd = format(weekEnd, 'yyyy-MM-dd');
+
+  // Get active plan from local DB
+  const plans = await database.get<Plan>('plans').query(
+    Q.where('status', 'active'),
+  ).fetch();
+
+  const activePlan = plans.length > 0 ? plans[0] : null;
+
+  if (!activePlan) {
+    // No active plan — return free-form logs only
+    const freeFormLogs = await database.get<WorkoutLog>('workout_logs').query(
+      Q.and(
+        Q.where('planWorkoutId', null),
+        Q.where('date', Q.between(fmtWeekStart as any, fmtWeekEnd as any)),
+      ),
+    ).fetch();
+
+    return {
+      weekStart: weekStartISO,
+      weekEnd: weekEnd.toISOString(),
+      weekNumber: null,
+      phase: null,
+      days: [],
+      freeFormDays: freeFormLogs.map((log) => log._raw as any),
+    };
+  }
+
+  // Calculate week number relative to plan start
+  const planCreatedAt = new Date((activePlan as any).createdAt);
+  const msDiff = weekStart.getTime() - planCreatedAt.getTime();
+  const weekNumber = Math.floor(msDiff / (7 * 24 * 60 * 60 * 1000)) + 1;
+
+  // Find the plan week for this week number
+  const planWeeks = await database.get<PlanWeekModel>('plan_weeks').query(
+    Q.and(
+      Q.where('planId', activePlan.id),
+      Q.where('weekNumber', weekNumber),
+    ),
+  ).fetch();
+
+  const planWeek = planWeeks.length > 0 ? planWeeks[0] : null;
+
+  if (!planWeek) {
+    // Week outside plan range
+    const freeFormLogs = await database.get<WorkoutLog>('workout_logs').query(
+      Q.and(
+        Q.where('planWorkoutId', null),
+        Q.where('date', Q.between(fmtWeekStart as any, fmtWeekEnd as any)),
+      ),
+    ).fetch();
+
+    return {
+      weekStart: weekStartISO,
+      weekEnd: weekEnd.toISOString(),
+      weekNumber,
+      phase: null,
+      days: [],
+      freeFormDays: freeFormLogs.map((log) => log._raw as any),
+    };
+  }
+
+  // Get plan workouts for this week
+  const weekWorkouts = await database.get<PlanWorkout>('plan_workouts').query(
+    Q.where('planWeekId', planWeek.id),
+    Q.sortBy('dayIndex', 'asc'),
+  ).fetch();
+
+  // Get workout logs linked to these plan workouts
+  const planWorkoutIds = weekWorkouts.map((wo) => wo.id);
+  const logs = planWorkoutIds.length > 0
+    ? await database.get<WorkoutLog>('workout_logs').query(
+        Q.where('planWorkoutId', Q.oneOf(planWorkoutIds)),
+      ).fetch()
+    : [];
+
+  // Build a map of planWorkoutId → workoutLog
+  const logMap = new Map<string, WorkoutLog>();
+  for (const log of logs) {
+    if (log.planWorkoutId) {
+      logMap.set(log.planWorkoutId, log);
+    }
+  }
+
+  // Build days array
+  const days: Workout[] = weekWorkouts.map((wo) => {
+    const actual = logMap.get(wo.id);
+    return {
+      id: wo.id,
+      dayIndex: wo.dayIndex,
+      workoutType: wo.workoutType,
+      description: wo.description || '',
+      distanceKm: wo.distanceKm != null ? String(wo.distanceKm) : null,
+      durationMinutes: wo.durationMinutes ?? null,
+      paceTarget: wo.paceTarget ?? null,
+      status: actual ? 'logged' : 'planned',
+      actual: actual ? {
+        id: actual.id,
+        date: actual.date,
+        distanceKm: String(actual.distanceKm),
+        durationMinutes: actual.durationMinutes,
+        perceivedEffort: actual.perceivedEffort ?? null,
+        notes: actual.notes ?? null,
+      } : null,
+    };
+  });
+
+  // Free-form logs for this week
+  const freeFormLogs = await database.get<WorkoutLog>('workout_logs').query(
+    Q.and(
+      Q.where('planWorkoutId', null),
+      Q.where('date', Q.between(fmtWeekStart as any, fmtWeekEnd as any)),
+    ),
+  ).fetch();
+
+  return {
+    weekStart: weekStartISO,
+    weekEnd: weekEnd.toISOString(),
+    weekNumber,
+    phase: planWeek.phase,
+    days,
+    freeFormDays: freeFormLogs.map((log) => log._raw as any),
+  };
+}
+
 export default function WeeklyScreen() {
   const today = new Date();
   const [currentWeekStart, setCurrentWeekStart] = useState(() =>
     startOfWeek(today, { weekStartsOn: 0 }),
   );
   const router = useRouter();
+  const { isOnline, triggerSync } = useOfflineStatus();
 
-  const weekStartStr = format(currentWeekStart, 'yyyy-MM-dd');
+  const [weeklyData, setWeeklyData] = useState<WeeklyData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefetching, setIsRefetching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const {
-    data: weeklyData,
-    isLoading,
-    error,
-    refetch,
-    isRefetching,
-  } = useQuery<WeeklyData>({
-    queryKey: ['weekly', weekStartStr],
-    queryFn: async () => {
-      const response = await api.get<WeeklyData>(`/workouts/weekly?date=${weekStartStr}`);
-      return response.data;
-    },
-  });
+  const loadData = useCallback(async (weekStart: Date, quiet = false) => {
+    if (!quiet) {
+      setIsLoading(true);
+    }
+    setError(null);
+    try {
+      const data = await fetchWeeklyData(weekStart);
+      setWeeklyData(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load weekly data');
+    } finally {
+      setIsLoading(false);
+      setIsRefetching(false);
+    }
+  }, []);
+
+  // Load data when week changes
+  useEffect(() => {
+    loadData(currentWeekStart);
+  }, [currentWeekStart, loadData]);
+
+  // Sync on mount if online
+  useEffect(() => {
+    if (isOnline) {
+      triggerSync().then(() => {
+        loadData(currentWeekStart, true);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOnline]);
 
   const handlePrevWeek = useCallback(() => {
     setCurrentWeekStart((prev) => subWeeks(prev, 1));
@@ -75,9 +230,17 @@ export default function WeeklyScreen() {
     setCurrentWeekStart((prev) => addWeeks(prev, 1));
   }, []);
 
+  const handleRefresh = useCallback(async () => {
+    setIsRefetching(true);
+    if (isOnline) {
+      await triggerSync();
+    }
+    await loadData(currentWeekStart, true);
+  }, [currentWeekStart, isOnline, triggerSync, loadData]);
+
   const handleWorkoutLogged = useCallback(() => {
-    refetch();
-  }, [refetch]);
+    loadData(currentWeekStart, true);
+  }, [currentWeekStart, loadData]);
 
   const handleNavigateToLog = useCallback(
     (planWorkoutId: string) => {
@@ -98,9 +261,16 @@ export default function WeeklyScreen() {
     <ScrollView
       style={styles.container}
       refreshControl={
-        <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+        <RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} />
       }
     >
+      {/* Offline indicator */}
+      {!isOnline && (
+        <View style={styles.offlineBanner}>
+          <Text style={styles.offlineBannerText}>Offline — data may not be current</Text>
+        </View>
+      )}
+
       {/* Week Picker */}
       <View style={styles.weekPicker}>
         <TouchableOpacity onPress={handlePrevWeek} style={styles.arrowButton}>
@@ -129,12 +299,12 @@ export default function WeeklyScreen() {
       )}
 
       {/* Error State */}
-      {error && (
+      {!isLoading && error && (
         <View style={styles.errorState}>
           <Text style={styles.errorText}>
-            Failed to load weekly data. Pull down to retry.
+            {error}. Pull down to retry.
           </Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+          <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
             <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -157,6 +327,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f9fafb',
+  },
+  offlineBanner: {
+    backgroundColor: '#fef3c7',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#fcd34d',
+  },
+  offlineBannerText: {
+    fontSize: 13,
+    color: '#92400e',
+    textAlign: 'center',
+    fontWeight: '500',
   },
   weekPicker: {
     flexDirection: 'row',

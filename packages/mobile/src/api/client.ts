@@ -5,6 +5,26 @@ const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
 const TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
 
+// Online/offline state — monitored by screens and sync
+let _isOnline = true;
+const _onlineListeners = new Set<(online: boolean) => void>();
+
+export function getIsOnline(): boolean {
+  return _isOnline;
+}
+
+export function setIsOnline(online: boolean): void {
+  if (_isOnline !== online) {
+    _isOnline = online;
+    _onlineListeners.forEach((fn) => fn(online));
+  }
+}
+
+export function onOnlineChange(fn: (online: boolean) => void): () => void {
+  _onlineListeners.add(fn);
+  return () => void _onlineListeners.delete(fn);
+}
+
 interface ApiResponse<T> {
   data: T;
   error: { code: string; message: string; details?: unknown } | null;
