@@ -43,3 +43,25 @@ export const updatePlanSchema = z.object({
 
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
+
+// Workout log schemas
+export const createWorkoutLogSchema = z.object({
+  planWorkoutId: z.string().uuid().optional().nullable(),
+  date: z.string().date(),
+  distanceKm: z.number().positive(),
+  durationMinutes: z.number().int().positive(),
+  perceivedEffort: z.number().int().min(1).max(10).optional().nullable(),
+  notes: z.string().max(1000).optional().nullable(),
+  heartRateAvg: z.number().int().positive().optional().nullable(),
+  heartRateMax: z.number().int().positive().optional().nullable(),
+  elevationGain: z.number().int().optional().nullable(),
+  temperature: z.number().int().optional().nullable(),
+  weatherConditions: z.string().max(50).optional().nullable(),
+  routeName: z.string().max(100).optional().nullable(),
+  shoes: z.string().max(100).optional().nullable(),
+});
+
+export const updateWorkoutLogSchema = createWorkoutLogSchema.partial();
+
+export type CreateWorkoutLogInput = z.infer<typeof createWorkoutLogSchema>;
+export type UpdateWorkoutLogInput = z.infer<typeof updateWorkoutLogSchema>;
