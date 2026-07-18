@@ -227,9 +227,9 @@ export default function AdminUsers() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const handleToggle = async (userId: string) => {
+  const handleToggle = async (user: User) => {
     try {
-      await api.put(`/admin/users/${userId}/disable`, {});
+      await api.put(`/admin/users/${user.id}/toggle-active`, {});
       setConfirm(null);
       fetchUsers();
     } catch (err: unknown) {
@@ -388,7 +388,7 @@ export default function AdminUsers() {
                 </div>
                 <div style={dialogActionsStyle}>
                   <button style={cancelBtn} onClick={() => setConfirm(null)}>Cancel</button>
-                  <button style={confirmToggleBtn} onClick={() => handleToggle(confirm.user.id)}>
+                  <button style={confirmToggleBtn} onClick={() => handleToggle(confirm.user)}>
                     {confirm.user.isActive ? 'Disable' : 'Enable'}
                   </button>
                 </div>

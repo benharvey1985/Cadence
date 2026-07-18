@@ -86,6 +86,31 @@ test.describe('Admin Pages', () => {
       await expect(page.getByText('Cancel')).toBeVisible();
     });
 
+    test('toggle-active endpoint called for toggle', async ({ page }) => {
+      await setupAdminPage(page);
+
+      let capturedUrl = '';
+      await page.route('**/api/admin/users**', async (route) => {
+        if (route.request().method() === 'PUT') {
+          capturedUrl = route.request().url();
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, error: null }) });
+        } else {
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(createMockAdminUsersData()) });
+        }
+      });
+
+      await page.goto('/admin/users');
+      await page.waitForTimeout(500);
+
+      const toggleBtn = page.getByRole('button', { name: 'Disable' }).first();
+      await toggleBtn.waitFor({ state: 'visible', timeout: 5000 });
+      await toggleBtn.click();
+      await page.waitForTimeout(200);
+      await page.getByRole('button', { name: 'Disable' }).last().click();
+      await page.waitForTimeout(300);
+      expect(capturedUrl).toContain('/toggle-active');
+    });
+
     test('search input filters users', async ({ page }) => {
       await setupAdminPage(page);
 

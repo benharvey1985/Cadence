@@ -147,8 +147,8 @@ describe('Admin User Management Routes', () => {
       expect(res.body).toMatchObject({ data: null, error: { code: 'FORBIDDEN' } });
     });
 
-    it('returns 403 for PUT /api/admin/users/:id/disable', async () => {
-      const res = await api('/api/admin/users/user-1/disable', {
+    it('returns 403 for PUT /api/admin/users/:id/toggle-active', async () => {
+      const res = await api('/api/admin/users/user-1/toggle-active', {
         method: 'PUT',
         headers: nonAdminAuthHeader,
       });
@@ -203,12 +203,12 @@ describe('Admin User Management Routes', () => {
       });
     });
 
-    describe('PUT /api/admin/users/:id/disable', () => {
+    describe('PUT /api/admin/users/:id/toggle-active', () => {
       it('toggles user active status', async () => {
         const disabledUser = { ...mockUser, isActive: false };
         mockToggleActive.mockResolvedValueOnce(disabledUser);
 
-        const res = await api('/api/admin/users/user-2/disable', {
+        const res = await api('/api/admin/users/user-2/toggle-active', {
           method: 'PUT',
           headers: adminAuthHeader,
         });
@@ -241,7 +241,7 @@ describe('Admin User Management Routes', () => {
           new AppError(400, 'CANNOT_MODIFY_SELF', 'You cannot disable your own account'),
         );
 
-        const res = await api('/api/admin/users/admin-1/disable', {
+        const res = await api('/api/admin/users/admin-1/toggle-active', {
           method: 'PUT',
           headers: adminAuthHeader,
         });
