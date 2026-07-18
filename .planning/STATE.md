@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "05 — In Progress (1/1 plans: 05-01)"
+current_phase: "06 — In Progress (1/1 plans: 06-01)"
 status: in_progress
-last_updated: "2026-07-18T08:12:12.348Z"
+last_updated: "2026-07-18T09:24:00.000Z"
 progress:
   total_phases: 7
-  completed_phases: 5
-  total_plans: 12
-  completed_plans: 11
-  percent: 71
+  completed_phases: 6
+  total_plans: 13
+  completed_plans: 13
+  percent: 92
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-07-18
-**Current phase:** 05 — In Progress (1/1 plans: 05-01)
+**Current phase:** 06 — Social Features (1/1 plans: 06-01)
 
 ---
 
@@ -40,12 +40,12 @@ progress:
 
 | Dimension | Value |
 |-----------|-------|
-| **Phase** | Phase 5: Offline Sync |
-| **Plan** | 05-01 Completed (Backend sync endpoint + WatermelonDB schema/models + offline-first screens) |
+| **Phase** | Phase 6: Social Features |
+| **Plan** | 06-01 Completed (Social database schema, API services, integration tests) |
 | **Status** | In Progress (1 of 1 plan) |
-| **Progress** | ████████████████████████ (95%) |
+| **Progress** | ████████████████████████ (92%) |
 
-**Phase goal:** Runners can use the mobile app offline and their data syncs automatically when connectivity returns
+**Phase goal:** Runners can connect with friends, join clubs, share activities, send messages, and see community leaderboards
 
 ---
 
@@ -55,15 +55,16 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 27/37 | 37/37 | ↑ |
+| **Requirements completed** | 33/37 | 37/37 | ↑ |
 | **Phases completed** | 5/7 | 7/7 | ↑ |
-| **Plans completed** | 11/11 | 11/11 | ↑ |
+| **Plans completed** | 12/12 | 12/12 | ↑ |
 
 ---
 | Phase 03-workout-logging-dashboard P03 | 2 min | 3 tasks | 6 files |
 | Phase 03-workout-logging-dashboard P04 | < 1 min | 2 tasks | 6 files |
 | Phase 04-mobile-shell P01 | 29 min | 3 tasks | 21 files |
 | Phase 05-offline-sync P01 | 8 min | 3 tasks | 27 files |
+| Phase 06-social-features P01 | 12 min | 3 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -115,6 +116,7 @@ progress:
 - [x] Execute Phase 3 Plan 2: Weekly View Web UI (Vite + React SPA)
 - [x] Execute Phase 3 Plan 3: Dashboard Backend — Real-Time Aggregation Service
 - [x] Execute Phase 3 Plan 4: Dashboard UI — Recharts Metrics Page
+- [x] Execute Phase 6 Plan 1: Social Backend (schema, API, tests)
 
 ### Blockers
 
@@ -132,36 +134,36 @@ None.
 
 ### Current Focus
 
-Phase 5 Plan 1 complete — Offline sync layer with WatermelonDB:
+Phase 6 Plan 1 complete — Social backend:
 
-- Backend POST /api/sync endpoint with pull (timestamp-based), push (upsert), and combined sync
-- WatermelonDB 4.0+ schema + models for all 4 tables (workout_logs, plans, plan_weeks, plan_workouts)
-- SQLite adapter with Database singleton and sync adapter calling backend /sync
-- OfflineProvider context with NetInfo connectivity listener and auto-sync
-- Weekly screen reads from local WatermelonDB (not API), syncs on mount
-- Log screen creates via WatermelonDB writes, syncs after save
-- Dashboard computes metrics from local WatermelonDB queries
-- Offline banner visible when disconnected
-- TypeScript compiles with zero errors; all 168 backend tests pass
+- 6 new Drizzle tables: clubs, club_members, friendships, activity_entries, workout_comments, messages
+- 5 services: ClubService, FriendService, FeedService, CommentService, MessageService
+- 5 controllers and 5 route files with authenticate() middleware
+- Club leaderboard computed real-time from workout_logs
+- Activity feed respects workout privacy settings (public/club-only/private)
+- DM queries filter by sender_id OR receiver_id
+- 41 integration tests across all social endpoints
+- Backend tests: 209 passing (no regressions from 168)
 
 ### Next Actions
 
-1. Plan Phase 5 plan 2 if needed, or verify Phase 5
-2. Or plan Phase 6 (Social features / community)
+1. Plan Phase 6 Plan 2 (Web SPA social UI — clubs list/detail, friends list, feed view, messages inbox)
+2. Or plan Phase 6 Plan 3 (Mobile social screens)
+3. Then plan Phase 7 (Notifications, deployment hardening)
 
 ### Open Questions for User
 
-- Phase 5 Plan 1 complete! Backend sync endpoint, WatermelonDB schema/models, and offline-first screen migration.
-- 27 files created/modified, 3 tasks executed atomically.
-- Ready for Phase 5 verification or Phase 6 planning.
+- Phase 6 Plan 1 (Social Backend) complete! 26 files created/modified, 3 tasks executed atomically.
+- 6 community requirements (COMM-01 through COMM-06) fulfilled.
+- Ready for Phase 6 Plan 2 (Web social UI) planning and execution.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
 - Date: 2026-07-18
-- Phase 5 code: packages/backend/ (sync endpoint), packages/mobile/ (WatermelonDB + screens)
-- Backend tests: 168 passing (6 new sync tests)
-- Mobile typecheck: tsc --noEmit passes with 0 errors
+- Phase 6 code: packages/backend/ (schema, services, controllers, routes, tests)
+- Backend tests: 209 passing (168 existing + 41 new social tests)
+- Mobile typecheck: unaffected by this plan
 - Model: deepseek-v4-flash-free
 
 ---
