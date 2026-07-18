@@ -66,12 +66,11 @@
   3. User can view planned vs actual performance for each workout and see upcoming weeks
   4. User can see monthly mileage totals, pace trends over time, running streak, recent activity summary, and personal records on a dashboard
 **Plans:** 4 plans ✓
-
 **Plans:**
 - [x] `03-01-PLAN.md` — Backend: Workout log schema + CRUD + weekly view API + schema push + tests (Wave 1)
-- [ ] `03-02-PLAN.md` — Frontend: Web SPA scaffold + weekly view calendar + workout log form (Wave 2)
+- [x] `03-02-PLAN.md` — Frontend: Web SPA scaffold + weekly view calendar + workout log form (Wave 2)
 - [x] `03-03-PLAN.md` — Backend: Dashboard metrics aggregation + PRs API + tests (Wave 2)
-- [ ] `03-04-PLAN.md` — Frontend: Dashboard page with charts, metrics, streak, PRs, activity (Wave 3)
+- [x] `03-04-PLAN.md` — Frontend: Dashboard page with charts, metrics, streak, PRs, activity (Wave 3)
 
 ### Phase 4: Mobile Shell
 **Goal:** Runners can use iOS and Android mobile apps to view plans, log workouts, and check progress
@@ -115,7 +114,11 @@
   3. User can comment on workouts and send/receive direct messages
   4. User can view club-scoped leaderboards (local and monthly scoped)
   5. Data isolation is enforced — users only see content they have permission to (club-scoped visibility)
-**Plans:** TBD
+**Plans:** 2 plans ✓
+
+**Plans:**
+- [x] `06-01-PLAN.md` — Social backend: clubs, friends, feed, comments, messages, leaderboards (Drizzle + API)
+- [x] `06-02-PLAN.md` — Social UI: web social pages + mobile social screens
 **UI hint:** yes
 
 ### Phase 7: Admin + Polish
@@ -139,10 +142,10 @@
 |-------|----------------|--------|-----------|
 | 1 — Backend Foundation + Auth | 2/2 | Executed | 2026-07-17 |
 | 2 — Training Plan Engine | 3/3 | Executed | 2026-07-17 |
-| 3 — Workout Logging + Dashboard | 1/4 | In progress | 2026-07-18 (Plan 1) |
-| 4 — Mobile Shell | 0/0 | Not started | - |
-| 5 — Offline Sync | 0/0 | Not started | - |
-| 6 — Social Features | 0/0 | Not started | - |
+| 3 — Workout Logging + Dashboard | 4/4 | Executed | 2026-07-18 |
+| 4 — Mobile Shell | 1/1 | Executed | 2026-07-18 |
+| 5 — Offline Sync | 1/1 | Executed | 2026-07-18 |
+| 6 — Social Features | 2/2 | Executed | 2026-07-18 |
 | 7 — Admin + Polish | 0/0 | Not started | - |
 
 ---

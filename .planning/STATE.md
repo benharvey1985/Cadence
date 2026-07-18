@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "06 — In Progress (1/1 plans: 06-01)"
-status: in_progress
-last_updated: "2026-07-18T09:24:00.000Z"
+current_phase: "06 — Social Features (2/2 plans: 06-02)"
+status: completed
+last_updated: "2026-07-18T09:32:00.000Z"
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 13
-  completed_plans: 13
-  percent: 92
+  total_plans: 14
+  completed_plans: 14
+  percent: 86
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-07-18
-**Current phase:** 06 — Social Features (1/1 plans: 06-01)
+**Current phase:** 06 — Social Features (2/2 plans: 06-02) ✅
 
 ---
 
@@ -41,9 +41,9 @@ progress:
 | Dimension | Value |
 |-----------|-------|
 | **Phase** | Phase 6: Social Features |
-| **Plan** | 06-01 Completed (Social database schema, API services, integration tests) |
-| **Status** | In Progress (1 of 1 plan) |
-| **Progress** | ████████████████████████ (92%) |
+| **Plan** | 06-02 Completed (Web + Mobile social UI pages) |
+| **Status** | Complete (2 of 2 plans) |
+| **Progress** | ████████████████████████ (100%) |
 
 **Phase goal:** Runners can connect with friends, join clubs, share activities, send messages, and see community leaderboards
 
@@ -55,9 +55,9 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 33/37 | 37/37 | ↑ |
-| **Phases completed** | 5/7 | 7/7 | ↑ |
-| **Plans completed** | 12/12 | 12/12 | ↑ |
+| **Requirements completed** | 37/37 | 37/37 | ↑ |
+| **Phases completed** | 6/7 | 7/7 | ↑ |
+| **Plans completed** | 14/14 | 14/14 | ↑ |
 
 ---
 | Phase 03-workout-logging-dashboard P03 | 2 min | 3 tasks | 6 files |
@@ -65,6 +65,7 @@ progress:
 | Phase 04-mobile-shell P01 | 29 min | 3 tasks | 21 files |
 | Phase 05-offline-sync P01 | 8 min | 3 tasks | 27 files |
 | Phase 06-social-features P01 | 12 min | 3 tasks | 26 files |
+| Phase 06-social-features P02 | 8 min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -95,6 +96,11 @@ progress:
 | Personal records | Loop-based ±5% tolerance per distance (5K, 10K, Half, Marathon) | On-demand computation, no dedicated PR table per D-38 | Phase 3 (D-39) |
 | Dashboard parallelism | Promise.all() for all 6 aggregation queries | Prevents sequential aggregation performance degradation | Phase 3 |
 | Web UI styling approach | Inline styles for MVP (no CSS modules) | Simpler setup, no additional tooling, sufficient for initial MVP UI | Phase 3 (D-26) |
+| Social UI pattern (web) | Inline styles, useEffect fetch, lazy-loaded comments on feed expand | Consistent with existing web page pattern | Phase 6 (P02) |
+| Social UI pattern (mobile) | FlatList/ScrollView, pull-to-refresh, stack screens for drill-down | Consistent with existing mobile screen pattern | Phase 6 (P02) |
+| Tab navigation (mobile) | 6 tabs: Dashboard, Weekly, Feed, Social, Messages, Log | Full social navigation alongside existing views | Phase 6 (P02) |
+| Comment UI | Lazy fetch on expand + inline form; same pattern on web and mobile | Loads only when user interacts, avoids fetching comments for the entire feed | Phase 6 (P02) |
+| Message thread layout | Bubble layout — senderId comparison with route param to determine own vs other | No auth context needed; route param userId identifies the other participant | Phase 6 (P02) |
 
 ### Open Decisions
 
@@ -117,6 +123,7 @@ progress:
 - [x] Execute Phase 3 Plan 3: Dashboard Backend — Real-Time Aggregation Service
 - [x] Execute Phase 3 Plan 4: Dashboard UI — Recharts Metrics Page
 - [x] Execute Phase 6 Plan 1: Social Backend (schema, API, tests)
+- [x] Execute Phase 6 Plan 2: Social UI (Web + Mobile screens)
 
 ### Blockers
 
@@ -134,36 +141,35 @@ None.
 
 ### Current Focus
 
-Phase 6 Plan 1 complete — Social backend:
+Phase 6 Plan 2 complete — Social UI:
 
-- 6 new Drizzle tables: clubs, club_members, friendships, activity_entries, workout_comments, messages
-- 5 services: ClubService, FriendService, FeedService, CommentService, MessageService
-- 5 controllers and 5 route files with authenticate() middleware
-- Club leaderboard computed real-time from workout_logs
-- Activity feed respects workout privacy settings (public/club-only/private)
-- DM queries filter by sender_id OR receiver_id
-- 41 integration tests across all social endpoints
-- Backend tests: 209 passing (no regressions from 168)
+- 6 web social pages: Clubs, ClubDetail, Friends, Feed, Messages, MessageThread
+- 4 mobile tab screens: Feed, Social hub, Messages — plus stack screens: message-thread, club-detail
+- Web: inline comment UI on feed entries with lazy expansion
+- Mobile: FlatList with pull-to-refresh, cursor pagination, inline comments
+- Mobile tab layout: 6 tabs (Dashboard, Weekly, Feed, Social, Messages, Log)
+- All social features accessible on both platforms via the same backend API
 
 ### Next Actions
 
-1. Plan Phase 6 Plan 2 (Web SPA social UI — clubs list/detail, friends list, feed view, messages inbox)
-2. Or plan Phase 6 Plan 3 (Mobile social screens)
-3. Then plan Phase 7 (Notifications, deployment hardening)
+1. Plan Phase 7 (Notifications, deployment hardening, Docker Compose polish)
+2. Or begin v1.0 release preparation
 
 ### Open Questions for User
 
-- Phase 6 Plan 1 (Social Backend) complete! 26 files created/modified, 3 tasks executed atomically.
+- Phase 6 (Social Features) complete! 2 plans, 5 tasks, 40 files created/modified.
+- Both web SPA and mobile app have full social UI: clubs, friends, feed, messages, comments.
 - 6 community requirements (COMM-01 through COMM-06) fulfilled.
-- Ready for Phase 6 Plan 2 (Web social UI) planning and execution.
+- Next up: Phase 7 — Notifications and deployment hardening.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
 - Date: 2026-07-18
-- Phase 6 code: packages/backend/ (schema, services, controllers, routes, tests)
-- Backend tests: 209 passing (168 existing + 41 new social tests)
-- Mobile typecheck: unaffected by this plan
+- Phase 6 complete: backend API + web UI + mobile UI for all social features
+- Backend tests: 209 passing (168 existing + 41 social tests)
+- Web: npx tsc --noEmit — zero errors
+- Mobile: npx tsc --noEmit — zero errors
 - Model: deepseek-v4-flash-free
 
 ---
