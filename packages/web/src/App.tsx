@@ -1,5 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import WeeklyView from './pages/WeeklyView';
 import LogWorkout from './pages/LogWorkout';
@@ -17,25 +20,30 @@ import AdminLogs from './pages/admin/Logs';
 
 export default function App() {
   return (
-    <Layout>
+    <AuthProvider>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/week" element={<WeeklyView />} />
-        <Route path="/log" element={<LogWorkout />} />
-        <Route path="/log/:planWorkoutId" element={<LogWorkout />} />
-        <Route path="/clubs" element={<Clubs />} />
-        <Route path="/clubs/:id" element={<ClubDetail />} />
-        <Route path="/friends" element={<Friends />} />
-        <Route path="/feed" element={<Feed />} />
-        <Route path="/messages" element={<Messages />} />
-        <Route path="/messages/:userId" element={<MessageThread />} />
-        <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
-        <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
-        <Route path="/admin/health" element={<AdminLayout><AdminHealth /></AdminLayout>} />
-        <Route path="/admin/backups" element={<AdminLayout><AdminBackups /></AdminLayout>} />
-        <Route path="/admin/logs" element={<AdminLayout><AdminLogs /></AdminLayout>} />
+        <Route path="/login" element={<Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/week" element={<WeeklyView />} />
+            <Route path="/log" element={<LogWorkout />} />
+            <Route path="/log/:planWorkoutId" element={<LogWorkout />} />
+            <Route path="/clubs" element={<Clubs />} />
+            <Route path="/clubs/:id" element={<ClubDetail />} />
+            <Route path="/friends" element={<Friends />} />
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages/:userId" element={<MessageThread />} />
+            <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+            <Route path="/admin/health" element={<AdminLayout><AdminHealth /></AdminLayout>} />
+            <Route path="/admin/backups" element={<AdminLayout><AdminBackups /></AdminLayout>} />
+            <Route path="/admin/logs" element={<AdminLayout><AdminLogs /></AdminLayout>} />
+          </Route>
+        </Route>
       </Routes>
-    </Layout>
+    </AuthProvider>
   );
 }
