@@ -3,9 +3,12 @@ import { Text, StyleSheet } from 'react-native';
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
+    dashboard: '📊',
     weekly: '📅',
     log: '➕',
-    dashboard: '📊',
+    feed: '📰',
+    social: '👥',
+    messages: '💬',
   };
 
   return (
@@ -28,6 +31,14 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: 'Dashboard',
+          headerTitle: 'Dashboard',
+          tabBarIcon: ({ focused }) => <TabIcon name="dashboard" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
         name="weekly"
         options={{
           title: 'Weekly',
@@ -36,19 +47,35 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="feed"
+        options={{
+          title: 'Feed',
+          headerTitle: 'Activity Feed',
+          tabBarIcon: ({ focused }) => <TabIcon name="feed" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="social"
+        options={{
+          title: 'Social',
+          headerTitle: 'Social',
+          tabBarIcon: ({ focused }) => <TabIcon name="social" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="messages"
+        options={{
+          title: 'Messages',
+          headerTitle: 'Messages',
+          tabBarIcon: ({ focused }) => <TabIcon name="messages" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
         name="log"
         options={{
           title: 'Log',
           headerTitle: 'Log Workout',
           tabBarIcon: ({ focused }) => <TabIcon name="log" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Dashboard',
-          headerTitle: 'Dashboard',
-          tabBarIcon: ({ focused }) => <TabIcon name="dashboard" focused={focused} />,
         }}
       />
     </Tabs>
@@ -64,7 +91,7 @@ const styles = StyleSheet.create({
     height: 56,
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
   },
   header: {
