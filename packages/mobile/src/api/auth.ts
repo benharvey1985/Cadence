@@ -1,44 +1,45 @@
 import * as SecureStore from 'expo-secure-store';
 import { api, TOKEN_KEY, REFRESH_TOKEN_KEY } from './client';
 
-export interface AuthResponse {
+interface MobileAuthResult {
   user: {
     id: string;
     email: string;
-    name: string;
+    name: string | null;
+    isAdmin: boolean;
   };
   accessToken: string;
   refreshToken: string;
 }
 
-export async function login(email: string, password: string): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/auth/login', { email, password });
+export async function login(email: string, password: string): Promise<MobileAuthResult> {
+  const response = await api.post<MobileAuthResult>('/auth/login', { email, password });
   const data = response.data;
 
-  // Store tokens securely
   await SecureStore.setItemAsync(TOKEN_KEY, data.accessToken);
   await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, data.refreshToken);
 
   return data;
 }
 
-export async function register(email: string, password: string, name: string): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/auth/register', { email, password, name });
+export async function register(email: string, password: string, name: string): Promise<MobileAuthResult> {
+  const response = await api.post<MobileAuthResult>('/auth/register', { email, password, name });
   const data = response.data;
 
-  // Store tokens securely
   await SecureStore.setItemAsync(TOKEN_KEY, data.accessToken);
   await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, data.refreshToken);
 
   return data;
 }
 
-export async function refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
-  const response = await api.post<{ accessToken: string; refreshToken: string }>(
-    '/auth/refresh',
-    { refreshToken },
-  );
-  return response.data;
+export async function refresh(refreshToken: string): Promise<MobileAuthResult> {
+  const response = await api.post<MobileAuthResult>('/auth/refresh', { refreshToken });
+  const data = response.data;
+
+  await SecureStore.setItemAsync(TOKEN_KEY, data.accessToken);
+  await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, data.refreshToken);
+
+  return data;
 }
 
 export async function logout(): Promise<void> {

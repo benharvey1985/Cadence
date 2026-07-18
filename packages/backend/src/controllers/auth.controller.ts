@@ -28,6 +28,19 @@ function clearTokenCookies(res: Response) {
   res.clearCookie('refreshToken', REFRESH_COOKIE_OPTIONS);
 }
 
+function isMobileRequest(req: Request): boolean {
+  return req.headers['x-client-type'] === 'mobile';
+}
+
+function buildAuthData(result: { user: { id: string; email: string; name: string | null; isAdmin: boolean }; accessToken: string; refreshToken: string }, req: Request) {
+  const data: Record<string, unknown> = { user: result.user };
+  if (isMobileRequest(req)) {
+    data.accessToken = result.accessToken;
+    data.refreshToken = result.refreshToken;
+  }
+  return data;
+}
+
 export class AuthController {
   static async me(req: Request, res: Response) {
     res.json({ data: { id: req.user!.id, email: req.user!.email, name: req.user!.name, isAdmin: req.user!.isAdmin }, error: null });
@@ -36,13 +49,13 @@ export class AuthController {
   static async register(req: Request, res: Response) {
     const result = await AuthService.register(req.body);
     setTokenCookies(res, result.accessToken, result.refreshToken);
-    res.status(201).json({ data: { user: result.user }, error: null });
+    res.status(201).json({ data: buildAuthData(result, req), error: null });
   }
 
   static async login(req: Request, res: Response) {
     const result = await AuthService.login(req.body);
     setTokenCookies(res, result.accessToken, result.refreshToken);
-    res.json({ data: { user: result.user }, error: null });
+    res.json({ data: buildAuthData(result, req), error: null });
   }
 
   static async refresh(req: Request, res: Response) {
@@ -56,7 +69,7 @@ export class AuthController {
     }
     const result = await AuthService.refresh(refreshToken);
     setTokenCookies(res, result.accessToken, result.refreshToken);
-    res.json({ data: { user: result.user }, error: null });
+    res.json({ data: buildAuthData(result, req), error: null });
   }
 
   static async logout(req: Request, res: Response) {
