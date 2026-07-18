@@ -13,7 +13,8 @@
     "sourceMap": true
   },
   "references": [
-    { "path": "./packages/backend" }
+    { "path": "./packages/backend" },
+    { "path": "./packages/web" }
   ],
   "exclude": ["node_modules", "dist"]
 }
