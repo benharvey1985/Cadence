@@ -138,7 +138,7 @@ export default function LogWorkout() {
   async function handleSubmit(data: WorkoutFormData) {
     setSubmitError(null);
     try {
-      await api.post('/api/workouts', {
+      await api.post('/workouts', {
         ...data,
         planWorkoutId: planWorkoutId || null,
       });

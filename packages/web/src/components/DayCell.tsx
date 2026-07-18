@@ -160,7 +160,7 @@ export function DayCell({
         return next;
       });
       try {
-        await api.post('/api/workouts', {
+        await api.post('/workouts', {
           planWorkoutId: workout.id,
           date: dateStr,
           distanceKm: Number(workout.distanceKm) || 0,
@@ -183,7 +183,7 @@ export function DayCell({
     async (workout: Workout) => {
       setLoggingIds((prev) => new Set(prev).add(workout.id));
       try {
-        await api.post('/api/workouts', {
+        await api.post('/workouts', {
           planWorkoutId: workout.id,
           date: dateStr,
           distanceKm: 0,
