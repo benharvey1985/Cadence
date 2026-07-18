@@ -68,7 +68,7 @@
 **Plans:** 4 plans ✓
 
 **Plans:**
-- [ ] `03-01-PLAN.md` — Backend: Workout log schema + CRUD + weekly view API + schema push + tests (Wave 1)
+- [x] `03-01-PLAN.md` — Backend: Workout log schema + CRUD + weekly view API + schema push + tests (Wave 1)
 - [ ] `03-02-PLAN.md` — Frontend: Web SPA scaffold + weekly view calendar + workout log form (Wave 2)
 - [ ] `03-03-PLAN.md` — Backend: Dashboard metrics aggregation + PRs API + tests (Wave 2)
 - [ ] `03-04-PLAN.md` — Frontend: Dashboard page with charts, metrics, streak, PRs, activity (Wave 3)
@@ -133,7 +133,7 @@
 |-------|----------------|--------|-----------|
 | 1 — Backend Foundation + Auth | 2/2 | Executed | 2026-07-17 |
 | 2 — Training Plan Engine | 3/3 | Executed | 2026-07-17 |
-| 3 — Workout Logging + Dashboard | 0/4 | Planning complete | - |
+| 3 — Workout Logging + Dashboard | 1/4 | In progress | 2026-07-18 (Plan 1) |
 | 4 — Mobile Shell | 0/0 | Not started | - |
 | 5 — Offline Sync | 0/0 | Not started | - |
 | 6 — Social Features | 0/0 | Not started | - |

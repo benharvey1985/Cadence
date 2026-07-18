@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: "02 — Executed (3 plans: 02-01 Schema, 02-02 API, 02-03 Tests)"
-status: executed
-last_updated: "2026-07-18T07:20:23.109Z"
+current_phase: "03 — In Progress (1/4 plans: 03-01 Workout Log Foundation)"
+status: in_progress
+last_updated: "2026-07-18T07:26:50.000Z"
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 9
-  completed_plans: 5
-  percent: 29
+  completed_plans: 6
+  percent: 33
 ---
 
 # STATE: Cadence
 
-**Last updated:** 2026-07-17
-**Current phase:** 02 — Executed (3 plans: 02-01 Schema, 02-02 API, 02-03 Tests)
+**Last updated:** 2026-07-18
+**Current phase:** 03 — In Progress (1/4 plans: 03-01 Workout Log Foundation)
 
 ---
 
@@ -40,12 +40,12 @@ progress:
 
 | Dimension | Value |
 |-----------|-------|
-| **Phase** | Phase 2: Training Plan Engine |
-| **Plan** | Executed (3 plans: 02-01 Schema, 02-02 API, 02-03 Tests) |
-| **Status** | Executed |
-| **Progress** | ████████████████████ (100%) |
+| **Phase** | Phase 3: Workout Logging + Dashboard |
+| **Plan** | 03-01 Completed (schema, CRUD API, weekly view, tests) |
+| **Status** | In Progress (1 of ~4 plans) |
+| **Progress** | ████████░░░░░░░░░░░░ (25%) |
 
-**Phase goal:** Runners can browse, customize, and follow training plans generated from pre-built templates
+**Phase goal:** Runners can log workouts (planned or free-form), view weekly schedule with planned-vs-actual tracking, and see dashboard metrics
 
 ---
 
@@ -55,9 +55,9 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 11/37 | 37/37 | ↑ |
+| **Requirements completed** | 17/37 | 37/37 | ↑ |
 | **Phases completed** | 2/7 | 7/7 | ↑ |
-| **Plans completed** | 5/8 | TBD | ↑ |
+| **Plans completed** | 6/9 | TBD | ↑ |
 
 ---
 
@@ -83,6 +83,8 @@ progress:
 | Day rotation | Rule-based weekend alternation (D-21) | Long run rotates Sat/Sun for variety | Phase 2 |
 | Adjustment scaffolding | is_adjusted + adjustment_metadata columns (D-24) | Data model ready for Phase 3+ adjustment logic | Phase 2 |
 | Phase rounding | Base/Build/Peak via Math.round, Taper gets remainder | Taper always gets remaining weeks, handles rounding | Phase 2 |
+| Free-form workout logs | Nullable `plan_workout_id` FK with `onDelete: 'set null'` | Separates planned-log from free-form at DB level, no plan_workouts mutation | Phase 3 (D-28) |
+| Weekly view computation | Query-time join of planWeeks + workoutLogs with batch-fetching | No pre-computed aggregate tables needed | Phase 3 |
 
 ### Open Decisions
 
@@ -100,6 +102,7 @@ progress:
 - [x] Verify Phase 1 completion
 - [x] Plan Phase 2: Training Plan Engine
 - [x] Execute Phase 2 (3 plans: 02-01 Schema, 02-02 API, 02-03 Tests)
+- [x] Execute Phase 3 Plan 1: Workout Log Foundation (schema, API, tests)
 
 ### Blockers
 
@@ -117,26 +120,26 @@ None.
 
 ### Current Focus
 
-Phase 2 executed — 3/3 plans complete, 11/37 requirements delivered (PLAN-01 through PLAN-05). Ready for Phase 3.
+Phase 3 Plan 1 complete — workout_logs schema, CRUD + weekly view API, 17 integration tests. 17/37 requirements delivered (WRK-01, WRK-02, WRK-03, WEEK-01, WEEK-02, WEEK-03 added). Ready for Plan 2: Weekly View Web UI.
 
 ### Next Actions
 
-1. `/gsd-discuss-phase 3` to capture decisions for Workout Logging + Dashboard
-2. `/gsd-plan-phase 3` to plan the next phase
+1. `/gsd-execute-phase 03-02` to build weekly view web UI with React + Vite
+2. Or `/gsd-plan-phase 03` to plan remaining Phase 3 plans
 
 ### Open Questions for User
 
-- Phase 2 complete! Training plan engine built: 4 new DB tables with 5 seeded templates, template browsing + plan CRUD API with schedule generation engine, full test suite (56 tests, all green).
-- Phase 3: Workout Logging + Dashboard is the next step in the roadmap.
-- PostgreSQL container is still running — may need to be stopped.
+- Phase 3 Plan 1 complete! workout_logs table created in PostgreSQL, full CRUD API with ownership filtering, weekly planned-vs-actual view endpoint, and 17 integration tests (all green).
+- Ready for Plan 2: Weekly View Web UI (React + Vite SPA).
+- PostgreSQL container still running with `workout_logs` table created.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
-- Date: 2026-07-17
-- Phase 2 code: Drizzle schemas + relations, Zod validation, Express 5 service/controller/routes, Vitest tests
+- Date: 2026-07-18
+- Phase 3 code: Drizzle workout_logs schema, relations with users/planWorkouts, Zod validation, Express 5 CRUD + weekly view API, 17 Vitest tests
 - Model: deepseek-v4-flash-free
 
 ---
 
-*State captured: 2026-07-17*
+*State captured: 2026-07-18*

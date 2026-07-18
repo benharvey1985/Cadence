@@ -7,31 +7,31 @@
 
 ### Authentication
 
-- [ ] **AUTH-01**: User can register with email and password
-- [ ] **AUTH-02**: User can log in and receive a JWT session
-- [ ] **AUTH-03**: User can log out, invalidating the session
-- [ ] **AUTH-04**: User can refresh an expired access token via a refresh token
+- [x] **AUTH-01**: User can register with email and password
+- [x] **AUTH-02**: User can log in and receive a JWT session
+- [x] **AUTH-03**: User can log out, invalidating the session
+- [x] **AUTH-04**: User can refresh an expired access token via a refresh token
 
 ### Training Plans
 
-- [ ] **PLAN-01**: User can browse pre-built training plan templates (5K, 10K, Half Marathon, Marathon, Custom)
-- [ ] **PLAN-02**: User can create a plan with customization (race date, training days per week, duration)
-- [ ] **PLAN-03**: System generates a rule-based training schedule with proper periodization (base, build, peak, taper)
-- [ ] **PLAN-04**: User can view their active plan's schedule and weekly breakdown
-- [ ] **PLAN-05**: User can track overall progress against their plan
+- [x] **PLAN-01**: User can browse pre-built training plan templates (5K, 10K, Half Marathon, Marathon, Custom)
+- [x] **PLAN-02**: User can create a plan with customization (race date, training days per week, duration)
+- [x] **PLAN-03**: System generates a rule-based training schedule with proper periodization (base, build, peak, taper)
+- [x] **PLAN-04**: User can view their active plan's schedule and weekly breakdown
+- [x] **PLAN-05**: User can track overall progress against their plan
 
 ### Workout Logging
 
-- [ ] **WRK-01**: User can log a workout (distance, duration, pace, perceived effort, notes)
-- [ ] **WRK-02**: User can edit or delete a logged workout
-- [ ] **WRK-03**: User can view planned vs. actual performance for each workout
+- [x] **WRK-01**: User can log a workout (distance, duration, pace, perceived effort, notes)
+- [x] **WRK-02**: User can edit or delete a logged workout
+- [x] **WRK-03**: User can view planned vs. actual performance for each workout
 - [ ] **WRK-04**: User can see personal records (fastest pace for 5K, 10K, Half, Marathon distances)
 
 ### Weekly View
 
-- [ ] **WEEK-01**: User can see this week's planned workouts in a 7-day calendar view
-- [ ] **WEEK-02**: User can mark a planned workout as done or skipped
-- [ ] **WEEK-03**: User can view upcoming weeks and their planned workouts
+- [x] **WEEK-01**: User can see this week's planned workouts in a 7-day calendar view
+- [x] **WEEK-02**: User can mark a planned workout as done or skipped
+- [x] **WEEK-03**: User can view upcoming weeks and their planned workouts
 
 ### Dashboard & Progress
 
@@ -94,22 +94,22 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
-| AUTH-04 | Phase 1 | Pending |
-| PLAN-01 | Phase 2 | Pending |
-| PLAN-02 | Phase 2 | Pending |
-| PLAN-03 | Phase 2 | Pending |
-| PLAN-04 | Phase 2 | Pending |
-| PLAN-05 | Phase 2 | Pending |
-| WRK-01 | Phase 3 | Pending |
-| WRK-02 | Phase 3 | Pending |
-| WRK-03 | Phase 3 | Pending |
+| AUTH-01 | Phase 1 | Completed |
+| AUTH-02 | Phase 1 | Completed |
+| AUTH-03 | Phase 1 | Completed |
+| AUTH-04 | Phase 1 | Completed |
+| PLAN-01 | Phase 2 | Completed |
+| PLAN-02 | Phase 2 | Completed |
+| PLAN-03 | Phase 2 | Completed |
+| PLAN-04 | Phase 2 | Completed |
+| PLAN-05 | Phase 2 | Completed |
+| WRK-01 | Phase 3 | Completed |
+| WRK-02 | Phase 3 | Completed |
+| WRK-03 | Phase 3 | Completed |
 | WRK-04 | Phase 3 | Pending |
-| WEEK-01 | Phase 3 | Pending |
-| WEEK-02 | Phase 3 | Pending |
-| WEEK-03 | Phase 3 | Pending |
+| WEEK-01 | Phase 3 | Completed |
+| WEEK-02 | Phase 3 | Completed |
+| WEEK-03 | Phase 3 | Completed |
 | DASH-01 | Phase 3 | Pending |
 | DASH-02 | Phase 3 | Pending |
 | DASH-03 | Phase 3 | Pending |
