@@ -2,7 +2,7 @@
 
 **Repo:** benharvey1985/Cadence
 **Date:** 2026-07-18
-**Flags:** `--label`
+**Flags:** none
 
 ---
 
@@ -20,9 +20,6 @@
 | Bug | 1 | 0 |
 | Feature | 0 | 0 |
 | Enhancement | 0 | 0 |
-| Feature PR | — | 0 |
-| Enhancement PR | — | 0 |
-| Fix PR | — | 0 |
 | Unclassified | 0 | 0 |
 | No linked issue | — | 0 |
 
@@ -34,23 +31,39 @@ None — no open PRs.
 
 ## Issues
 
-### #3 — Bug — "Web frontend missing login page and auth guards"
+### #4 — Bug — "Register form shows 'An unexpected error occurred' when submitting"
 
 **Author:** benharvey1985
-**Labels:** `bug` → added `needs-triage`
+**Labels:** `bug` `needs-triage`
 **Created:** 2026-07-18 (0 days ago)
 
+**Review against CONTRIBUTING.md bug report guidelines:**
+| Field | Status |
+|-------|--------|
+| Clear, descriptive title | ✅ |
+| Steps to reproduce | ✅ |
+| Expected vs actual behavior | ✅ |
+| Screenshots or logs | ❌ (minor) |
+| Environment details | ✅ |
+
 **Score:** 80% — MOSTLY COMPLETE
-**Missing:** Screenshots (minor — not critical for this type of bug)
+**Missing:** Screenshots (minor)
+
+**Labels:** `bug` + `needs-triage` ✓
 
 ---
 
-## Auto-Actions (--label)
+## PRs
 
-| Action | Detail |
-|--------|--------|
-| Created label `needs-triage` | Repo didn't have this label |
-| Added `needs-triage` to #3 | Bug report now properly tagged |
+None open.
+
+---
+
+## Fix Applied
+
+**Root cause:** `Register.tsx` called `login(email, password)` (a redundant HTTP POST to `/api/auth/login`) after the register response. The login call was unawaited, and a race with `navigate('/dashboard')` could leave partial auth state, causing the catch block to fire with "An unexpected error occurred" / "Registration failed".
+
+**Fix:** Removed the redundant `login()` call. Tokens from the register response are already stored — AuthProvider validates them on mount.
 
 ---
 
@@ -61,6 +74,3 @@ None — no open PRs.
 **Ready to merge:** 0
 **Needing attention:** 0
 **Stale (30+ days):** 0
-
-**Next steps:**
-- Issue #3 is now labeled `bug` + `needs-triage` — ready for review
