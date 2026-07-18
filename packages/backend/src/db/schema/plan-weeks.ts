@@ -13,6 +13,7 @@ export const planWeeks = pgTable('plan_weeks', {
   isAdjusted: boolean('is_adjusted').default(false).notNull(),
   adjustmentMetadata: jsonb('adjustment_metadata'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
   uniquePlanWeek: unique().on(table.planId, table.weekNumber),
 }));

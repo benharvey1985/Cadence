@@ -14,6 +14,7 @@ export const planWorkouts = pgTable('plan_workouts', {
   paceTarget: text('pace_target'),
   isCompleted: boolean('is_completed').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
   uniquePlanWeekDay: unique().on(table.planWeekId, table.dayIndex),
 }));
