@@ -6,6 +6,11 @@ import planRouter from './plan.routes';
 import workoutRouter from './workout-log.routes';
 import dashboardRouter from './dashboard.routes';
 import syncRouter from './sync.routes';
+import clubRouter from './club.routes';
+import friendRouter from './friend.routes';
+import feedRouter from './feed.routes';
+import commentRouter from './comment.routes';
+import messageRouter from './message.routes';
 
 const router = Router();
 
@@ -16,5 +21,10 @@ router.use('/plans', planRouter);
 router.use('/workouts', workoutRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/sync', syncRouter);
+router.use('/clubs', clubRouter);
+router.use('/friends', friendRouter);
+router.use('/feed', feedRouter);
+router.use('/workouts/:workoutLogId/comments', commentRouter);
+router.use('/messages', messageRouter);
 
 export default router;

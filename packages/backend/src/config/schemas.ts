@@ -65,3 +65,35 @@ export const updateWorkoutLogSchema = createWorkoutLogSchema.partial();
 
 export type CreateWorkoutLogInput = z.infer<typeof createWorkoutLogSchema>;
 export type UpdateWorkoutLogInput = z.infer<typeof updateWorkoutLogSchema>;
+
+// Social schemas
+export const createClubSchema = z.object({
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).optional(),
+  isPublic: z.boolean().optional(),
+});
+
+export const updateClubSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().max(500).optional(),
+  isPublic: z.boolean().optional(),
+});
+
+export const friendRequestSchema = z.object({
+  addresseeId: z.string().uuid(),
+});
+
+export const sendMessageSchema = z.object({
+  receiverId: z.string().uuid(),
+  body: z.string().min(1).max(2000),
+});
+
+export const createCommentSchema = z.object({
+  body: z.string().min(1).max(1000),
+});
+
+export type CreateClubInput = z.infer<typeof createClubSchema>;
+export type UpdateClubInput = z.infer<typeof updateClubSchema>;
+export type FriendRequestInput = z.infer<typeof friendRequestSchema>;
+export type SendMessageInput = z.infer<typeof sendMessageSchema>;
+export type CreateCommentInput = z.infer<typeof createCommentSchema>;
