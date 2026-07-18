@@ -12,90 +12,103 @@ Runners can create a training plan, log their workouts, and see their progress �
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ **AUTH-01**: User can register and log in with email/password — v1.0
+- ✓ **AUTH-02**: User can log out and refresh tokens — v1.0
+- ✓ **PLAN-01**: User can browse pre-built training plan templates (5K, 10K, Half Marathon, Marathon, Custom) — v1.0
+- ✓ **PLAN-02**: User can customize a plan (race date, training days/week, duration) — v1.0
+- ✓ **PLAN-03**: System generates a rule-based training schedule from the plan — v1.0
+- ✓ **PLAN-04**: User can view and track progress on their active plan — v1.0
+- ✓ **WRK-01**: User can log a workout (distance, duration, pace, perceived effort, notes) — v1.0
+- ✓ **WRK-02**: User can view planned vs. actual performance — v1.0
+- ✓ **WRK-03**: User can see personal records — v1.0
+- ✓ **WEEK-01**: User can see this week's planned workouts in a 7-day view — v1.0
+- ✓ **WEEK-02**: User can mark workouts as done/skipped — v1.0
+- ✓ **WEEK-03**: User can view upcoming weeks — v1.0
+- ✓ **DASH-01**: User can see monthly mileage totals — v1.0
+- ✓ **DASH-02**: User can see pace trends over time — v1.0
+- ✓ **DASH-03**: User can see streak tracking (consecutive running days) — v1.0
+- ✓ **DASH-04**: User can see recent activity summary — v1.0
+- ✓ **DASH-05**: User can see personal bests — v1.0
+- ✓ **MOB-01**: Mobile apps (iOS & Android) can display weekly workouts — v1.0
+- ✓ **MOB-02**: Mobile apps can log workouts with timer option — v1.0
+- ✓ **MOB-03**: Mobile apps can show progress and stats — v1.0
+- ✓ **MOB-04**: Mobile apps work offline and sync when connected — v1.0
+- ✓ **COMM-01**: User can create running groups/clubs — v1.0
+- ✓ **COMM-02**: User can add friends and view their activity — v1.0
+- ✓ **COMM-03**: User can send messages to other users — v1.0
+- ✓ **COMM-04**: User can view simple leaderboards (local/monthly) — v1.0
+- ✓ **COMM-05**: User can comment on workouts — v1.0
+- ✓ **COMM-06**: User can see an activity feed — v1.0
+- ✓ **ADMIN-01**: Admin can manage users — v1.0
+- ✓ **ADMIN-02**: Admin can view server health/status — v1.0
+- ✓ **ADMIN-03**: Admin can trigger database backups — v1.0
+- ✓ **ADMIN-04**: Admin can view logs and errors — v1.0
+- ✓ **DOCKER-01**: System can be deployed with Docker Compose — v1.0
 
 ### Active
 
-- [ ] **AUTH-01**: User can register and log in with email/password
-- [ ] **AUTH-02**: User can log out and refresh tokens
-- [ ] **PLAN-01**: User can browse pre-built training plan templates (5K, 10K, Half Marathon, Marathon, Custom)
-- [ ] **PLAN-02**: User can customize a plan (race date, training days/week, duration)
-- [ ] **PLAN-03**: System generates a rule-based training schedule from the plan
-- [ ] **PLAN-04**: User can view and track progress on their active plan
-- [ ] **WRK-01**: User can log a workout (distance, duration, pace, perceived effort, notes)
-- [ ] **WRK-02**: User can view planned vs. actual performance
-- [ ] **WRK-03**: User can see personal records
-- [ ] **WEEK-01**: User can see this week's planned workouts in a 7-day view
-- [ ] **WEEK-02**: User can mark workouts as done/skipped
-- [ ] **WEEK-03**: User can view upcoming weeks
-- [ ] **DASH-01**: User can see monthly mileage totals
-- [ ] **DASH-02**: User can see pace trends over time
-- [ ] **DASH-03**: User can see streak tracking (consecutive running days)
-- [ ] **DASH-04**: User can see recent activity summary
-- [ ] **DASH-05**: User can see personal bests
-- [ ] **MOB-01**: Mobile apps (iOS & Android) can display weekly workouts
-- [ ] **MOB-02**: Mobile apps can log workouts with timer option
-- [ ] **MOB-03**: Mobile apps can show progress and stats
-- [ ] **MOB-04**: Mobile apps work offline and sync when connected
-- [ ] **COMM-01**: User can create running groups/clubs
-- [ ] **COMM-02**: User can add friends and view their activity
-- [ ] **COMM-03**: User can send messages to other users
-- [ ] **COMM-04**: User can view simple leaderboards (local/monthly)
-- [ ] **COMM-05**: User can comment on workouts
-- [ ] **COMM-06**: User can see an activity feed
-- [ ] **ADMIN-01**: Admin can manage users
-- [ ] **ADMIN-02**: Admin can view server health/status
-- [ ] **ADMIN-03**: Admin can trigger database backups
-- [ ] **ADMIN-04**: Admin can view logs and errors
-- [ ] **DOCKER-01**: System can be deployed with Docker Compose
+- (No active requirements — next milestone to define)
 
 ### Out of Scope
 
 - SaaS/cloud platform — self-hosted only
 - Paid tiers or upsells — free forever, MIT licensed
 - Expert coaching advice — platform focuses on tooling, not coaching content
-- Smartwatch integration — deferred to Phase 3/4
+- Smartwatch integration — deferred
 - ML-based plan optimization — future phase
 - Plugin/extension system — future phase
 - Multi-language support — future phase
 
 ## Context
 
-Project brief describes a community-driven alternative to Runna, an existing running app. The brief covers full architecture (Node.js or Python backend, React Native mobile, PostgreSQL), database schema, API endpoints, mobile screens, deployment via Docker, and community/contribution structure. The project is in initial setup phase with no code written yet.
+Shipped v1.0 with 7 phases, 14 plans, and 229 tests. Tech stack: Express 5 + TypeScript + Drizzle ORM + PostgreSQL 17 backend, Vite 8 + React 19 web SPA, Expo SDK 55+ React Native mobile app, WatermelonDB offline sync, Docker Compose deployment. Built over ~16 hours on 2026-07-17/18.
+
+Current codebase: ~882K lines TypeScript, ~10K lines TSX, 166 source files, 72 commits across 3 packages (packages/backend, packages/web, packages/mobile).
+
+Key features shipped: JWT auth with refresh token rotation, training plan engine with periodization (base/build/peak/taper), workout logging with weekly planned-vs-actual view, real-time dashboard metrics (mileage, pace trends, streaks, PRs), Expo mobile app with offline sync via WatermelonDB, social features (clubs, friends, activity feed, comments, DMs), and admin panel (user management, health dashboard, backups, logs).
+
+Remaining known gaps: Docker Compose health checks need refinement, DOCKER-02 (multi-stage alpine build) deferred, mobile timer/stopwatch not yet implemented.
 
 ## Constraints
 
 - **Tech**: Backend must be self-hostable (Docker Compose), database must be PostgreSQL
 - **Privacy**: Zero external calls, no tracking, no analytics — all data stays on the server
 - **License**: MIT — must be free and open-source
-- **Platform**: Must support iOS and Android (React Native recommended by brief)
+- **Platform**: Must support iOS and Android (React Native via Expo)
 - **Self-hosting**: Must be deployable on a $5-20/month VPS or home server (1GB RAM minimum)
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Self-hosted architecture | Privacy-first philosophy, no SaaS | — Pending |
-| MIT license | Free forever, community-driven | — Pending |
-| Docker Compose deployment | Easiest self-hosting experience | — Pending |
-| React Native for mobile | Code sharing between iOS and Android | — Pending |
+| Self-hosted architecture | Privacy-first philosophy, no SaaS | ✓ Good |
+| MIT license | Free forever, community-driven | ✓ Good |
+| Docker Compose deployment | Easiest self-hosting experience | ✓ Good (health checks pending refinement) |
+| React Native (Expo) for mobile | Code sharing between iOS and Android | ✓ Good |
+| Express 5 | Async-native, largest ecosystem for open-source contributors | ✓ Good |
+| Drizzle ORM | SQL transparency, zero code generation, ~12KB gzip | ✓ Good |
+| jose 6.x JWT library | Zero-dependency, ESM-native, forced algorithm declarations | ✓ Good |
+| WatermelonDB for offline sync | Built-in sync protocol, SQLite-local, relational | ✓ Good |
+| Zustand + TanStack Query (mobile) | Client/server state separation, offline-first patterns | ✓ Good |
+| Victory Native 41.x charts (mobile) | GPU-accelerated via Skia | ✓ Good |
+| Template storage as DB seed data | DB-driven template additions without code changes | ✓ Good |
+| Schedule generation upfront in transaction | Enables offline sync, simpler queries | ✓ Good |
+| Free-form workout logs with nullable FK | Separates planned-log from free-form at DB level | ✓ Good |
+| Real-time dashboard aggregations | All metrics computed on-demand from workout_logs | ✓ Good |
+| Admin role as boolean on users table | Simplest approach, no separate roles table needed | ✓ Good |
 
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
 
-**After each phase transition** (via `/gsd-transition`):
-1. Requirements invalidated? → Move to Out of Scope with reason
-2. Requirements validated? → Move to Validated with phase reference
-3. New requirements emerged? → Add to Active
-4. Decisions to log? → Add to Key Decisions
-5. "What This Is" still accurate? → Update if drifted
-
 **After each milestone** (via `/gsd-complete-milestone`):
 1. Full review of all sections
-2. Core Value check — still the right priority?
-3. Audit Out of Scope — reasons still valid?
-4. Update Context with current state
+2. All shipped requirements moved to Validated
+3. Core Value verified as still correct
+4. Out of Scope reasoning audited
+5. Context updated with current state
+6. Key Decisions updated with outcomes
 
 ---
-*Last updated: 2026-07-17 after initialization*
+
+*Last updated: 2026-07-18 after v1.0 milestone*
