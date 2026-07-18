@@ -4,13 +4,13 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: "03 — In Progress (1/4 plans: 03-01 Workout Log Foundation)"
 status: in_progress
-last_updated: "2026-07-18T07:26:50.000Z"
+last_updated: "2026-07-18T07:31:42.431Z"
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 9
-  completed_plans: 6
-  percent: 33
+  completed_plans: 7
+  percent: 29
 ---
 
 # STATE: Cadence
@@ -41,9 +41,9 @@ progress:
 | Dimension | Value |
 |-----------|-------|
 | **Phase** | Phase 3: Workout Logging + Dashboard |
-| **Plan** | 03-01 Completed (schema, CRUD API, weekly view, tests) |
-| **Status** | In Progress (1 of ~4 plans) |
-| **Progress** | ████████░░░░░░░░░░░░ (25%) |
+| **Plan** | 03-03 Completed (dashboard backend aggregation service) |
+| **Status** | In Progress (2 of ~4 plans) |
+| **Progress** | ████████████████░░░░░░ (50%) |
 
 **Phase goal:** Runners can log workouts (planned or free-form), view weekly schedule with planned-vs-actual tracking, and see dashboard metrics
 
@@ -55,11 +55,12 @@ progress:
 
 | Metric | Current | Target | Trend |
 |--------|---------|--------|-------|
-| **Requirements completed** | 17/37 | 37/37 | ↑ |
+| **Requirements completed** | 23/37 | 37/37 | ↑ |
 | **Phases completed** | 2/7 | 7/7 | ↑ |
-| **Plans completed** | 6/9 | TBD | ↑ |
+| **Plans completed** | 7/9 | TBD | ↑ |
 
 ---
+| Phase 03-workout-logging-dashboard P03 | 2 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,10 @@ progress:
 | Phase rounding | Base/Build/Peak via Math.round, Taper gets remainder | Taper always gets remaining weeks, handles rounding | Phase 2 |
 | Free-form workout logs | Nullable `plan_workout_id` FK with `onDelete: 'set null'` | Separates planned-log from free-form at DB level, no plan_workouts mutation | Phase 3 (D-28) |
 | Weekly view computation | Query-time join of planWeeks + workoutLogs with batch-fetching | No pre-computed aggregate tables needed | Phase 3 |
+| Dashboard metrics computation | Real-time Drizzle SQL aggregations, no pre-computed tables (D-33) | All metrics computed on-demand from workout_logs per D-33/D-38 | Phase 3 (D-33) |
+| Running streak grace days | 2-phase: gaps-and-islands SQL + TypeScript post-processing | Grace formula (days_per_month × months_between) scales naturally; TypeScript merge is testable | Phase 3 (D-34) |
+| Personal records | Loop-based ±5% tolerance per distance (5K, 10K, Half, Marathon) | On-demand computation, no dedicated PR table per D-38 | Phase 3 (D-39) |
+| Dashboard parallelism | Promise.all() for all 6 aggregation queries | Prevents sequential aggregation performance degradation | Phase 3 |
 
 ### Open Decisions
 
@@ -103,6 +108,7 @@ progress:
 - [x] Plan Phase 2: Training Plan Engine
 - [x] Execute Phase 2 (3 plans: 02-01 Schema, 02-02 API, 02-03 Tests)
 - [x] Execute Phase 3 Plan 1: Workout Log Foundation (schema, API, tests)
+- [x] Execute Phase 3 Plan 3: Dashboard Backend (real-time aggregation service)
 
 ### Blockers
 
@@ -120,24 +126,25 @@ None.
 
 ### Current Focus
 
-Phase 3 Plan 1 complete — workout_logs schema, CRUD + weekly view API, 17 integration tests. 17/37 requirements delivered (WRK-01, WRK-02, WRK-03, WEEK-01, WEEK-02, WEEK-03 added). Ready for Plan 2: Weekly View Web UI.
+Phase 3 Plan 3 complete — Dashboard backend aggregation service with 6 real-time metrics (monthly mileage, pace trend, running streak with grace days, recent activity, PRs for 5K/10K/Half/Marathon, weekly total). 23/37 requirements delivered (WRK-04, DASH-01 through DASH-05 added).
 
 ### Next Actions
 
-1. `/gsd-execute-phase 03-02` to build weekly view web UI with React + Vite
+1. `/gsd-execute-phase 03-04` to build the weekly view web UI with React + Vite
 2. Or `/gsd-plan-phase 03` to plan remaining Phase 3 plans
 
 ### Open Questions for User
 
-- Phase 3 Plan 1 complete! workout_logs table created in PostgreSQL, full CRUD API with ownership filtering, weekly planned-vs-actual view endpoint, and 17 integration tests (all green).
-- Ready for Plan 2: Weekly View Web UI (React + Vite SPA).
+- Phase 3 Plan 3 complete! Dashboard backend with real-time aggregation endpoint for 6 metric sections (monthly mileage, pace trend, streak, recent activity, PRs, weekly total). All computed on-demand from workout_logs via Drizzle SQL aggregations.
+- 81 total tests (all green), including 8 new dashboard tests.
+- Ready for Plan 4: Weekly View Web UI (React + Vite SPA).
 - PostgreSQL container still running with `workout_logs` table created.
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
 - Date: 2026-07-18
-- Phase 3 code: Drizzle workout_logs schema, relations with users/planWorkouts, Zod validation, Express 5 CRUD + weekly view API, 17 Vitest tests
+- Phase 3 code: Drizzle workout_logs schema, relations with users/planWorkouts, Zod validation, Express 5 CRUD + weekly view API, DashboardService with 6 real-time metrics, 81 Vitest tests
 - Model: deepseek-v4-flash-free
 
 ---

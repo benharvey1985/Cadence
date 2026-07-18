@@ -25,7 +25,7 @@
 - [x] **WRK-01**: User can log a workout (distance, duration, pace, perceived effort, notes)
 - [x] **WRK-02**: User can edit or delete a logged workout
 - [x] **WRK-03**: User can view planned vs. actual performance for each workout
-- [ ] **WRK-04**: User can see personal records (fastest pace for 5K, 10K, Half, Marathon distances)
+- [x] **WRK-04**: User can see personal records (fastest pace for 5K, 10K, Half, Marathon distances)
 
 ### Weekly View
 
@@ -35,11 +35,11 @@
 
 ### Dashboard & Progress
 
-- [ ] **DASH-01**: User can see monthly mileage totals
-- [ ] **DASH-02**: User can see pace trends over time (rolling average)
-- [ ] **DASH-03**: User can see their current running streak (consecutive days)
-- [ ] **DASH-04**: User can see a recent activity summary
-- [ ] **DASH-05**: User can see their personal bests
+- [x] **DASH-01**: User can see monthly mileage totals
+- [x] **DASH-02**: User can see pace trends over time (rolling average)
+- [x] **DASH-03**: User can see their current running streak (consecutive days)
+- [x] **DASH-04**: User can see a recent activity summary
+- [x] **DASH-05**: User can see their personal bests
 
 ### Mobile Apps
 
@@ -106,15 +106,15 @@
 | WRK-01 | Phase 3 | Completed |
 | WRK-02 | Phase 3 | Completed |
 | WRK-03 | Phase 3 | Completed |
-| WRK-04 | Phase 3 | Pending |
+| WRK-04 | Phase 3 | Completed |
 | WEEK-01 | Phase 3 | Completed |
 | WEEK-02 | Phase 3 | Completed |
 | WEEK-03 | Phase 3 | Completed |
-| DASH-01 | Phase 3 | Pending |
-| DASH-02 | Phase 3 | Pending |
-| DASH-03 | Phase 3 | Pending |
-| DASH-04 | Phase 3 | Pending |
-| DASH-05 | Phase 3 | Pending |
+| DASH-01 | Phase 3 | Completed |
+| DASH-02 | Phase 3 | Completed |
+| DASH-03 | Phase 3 | Completed |
+| DASH-04 | Phase 3 | Completed |
+| DASH-05 | Phase 3 | Completed |
 | MOB-01 | Phase 4 | Pending |
 | MOB-02 | Phase 4 | Pending |
 | MOB-03 | Phase 4 | Pending |

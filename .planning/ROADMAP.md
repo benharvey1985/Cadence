@@ -70,7 +70,7 @@
 **Plans:**
 - [x] `03-01-PLAN.md` — Backend: Workout log schema + CRUD + weekly view API + schema push + tests (Wave 1)
 - [ ] `03-02-PLAN.md` — Frontend: Web SPA scaffold + weekly view calendar + workout log form (Wave 2)
-- [ ] `03-03-PLAN.md` — Backend: Dashboard metrics aggregation + PRs API + tests (Wave 2)
+- [x] `03-03-PLAN.md` — Backend: Dashboard metrics aggregation + PRs API + tests (Wave 2)
 - [ ] `03-04-PLAN.md` — Frontend: Dashboard page with charts, metrics, streak, PRs, activity (Wave 3)
 
 ### Phase 4: Mobile Shell
