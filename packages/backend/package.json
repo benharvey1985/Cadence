@@ -2,7 +2,6 @@
   "name": "@cadence/backend",
   "version": "0.1.0",
   "private": true,
-
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
@@ -30,6 +29,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.11.0",

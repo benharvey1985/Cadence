@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import fs from 'node:fs';
 import { httpLogger } from './lib/logger';
@@ -13,11 +14,14 @@ const app = express();
 // Security headers
 app.use(helmet());
 
-// CORS
-app.use(cors({ origin: env.CORS_ORIGIN }));
+// CORS (credentials: true needed for cookie-based auth)
+app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 
 // Request logging
 app.use(httpLogger);
+
+// Cookie parsing
+app.use(cookieParser());
 
 // JSON body parsing
 app.use(express.json());

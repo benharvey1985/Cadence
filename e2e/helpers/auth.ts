@@ -25,16 +25,11 @@ export async function setupAuth({
   });
 
   await page.route('**/api/auth/me', async (route) => {
-    const token = route.request().headers()['authorization'];
-    if (!token) {
-      await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }) });
-    } else {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(createMockMeResponse(user)),
-      });
-    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(createMockMeResponse(user)),
+    });
   });
 
   return { MOCK_ACCESS_TOKEN, MOCK_REFRESH_TOKEN };
@@ -50,17 +45,18 @@ export async function loginAsUser(page: Page, user = MOCK_USER) {
 }
 
 export async function setupAuthenticatedPage(page: Page, user = MOCK_USER) {
-  await page.addInitScript(() => {
-    localStorage.setItem('accessToken', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock-token');
-    localStorage.setItem('refreshToken', 'mock-refresh-token');
-  });
-
   await page.route('**/api/auth/me', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(createMockMeResponse(user)),
     });
+  });
+
+  // Set a dummy token so the old AuthContext (which checks localStorage) also works
+  // during Vite HMR transition. The new AuthContext ignores localStorage entirely.
+  await page.addInitScript(() => {
+    localStorage.setItem('accessToken', 'dummy');
   });
 }
 

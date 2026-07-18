@@ -18,8 +18,6 @@ export const MOCK_REFRESH_TOKEN = 'mock-refresh-token';
 export function createMockAuthResponse(user = MOCK_USER) {
   return {
     data: {
-      accessToken: MOCK_ACCESS_TOKEN,
-      refreshToken: MOCK_REFRESH_TOKEN,
       user,
     },
     error: null,

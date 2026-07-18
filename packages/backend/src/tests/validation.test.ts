@@ -98,7 +98,7 @@ describe('Validation Schemas', () => {
     });
   });
 
-  // --- Refresh Schema ---
+  // --- Refresh Schema (refreshToken is optional — may come from httpOnly cookie) ---
   describe('refreshSchema', () => {
     it('accepts valid refresh token', () => {
       const result = refreshSchema.safeParse({
@@ -107,20 +107,20 @@ describe('Validation Schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('rejects empty refresh token', () => {
+    it('accepts empty refresh token (optional, may come from cookie)', () => {
       const result = refreshSchema.safeParse({
         refreshToken: '',
       });
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
 
-    it('rejects missing refresh token', () => {
+    it('accepts missing refresh token (optional, may come from cookie)', () => {
       const result = refreshSchema.safeParse({});
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
   });
 
-  // --- Logout Schema ---
+  // --- Logout Schema (refreshToken is optional — may come from httpOnly cookie) ---
   describe('logoutSchema', () => {
     it('accepts valid refresh token', () => {
       const result = logoutSchema.safeParse({
@@ -129,11 +129,11 @@ describe('Validation Schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('rejects empty refresh token', () => {
+    it('accepts empty refresh token (optional, may come from cookie)', () => {
       const result = logoutSchema.safeParse({
         refreshToken: '',
       });
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
   });
 });

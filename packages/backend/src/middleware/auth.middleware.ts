@@ -7,13 +7,15 @@ export async function authenticate(
   _res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
+  const token = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.slice(7)
+    : req.cookies?.accessToken;
+
+  if (!token) {
     throw new AppError(401, 'UNAUTHORIZED', 'Missing or invalid authorization header');
   }
 
   try {
-    const token = authHeader.slice(7);
     const payload = await verifyAccessToken(token);
     req.user = { id: payload.sub, email: payload.email, isAdmin: payload.isAdmin };
     next();

@@ -81,13 +81,13 @@ describe('Auth Routes', () => {
 
   // --- AUTH-01: Register success ---
   describe('POST /api/auth/register', () => {
-    it('returns 201 with token pair on successful registration', async () => {
-      const tokenPair = {
+    it('returns 201 with user data on successful registration', async () => {
+      const authResult = {
         accessToken: 'mock-access',
         refreshToken: 'mock-refresh',
         user: { id: 'uuid-1', email: 'test@example.com', name: null },
       };
-      mockRegister.mockResolvedValueOnce(tokenPair);
+      mockRegister.mockResolvedValueOnce(authResult);
 
       const res = await api('/api/auth/register', {
         method: 'POST',
@@ -96,7 +96,7 @@ describe('Auth Routes', () => {
 
       expect(res.status).toBe(201);
       expect(res.body).toEqual({
-        data: tokenPair,
+        data: { user: authResult.user },
         error: null,
       });
       expect(mockRegister).toHaveBeenCalledWith(validRegisterPayload);
@@ -152,13 +152,13 @@ describe('Auth Routes', () => {
 
   // --- AUTH-02: Login ---
   describe('POST /api/auth/login', () => {
-    it('returns 200 with token pair on successful login', async () => {
-      const tokenPair = {
+    it('returns 200 with user data on successful login', async () => {
+      const authResult = {
         accessToken: 'mock-access',
         refreshToken: 'mock-refresh',
         user: { id: 'uuid-1', email: 'test@example.com', name: 'Runner' },
       };
-      mockLogin.mockResolvedValueOnce(tokenPair);
+      mockLogin.mockResolvedValueOnce(authResult);
 
       const res = await api('/api/auth/login', {
         method: 'POST',
@@ -166,7 +166,7 @@ describe('Auth Routes', () => {
       });
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ data: tokenPair, error: null });
+      expect(res.body).toEqual({ data: { user: authResult.user }, error: null });
     });
 
     // --- AUTH-02: Login wrong password ---
@@ -225,29 +225,29 @@ describe('Auth Routes', () => {
       });
     });
 
-    it('returns 400 when refresh token is missing', async () => {
+    it('returns 200 when refresh token is missing (optional with cookie)', async () => {
       const res = await api('/api/auth/logout', {
         method: 'POST',
         body: JSON.stringify({}),
       });
 
-      expect(res.status).toBe(400);
-      expect(res.body).toMatchObject({
-        data: null,
-        error: { code: 'VALIDATION_ERROR' },
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        data: { message: 'Logged out successfully' },
+        error: null,
       });
     });
   });
 
   // --- AUTH-04: Refresh ---
   describe('POST /api/auth/refresh', () => {
-    it('returns 200 with new token pair on successful refresh', async () => {
-      const newTokenPair = {
+    it('returns 200 with user data on successful refresh', async () => {
+      const authResult = {
         accessToken: 'new-access',
         refreshToken: 'new-refresh',
         user: { id: 'uuid-1', email: 'test@example.com', name: null },
       };
-      mockRefresh.mockResolvedValueOnce(newTokenPair);
+      mockRefresh.mockResolvedValueOnce(authResult);
 
       const res = await api('/api/auth/refresh', {
         method: 'POST',
@@ -255,7 +255,7 @@ describe('Auth Routes', () => {
       });
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ data: newTokenPair, error: null });
+      expect(res.body).toEqual({ data: { user: authResult.user }, error: null });
     });
 
     // --- AUTH-04: Refresh with revoked token ---
