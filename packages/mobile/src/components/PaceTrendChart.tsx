@@ -1,11 +1,5 @@
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import {
-  VictoryChart,
-  VictoryLine,
-  VictoryAxis,
-  VictoryTheme,
-  VictoryContainer,
-} from 'victory-native';
+import { CartesianChart, Line } from 'victory-native';
 
 interface PaceTrendData {
   week: string;
@@ -27,8 +21,6 @@ function formatWeek(week: string): string {
 }
 
 export function PaceTrendChart({ data }: PaceTrendChartProps) {
-  const screenWidth = Dimensions.get('window').width;
-
   if (data.length === 0) {
     return (
       <View style={styles.section}>
@@ -44,57 +36,49 @@ export function PaceTrendChart({ data }: PaceTrendChartProps) {
     );
   }
 
-  // Compute domain with padding
-  const paces = data.map((d) => d.avgPace);
-  const minPace = Math.min(...paces);
-  const maxPace = Math.max(...paces);
-  const padding = Math.max((maxPace - minPace) * 0.2, 0.5);
+  const chartData = data.map((d) => ({
+    label: formatWeek(d.week),
+    value: d.avgPace,
+  }));
 
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>
         Pace Trend (10-Week Rolling Average)
       </Text>
-      <VictoryChart
-        theme={VictoryTheme.material}
-        width={screenWidth - 48}
-        height={220}
-        domainPadding={{ x: 12 }}
-        containerComponent={<VictoryContainer />}
-      >
-        <VictoryAxis
-          tickFormat={(tick: string) => formatWeek(tick)}
-          style={{
-            tickLabels: { fontSize: 10, padding: 4 },
-            axis: { stroke: '#e5e7eb' },
+      <View style={styles.chartContainer}>
+        <CartesianChart
+          data={chartData}
+          xKey="label"
+          yKeys={['value']}
+          domainPadding={{ left: 12, right: 12, top: 16, bottom: 12 }}
+          xAxis={{
+            lineColor: '#e5e7eb',
+            lineWidth: 1,
+            tickCount: chartData.length,
+            labelColor: '#6b7280',
+            labelOffset: 4,
           }}
-        />
-        <VictoryAxis
-          dependentAxis
-          reversed
-          domain={[minPace - padding, maxPace + padding]}
-          tickFormat={(tick: number) => tick.toFixed(1)}
-          style={{
-            tickLabels: { fontSize: 10, padding: 4 },
-            axis: { stroke: '#e5e7eb' },
-          }}
-        />
-        <VictoryLine
-          data={data}
-          x="week"
-          y="avgPace"
-          style={{
-            data: {
-              stroke: '#2563eb',
-              strokeWidth: 2,
+          yAxis={[
+            {
+              lineColor: '#e5e7eb',
+              lineWidth: 0,
+              labelColor: '#6b7280',
+              labelOffset: 4,
             },
-          }}
-          animate={{
-            duration: 500,
-            onLoad: { duration: 300 },
-          }}
-        />
-      </VictoryChart>
+          ]}
+        >
+          {({ points }) => (
+            <Line
+              points={points.value}
+              color="#2563eb"
+              strokeWidth={2}
+              animate={{ type: 'timing', duration: 500 }}
+              curveType="natural"
+            />
+          )}
+        </CartesianChart>
+      </View>
     </View>
   );
 }
@@ -117,6 +101,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#111827',
     marginBottom: 12,
+  },
+  chartContainer: {
+    height: 220,
+    width: '100%',
   },
   emptyState: {
     paddingVertical: 32,

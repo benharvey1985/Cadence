@@ -1,12 +1,6 @@
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { format } from 'date-fns';
-import {
-  VictoryChart,
-  VictoryBar,
-  VictoryAxis,
-  VictoryTheme,
-  VictoryContainer,
-} from 'victory-native';
+import { CartesianChart, Bar } from 'victory-native';
 
 interface MileageData {
   month: string;
@@ -45,49 +39,48 @@ export function MileageChart({ data }: MileageChartProps) {
     );
   }
 
+  const chartData = data.map((d) => ({
+    label: formatMonth(d.month),
+    value: d.totalDistance,
+    isCurrent: d.month === currentMonth,
+  }));
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Monthly Mileage</Text>
-      <VictoryChart
-        theme={VictoryTheme.material}
-        width={screenWidth - 48}
-        height={220}
-        domainPadding={{ x: 12 }}
-        containerComponent={<VictoryContainer />}
-      >
-        <VictoryAxis
-          tickFormat={(tick: string) => formatMonth(tick)}
-          style={{
-            tickLabels: { fontSize: 10, padding: 4 },
-            axis: { stroke: '#e5e7eb' },
+      <View style={styles.chartContainer}>
+        <CartesianChart
+          data={chartData}
+          xKey="label"
+          yKeys={['value']}
+          domainPadding={{ left: 12, right: 12, top: 16, bottom: 12 }}
+          xAxis={{
+            lineColor: '#e5e7eb',
+            lineWidth: 1,
+            tickCount: chartData.length,
+            labelColor: '#6b7280',
+            labelOffset: 4,
           }}
-        />
-        <VictoryAxis
-          dependentAxis
-          tickFormat={(tick: number) => `${tick}`}
-          style={{
-            tickLabels: { fontSize: 10, padding: 4 },
-            axis: { stroke: '#e5e7eb' },
-          }}
-        />
-        <VictoryBar
-          data={data}
-          x="month"
-          y="totalDistance"
-          barWidth={20}
-          cornerRadius={{ top: 4 }}
-          style={{
-            data: {
-              fill: ({ datum }: { datum: MileageData }) =>
-                datum.month === currentMonth ? '#2563eb' : '#93c5fd',
+          yAxis={[
+            {
+              lineColor: '#e5e7eb',
+              lineWidth: 0,
+              labelColor: '#6b7280',
+              labelOffset: 4,
             },
-          }}
-          animate={{
-            duration: 500,
-            onLoad: { duration: 300 },
-          }}
-        />
-      </VictoryChart>
+          ]}
+        >
+          {({ points, chartBounds }) => (
+            <Bar
+              points={points.value}
+              chartBounds={chartBounds}
+              barWidth={20}
+              color="#93c5fd"
+              animate={{ type: 'timing', duration: 500 }}
+            />
+          )}
+        </CartesianChart>
+      </View>
     </View>
   );
 }
@@ -110,6 +103,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#111827',
     marginBottom: 12,
+  },
+  chartContainer: {
+    height: 220,
+    width: '100%',
   },
   emptyState: {
     paddingVertical: 32,
