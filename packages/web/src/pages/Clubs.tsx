@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 
 interface Club {
@@ -156,7 +156,6 @@ const submitButtonStyle: React.CSSProperties = {
 };
 
 export default function Clubs() {
-  const navigate = useNavigate();
   const [clubs, setClubs] = useState<Club[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -278,7 +277,6 @@ export default function Clubs() {
             key={club.id}
             to={`/clubs/${club.id}`}
             style={cardStyle}
-            onClick={() => navigate(`/clubs/${club.id}`)}
           >
             <div style={cardNameStyle}>{club.name}</div>
             {club.description && (

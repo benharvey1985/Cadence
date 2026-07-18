@@ -30,7 +30,7 @@ function clearTokenCookies(res: Response) {
 
 export class AuthController {
   static async me(req: Request, res: Response) {
-    res.json({ data: { id: req.user!.id, email: req.user!.email, isAdmin: req.user!.isAdmin }, error: null });
+    res.json({ data: { id: req.user!.id, email: req.user!.email, name: req.user!.name, isAdmin: req.user!.isAdmin }, error: null });
   }
 
   static async register(req: Request, res: Response) {

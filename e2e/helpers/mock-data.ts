@@ -29,6 +29,7 @@ export function createMockMeResponse(user = MOCK_USER) {
     data: {
       id: user.id,
       email: user.email,
+      name: user.name,
       isAdmin: user.isAdmin,
     },
     error: null,

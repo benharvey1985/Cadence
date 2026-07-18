@@ -17,7 +17,7 @@ export async function authenticate(
 
   try {
     const payload = await verifyAccessToken(token);
-    req.user = { id: payload.sub, email: payload.email, isAdmin: payload.isAdmin };
+    req.user = { id: payload.sub, email: payload.email, name: payload.name, isAdmin: payload.isAdmin };
     next();
   } catch {
     throw new AppError(401, 'TOKEN_EXPIRED', 'Access token expired or invalid');

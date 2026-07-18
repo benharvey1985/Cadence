@@ -68,15 +68,6 @@ function formatMonth(month: string): string {
   }
 }
 
-function getWeeksInMonth(month: string): { label: string; distance: number }[] {
-  // Generate simulated weekly breakdown based on the monthly total.
-  // In a real implementation, this would come from a dedicated API endpoint.
-  // For now, we distribute the total across ~4 weeks proportionally.
-  const totalDistance = 0; // We'll use the data from the monthly entry
-  // This is a placeholder — the actual data will come from the API
-  return [];
-}
-
 export function MileageChart({ data, onBarClick, selectedMonth }: MileageChartProps) {
   const currentMonth = format(new Date(), 'yyyy-MM');
 

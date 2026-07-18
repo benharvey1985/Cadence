@@ -24,9 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    api.get<{ id: string; email: string; isAdmin: boolean }>('/auth/me')
+    api.get<{ id: string; email: string; name: string | null; isAdmin: boolean }>('/auth/me')
       .then((res) => {
-        setUser({ ...res.data, name: null });
+        setUser(res.data);
       })
       .catch(() => {})
       .finally(() => setIsLoading(false));
@@ -43,8 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await api.post('/auth/logout', {}).catch(() => {});
-    setUser(null);
+    try {
+      await api.post('/auth/logout', {});
+      setUser(null);
+    } catch {
+      // If logout API fails, keep user — httpOnly cookies are still valid
+    }
   };
 
   return (

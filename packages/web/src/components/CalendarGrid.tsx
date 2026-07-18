@@ -3,7 +3,7 @@ import { DayCell } from './DayCell';
 interface WorkoutActual {
   id: string;
   date: string;
-  distanceKm: string;
+  distanceKm: string | null;
   durationMinutes: number;
   perceivedEffort: number | null;
   notes: string | null;

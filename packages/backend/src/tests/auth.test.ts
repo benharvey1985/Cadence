@@ -349,6 +349,8 @@ describe('Auth Middleware', () => {
     mockVerifyAccessToken.mockResolvedValueOnce({
       sub: 'user-1',
       email: 'test@example.com',
+      name: null,
+      isAdmin: false,
     });
 
     const req = { headers: { authorization: 'Bearer valid-token' } } as Request;
@@ -357,7 +359,7 @@ describe('Auth Middleware', () => {
 
     await authenticate(req, res, next);
 
-    expect(req.user).toEqual({ id: 'user-1', email: 'test@example.com' });
+    expect(req.user).toEqual({ id: 'user-1', email: 'test@example.com', name: null, isAdmin: false });
     expect(next).toHaveBeenCalled();
   });
 });
