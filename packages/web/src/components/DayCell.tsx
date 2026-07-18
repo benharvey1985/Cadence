@@ -29,11 +29,6 @@ interface FreeFormLog {
   durationMinutes: number;
 }
 
-interface FreeFormDay {
-  date: string;
-  logs: FreeFormLog[];
-}
-
 interface DayCellProps {
   dayName: string;
   date: Date;
@@ -229,7 +224,7 @@ export function DayCell({
       <div style={cellStyle.workoutList}>
         {workouts.map((workout) => {
           const isLogged = workout.status === 'logged';
-          const isSkipped = workout.actual?.distanceKm === 0 && workout.actual?.durationMinutes === 0;
+          const isSkipped = workout.actual?.distanceKm === '0' && workout.actual?.durationMinutes === 0;
           const isLogging = loggingIds.has(workout.id);
           const hasError = errorIds.has(workout.id);
 

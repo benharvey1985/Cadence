@@ -45,11 +45,6 @@ interface WeeklyData {
   freeFormDays: FreeFormDay[];
 }
 
-interface WeeklyResponse {
-  data: WeeklyData;
-  meta?: { weekStart: string };
-}
-
 const containerStyle: Record<string, React.CSSProperties> = {
   container: {
     display: 'flex',

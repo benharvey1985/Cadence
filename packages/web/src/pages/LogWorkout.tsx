@@ -20,10 +20,6 @@ interface WeeklyData {
   days: WeeklyWorkout[];
 }
 
-interface WeeklyResponse {
-  data: WeeklyData;
-}
-
 const pageStyle: Record<string, React.CSSProperties> = {
   container: {
     maxWidth: '520px',
