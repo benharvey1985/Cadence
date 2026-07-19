@@ -1,4 +1,5 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import path from 'node:path';
 import { app } from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
@@ -9,7 +10,7 @@ let server: ReturnType<typeof app.listen>;
 async function start() {
   logger.info('Running database migrations...');
   try {
-    await migrate(db, { migrationsFolder: './migrations' });
+    await migrate(db, { migrationsFolder: path.resolve(__dirname, '..', 'migrations') });
     logger.info('Database migrations complete');
   } catch (err) {
     logger.error({ err }, 'Database migration failed');

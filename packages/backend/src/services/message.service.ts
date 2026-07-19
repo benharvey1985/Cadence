@@ -6,26 +6,35 @@ import type { SendMessageInput } from '../config/schemas';
 
 export class MessageService {
   static async getConversations(userId: string) {
-    // Get all distinct conversation partners with last message time
-    const conversationRows = await db.select({
-      partnerId: sql<string>`CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END`,
-      lastMessageAt: sql<string>`MAX(created_at)`,
-      lastMessageBody: sql<string>`(
-        SELECT body FROM messages m2
-         WHERE (m2.sender_id = messages.sender_id AND m2.receiver_id = messages.receiver_id)
-            OR (m2.sender_id = messages.receiver_id AND m2.receiver_id = messages.sender_id)
-         ORDER BY m2.created_at DESC LIMIT 1
-      )`,
-      unreadCount: sql<number>`COUNT(*) FILTER (WHERE receiver_id = ${userId} AND read_at IS NULL)`,
-    })
-      .from(messages)
-      .where(
-        or(eq(messages.senderId, userId), eq(messages.receiverId, userId)),
-      )
-      .groupBy(sql`CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END`)
-      .orderBy(desc(sql`MAX(created_at)`)) as any;
+    const rows = await db.execute(sql`
+      SELECT
+        CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END AS partner_id,
+        body AS last_message_body,
+        created_at AS last_message_at,
+        (SELECT COUNT(*) FROM messages m
+          WHERE m.receiver_id = ${userId}
+            AND m.read_at IS NULL
+            AND (
+              (m.sender_id = messages.sender_id AND m.receiver_id = messages.receiver_id)
+              OR (m.sender_id = messages.receiver_id AND m.receiver_id = messages.sender_id)
+            )
+        )::int AS unread_count
+      FROM messages
+      WHERE ${userId} IN (sender_id, receiver_id)
+      ORDER BY created_at DESC
+    `) as any;
 
-    // Enrich with user info
+    // Deduplicate: keep only the latest message per partner
+    const seen = new Set<string>();
+    const conversationRows: any[] = [];
+    for (const row of rows.rows || rows) {
+      const key = String(row.partner_id);
+      if (!seen.has(key)) {
+        seen.add(key);
+        conversationRows.push(row);
+      }
+    }
+
     const enriched = await Promise.all(
       conversationRows.map(async (row: any) => {
         const [user] = await db.select({
@@ -34,14 +43,14 @@ export class MessageService {
           email: sql`email`,
         })
           .from(sql`users`)
-          .where(sql`id = ${row.partnerId}`)
+          .where(sql`id = ${row.partner_id}`)
           .limit(1) as any;
 
         return {
           partner: user,
-          lastMessageAt: row.lastMessageAt,
-          lastMessageBody: row.lastMessageBody,
-          unreadCount: Number(row.unreadCount),
+          lastMessageAt: row.last_message_at,
+          lastMessageBody: row.last_message_body,
+          unreadCount: Number(row.unread_count),
         };
       }),
     );

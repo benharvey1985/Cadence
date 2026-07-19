@@ -29,9 +29,11 @@ RUN addgroup --system --gid 1001 nodejs && \
 # Copy production artifacts from builder
 COPY --from=builder --chown=cadence:nodejs /app/packages/backend/dist ./packages/backend/dist
 COPY --from=builder --chown=cadence:nodejs /app/packages/backend/package.json ./packages/backend/package.json
-COPY --from=builder --chown=cadence:nodejs /app/packages/backend/migrations ./packages/backend/migrations
 COPY --from=builder --chown=cadence:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=cadence:nodejs /app/package-lock.json ./package-lock.json
+
+# Copy migrations directly (not part of the builder — they're static SQL files)
+COPY --chown=cadence:nodejs packages/backend/migrations ./packages/backend/migrations
 
 # Install only production dependencies
 RUN npm ci --frozen-lockfile --production --ignore-scripts && \

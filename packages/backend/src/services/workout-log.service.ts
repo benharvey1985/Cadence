@@ -170,7 +170,7 @@ export class WorkoutLogService {
       where: and(eq(planWeeks.planId, activePlan.id), eq(planWeeks.weekNumber, weekNumber)),
       with: {
         workouts: {
-          orderBy: (wo: { dayIndex: number }, { asc }: { asc: (col: unknown) => unknown }) => [asc(wo.dayIndex)],
+          orderBy: (wo: Record<string, any>, { asc }: { asc: (...args: any[]) => any }) => [asc(wo.dayIndex)],
         },
       },
     });
