@@ -4,7 +4,7 @@ import { env } from '../config/env';
 
 const ACCESS_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: env.NODE_ENV === 'production',
+  secure: env.COOKIE_SECURE,
   sameSite: 'lax' as const,
   path: '/api',
   maxAge: 15 * 60 * 1000, // 15 min
@@ -12,7 +12,7 @@ const ACCESS_COOKIE_OPTIONS = {
 
 const REFRESH_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: env.NODE_ENV === 'production',
+  secure: env.COOKIE_SECURE,
   sameSite: 'lax' as const,
   path: '/api/auth',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
