@@ -13,7 +13,31 @@ export class DashboardService {
         this.getPersonalRecords(userId),
         this.getWeeklyTotal(userId),
       ]);
-    return { monthlyMileage, paceTrend, currentStreak, recentActivity, personalRecords, weeklyTotal };
+    return {
+      monthlyMileage: monthlyMileage.map((m) => ({
+        ...m,
+        totalDistance: Number(m.totalDistance),
+        runCount: Number(m.runCount),
+      })),
+      paceTrend: paceTrend.map((p) => ({
+        ...p,
+        avgPace: Number(p.avgPace),
+        runCount: Number(p.runCount),
+      })),
+      currentStreak,
+      recentActivity: recentActivity.map((r) => ({
+        ...r,
+        pace: Number(r.pace),
+        durationMinutes: Number(r.durationMinutes),
+      })),
+      personalRecords: personalRecords.map((pr) => ({
+        ...pr,
+        pace: Number(pr.pace),
+        durationMinutes: Number(pr.durationMinutes),
+        distanceKm: typeof pr.distanceKm === 'string' ? pr.distanceKm : String(pr.distanceKm),
+      })),
+      weeklyTotal: Number(weeklyTotal),
+    };
   }
 
   static async getMonthlyMileage(userId: string, monthsBack = 12) {
