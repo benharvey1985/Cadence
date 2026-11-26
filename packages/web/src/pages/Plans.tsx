@@ -1,0 +1,1053 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { api } from '../api/client';
+
+interface TrainingTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  distanceKm: string;
+  defaultDurationWeeks: number;
+  defaultDaysPerWeek: number;
+}
+
+interface Plan {
+  id: string;
+  templateId: string;
+  name: string;
+  raceDate: string;
+  daysPerWeek: number;
+  durationWeeks: number;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type FormErrors = Partial<
+  Record<'template' | 'name' | 'raceDate' | 'daysPerWeek' | 'durationWeeks', string>
+>;
+
+const styles: Record<string, React.CSSProperties> = {
+  page: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '24px',
+  },
+  header: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '12px 24px',
+  },
+  title: {
+    fontSize: '28px',
+    lineHeight: 1.2,
+    fontWeight: 700,
+    letterSpacing: '-0.02em',
+    color: 'var(--color-gray-900)',
+    marginBottom: '6px',
+  },
+  subtitle: {
+    maxWidth: '620px',
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: 'var(--color-gray-600)',
+  },
+  skipLink: {
+    color: 'var(--color-gray-600)',
+    fontSize: '13px',
+    fontWeight: 500,
+    textDecoration: 'none',
+    textUnderlineOffset: '3px',
+  },
+  sectionHeading: {
+    fontSize: '18px',
+    lineHeight: 1.3,
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+    marginBottom: '6px',
+  },
+  sectionDescription: {
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: 'var(--color-gray-600)',
+    marginBottom: '20px',
+  },
+  templateSection: {
+    minWidth: 0,
+  },
+  fieldset: {
+    border: 0,
+    minWidth: 0,
+  },
+  visuallyHidden: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    padding: 0,
+    margin: '-1px',
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
+  },
+  templateOption: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '12px',
+    padding: '14px 16px',
+    borderRadius: 'var(--radius-md)',
+  },
+  templateOptionSelected: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '12px',
+    padding: '14px 16px',
+    borderRadius: 'var(--radius-md)',
+  },
+  templateOptionDisabled: {
+    cursor: 'not-allowed',
+    opacity: 0.65,
+  },
+  templateRadio: {
+    width: '16px',
+    height: '16px',
+    marginTop: '2px',
+    flexShrink: 0,
+    accentColor: 'var(--color-primary)',
+    outline: 'none',
+    cursor: 'inherit',
+  },
+  templateContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '5px',
+    minWidth: 0,
+    flex: 1,
+  },
+  templateTitleRow: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '4px 12px',
+  },
+  templateName: {
+    fontSize: '15px',
+    lineHeight: 1.35,
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+  },
+  templateDistance: {
+    fontSize: '13px',
+    lineHeight: 1.35,
+    fontWeight: 600,
+    color: 'var(--color-gray-600)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  templateDescription: {
+    fontSize: '13px',
+    lineHeight: 1.5,
+    color: 'var(--color-gray-600)',
+  },
+  templateDefaults: {
+    fontSize: '12px',
+    lineHeight: 1.4,
+    color: 'var(--color-gray-600)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  formPanel: {
+    minWidth: 0,
+    padding: '24px',
+    background: 'var(--color-white)',
+    border: '1px solid var(--color-gray-200)',
+    borderRadius: 'var(--radius-lg)',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  field: {
+    marginBottom: '18px',
+  },
+  label: {
+    display: 'block',
+    fontSize: '13px',
+    lineHeight: 1.4,
+    fontWeight: 600,
+    color: 'var(--color-gray-800)',
+    marginBottom: '7px',
+  },
+  optional: {
+    fontWeight: 400,
+    color: 'var(--color-gray-600)',
+  },
+  input: {
+    width: '100%',
+    minWidth: 0,
+    padding: '10px 12px',
+    borderRadius: 'var(--radius-md)',
+    color: 'var(--color-gray-900)',
+    fontSize: '14px',
+    lineHeight: 1.4,
+  },
+  inputInvalid: {
+    borderColor: '#dc2626',
+  },
+  inputDisabled: {
+    background: 'var(--color-gray-100)',
+    color: 'var(--color-gray-600)',
+    cursor: 'not-allowed',
+  },
+  fieldHelp: {
+    marginTop: '6px',
+    fontSize: '12px',
+    lineHeight: 1.4,
+    color: 'var(--color-gray-600)',
+  },
+  fieldError: {
+    marginTop: '6px',
+    fontSize: '12px',
+    lineHeight: 1.4,
+    fontWeight: 500,
+    color: '#b91c1c',
+  },
+  numberFields: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: '14px',
+  },
+  submitError: {
+    marginBottom: '18px',
+    padding: '10px 12px',
+    border: '1px solid #fecaca',
+    borderRadius: 'var(--radius-md)',
+    background: '#fef2f2',
+    color: '#b91c1c',
+    fontSize: '13px',
+    lineHeight: 1.5,
+  },
+  primaryButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    minHeight: '42px',
+    padding: '10px 16px',
+    border: '1px solid var(--color-primary)',
+    borderRadius: 'var(--radius-md)',
+    background: 'var(--color-primary)',
+    color: 'var(--color-white)',
+    fontSize: '14px',
+    lineHeight: 1.4,
+    fontWeight: 600,
+    textDecoration: 'none',
+    cursor: 'pointer',
+    transition: 'opacity 150ms ease',
+  },
+  primaryButtonDisabled: {
+    opacity: 0.6,
+    cursor: 'not-allowed',
+  },
+  activeCard: {
+    padding: '28px',
+    background: 'var(--color-white)',
+    border: '1px solid var(--color-gray-200)',
+    borderRadius: 'var(--radius-lg)',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  activeHeadingRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '12px 20px',
+    marginBottom: '24px',
+  },
+  activeName: {
+    fontSize: '22px',
+    lineHeight: 1.3,
+    fontWeight: 600,
+    letterSpacing: '-0.01em',
+    color: 'var(--color-gray-900)',
+  },
+  status: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '4px 9px',
+    borderRadius: 'var(--radius-md)',
+    background: 'rgba(37, 99, 235, 0.08)',
+    color: 'var(--color-primary)',
+    fontSize: '12px',
+    lineHeight: 1.4,
+    fontWeight: 600,
+  },
+  activeDetails: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gap: '20px',
+    margin: '0 0 28px',
+  },
+  detailTerm: {
+    fontSize: '12px',
+    lineHeight: 1.4,
+    fontWeight: 500,
+    color: 'var(--color-gray-600)',
+    marginBottom: '5px',
+  },
+  detailValue: {
+    fontSize: '16px',
+    lineHeight: 1.4,
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  activeButton: {
+    width: 'auto',
+    minWidth: '128px',
+  },
+  statePanel: {
+    padding: '32px',
+    background: 'var(--color-white)',
+    border: '1px solid var(--color-gray-200)',
+    borderRadius: 'var(--radius-lg)',
+    textAlign: 'center',
+  },
+  stateTitle: {
+    fontSize: '18px',
+    lineHeight: 1.3,
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+    marginBottom: '8px',
+  },
+  stateText: {
+    maxWidth: '520px',
+    margin: '0 auto 20px',
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: 'var(--color-gray-600)',
+  },
+  errorPanel: {
+    padding: '24px',
+    background: '#fef2f2',
+    border: '1px solid #fecaca',
+    borderRadius: 'var(--radius-lg)',
+  },
+  errorTitle: {
+    fontSize: '17px',
+    lineHeight: 1.3,
+    fontWeight: 600,
+    color: '#991b1b',
+    marginBottom: '7px',
+  },
+  errorText: {
+    maxWidth: '620px',
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: '#991b1b',
+    marginBottom: '18px',
+  },
+  secondaryButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '38px',
+    padding: '8px 14px',
+    border: '1px solid #fecaca',
+    borderRadius: 'var(--radius-md)',
+    background: 'var(--color-white)',
+    color: '#991b1b',
+    fontSize: '13px',
+    lineHeight: 1.4,
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  skeletonPanel: {
+    minWidth: 0,
+    padding: '24px',
+    background: 'var(--color-white)',
+    border: '1px solid var(--color-gray-200)',
+    borderRadius: 'var(--radius-lg)',
+  },
+  skeletonSpacer: {
+    height: '20px',
+  },
+};
+
+const responsiveStyles = `
+  .cadence-plans-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .cadence-template-option {
+    border: 1px solid var(--color-gray-200);
+    background: var(--color-white);
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .cadence-template-option.is-selected {
+    border-color: var(--color-primary);
+    background: rgba(37, 99, 235, 0.06);
+  }
+  .cadence-template-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cadence-template-option:not(.is-disabled):hover {
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
+  }
+  .cadence-template-option.is-selected:not(.is-disabled):hover {
+    border-color: var(--color-primary);
+    background: rgba(37, 99, 235, 0.09);
+  }
+  .cadence-template-option:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .cadence-plans-input {
+    border: 1px solid var(--color-gray-200);
+    background: var(--color-white);
+    outline: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .cadence-plans-input:hover:not(:disabled) {
+    border-color: var(--color-gray-400);
+  }
+  .cadence-plans-input:focus {
+    border-color: var(--color-primary);
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .cadence-plans-button:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+  .cadence-plans-button:focus-visible,
+  .cadence-plans-link:focus-visible,
+  .cadence-plans-secondary-button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+  .cadence-plans-secondary-button:hover {
+    opacity: 0.85;
+  }
+  .cadence-plans-skip:hover {
+    color: var(--color-gray-900);
+    text-decoration: underline;
+  }
+  .cadence-plans-skeleton {
+    border-radius: var(--radius-sm);
+    background: var(--color-gray-200);
+    animation: cadence-plans-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes cadence-plans-pulse {
+    50% { opacity: 0.45; }
+  }
+  @media (min-width: 760px) {
+    .cadence-plans-workspace {
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+    }
+    .cadence-plans-form {
+      position: sticky;
+      top: 24px;
+    }
+  }
+  @media (max-width: 520px) {
+    .cadence-plans-active-details {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cadence-plans-skeleton {
+      animation: none;
+    }
+    .cadence-template-option,
+    .cadence-plans-input,
+    .cadence-plans-button {
+      transition: none;
+    }
+  }
+`;
+
+function getTodayString(): string {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function isValidDateString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function formatRaceDate(value: string): string {
+  try {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T12:00:00`)
+      : new Date(value);
+    return format(date, 'MMM d, yyyy');
+  } catch {
+    return value;
+  }
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.trim()
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
+function LoadingState() {
+  return (
+    <div className="cadence-plans-workspace" aria-busy="true">
+      <span style={styles.visuallyHidden} role="status">
+        Loading plan setup
+      </span>
+      <section style={styles.templateSection} aria-hidden="true">
+        <div className="cadence-plans-skeleton" style={{ width: '150px', height: '22px' }} />
+        <div style={styles.skeletonSpacer} />
+        <div className="cadence-plans-skeleton" style={{ width: '75%', height: '14px' }} />
+        <div style={{ ...styles.skeletonSpacer, height: '28px' }} />
+        <div className="cadence-template-list">
+          {[0, 1, 2].map((item) => (
+            <div
+              key={item}
+              style={{
+                padding: '16px',
+                border: '1px solid var(--color-gray-200)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-white)',
+              }}
+            >
+              <div className="cadence-plans-skeleton" style={{ width: '42%', height: '16px' }} />
+              <div style={{ ...styles.skeletonSpacer, height: '12px' }} />
+              <div className="cadence-plans-skeleton" style={{ width: '88%', height: '12px' }} />
+              <div style={{ ...styles.skeletonSpacer, height: '10px' }} />
+              <div className="cadence-plans-skeleton" style={{ width: '56%', height: '12px' }} />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="cadence-plans-form" style={styles.skeletonPanel} aria-hidden="true">
+        <div className="cadence-plans-skeleton" style={{ width: '145px', height: '22px' }} />
+        <div style={{ ...styles.skeletonSpacer, height: '12px' }} />
+        <div className="cadence-plans-skeleton" style={{ width: '80%', height: '14px' }} />
+        <div style={{ ...styles.skeletonSpacer, height: '28px' }} />
+        {[0, 1, 2].map((item) => (
+          <div key={item} style={{ marginBottom: '18px' }}>
+            <div className="cadence-plans-skeleton" style={{ width: '110px', height: '13px' }} />
+            <div style={{ ...styles.skeletonSpacer, height: '8px' }} />
+            <div className="cadence-plans-skeleton" style={{ width: '100%', height: '42px' }} />
+          </div>
+        ))}
+        <div className="cadence-plans-skeleton" style={{ width: '100%', height: '42px' }} />
+      </section>
+    </div>
+  );
+}
+
+export default function Plans() {
+  const navigate = useNavigate();
+  const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
+  const [activePlan, setActivePlan] = useState<Plan | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [name, setName] = useState('');
+  const [raceDate, setRaceDate] = useState('');
+  const [daysPerWeek, setDaysPerWeek] = useState('');
+  const [durationWeeks, setDurationWeeks] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [reloadKey, setReloadKey] = useState(0);
+  const today = getTodayString();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSetup() {
+      setLoading(true);
+      setLoadError(null);
+
+      const [plansResult, templatesResult] = await Promise.allSettled([
+        api.get<Plan[]>('/plans'),
+        api.get<TrainingTemplate[]>('/templates'),
+      ]);
+
+      if (cancelled) return;
+
+      if (plansResult.status === 'rejected') {
+        setLoadError(
+          getErrorMessage(plansResult.reason, 'Your plans could not be loaded. Try again.'),
+        );
+        return;
+      }
+
+      const currentPlan = plansResult.value.data.find((plan) => plan.status === 'active') ?? null;
+      setActivePlan(currentPlan);
+
+      if (currentPlan) return;
+
+      if (templatesResult.status === 'rejected') {
+        setLoadError(
+          getErrorMessage(
+            templatesResult.reason,
+            'Training templates could not be loaded. Try again.',
+          ),
+        );
+        return;
+      }
+
+      const availableTemplates = templatesResult.value.data;
+      const firstTemplate = availableTemplates[0];
+      setTemplates(availableTemplates);
+      setSelectedTemplateId(firstTemplate?.id ?? '');
+      setDaysPerWeek(firstTemplate ? String(firstTemplate.defaultDaysPerWeek) : '');
+      setDurationWeeks(firstTemplate ? String(firstTemplate.defaultDurationWeeks) : '');
+    }
+
+    void loadSetup().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const clearError = (field: keyof FormErrors) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleTemplateSelect = (template: TrainingTemplate) => {
+    if (submitting) return;
+    setSelectedTemplateId(template.id);
+    setDaysPerWeek(String(template.defaultDaysPerWeek));
+    setDurationWeeks(String(template.defaultDurationWeeks));
+    clearError('template');
+    clearError('daysPerWeek');
+    clearError('durationWeeks');
+    setSubmitError(null);
+  };
+
+  const focusFirstError = (nextErrors: FormErrors) => {
+    const target = nextErrors.template
+      ? document.getElementById(`plan-template-${templates[0]?.id ?? ''}`)
+      : nextErrors.raceDate
+        ? document.getElementById('plan-race-date')
+        : nextErrors.daysPerWeek
+          ? document.getElementById('plan-days-per-week')
+          : nextErrors.durationWeeks
+            ? document.getElementById('plan-duration-weeks')
+            : nextErrors.name
+              ? document.getElementById('plan-name')
+              : null;
+    target?.focus();
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const nextErrors: FormErrors = {};
+    const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
+    const trimmedName = name.trim();
+    const days = Number(daysPerWeek);
+    const weeks = Number(durationWeeks);
+
+    if (!selectedTemplate) {
+      nextErrors.template = 'Choose a training template.';
+    }
+    if (trimmedName.length > 100) {
+      nextErrors.name = 'Use 100 characters or fewer.';
+    }
+    if (!raceDate) {
+      nextErrors.raceDate = 'Choose a race date.';
+    } else if (!isValidDateString(raceDate)) {
+      nextErrors.raceDate = 'Enter a valid date in YYYY-MM-DD format.';
+    } else if (raceDate < today) {
+      nextErrors.raceDate = 'Choose today or a future race date.';
+    }
+    if (!Number.isInteger(days) || days < 2 || days > 7) {
+      nextErrors.daysPerWeek = 'Enter a whole number from 2 to 7.';
+    }
+    if (!Number.isInteger(weeks) || weeks < 4 || weeks > 52) {
+      nextErrors.durationWeeks = 'Enter a whole number from 4 to 52.';
+    }
+
+    setErrors(nextErrors);
+    setSubmitError(null);
+
+    if (!selectedTemplate || Object.keys(nextErrors).length > 0) {
+      focusFirstError(nextErrors);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await api.post('/plans', {
+        templateId: selectedTemplate.id,
+        name: trimmedName || undefined,
+        raceDate,
+        daysPerWeek: days,
+        durationWeeks: weeks,
+      });
+      navigate('/week');
+    } catch (error: unknown) {
+      setSubmitError(
+        `${getErrorMessage(error, 'Check your details and try again.')}`,
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const pageTitle = loading
+    ? 'Training plan'
+    : activePlan
+      ? 'Your active plan'
+      : 'Set up your first plan';
+  const pageDescription = loading
+    ? 'Loading your plan and available training templates.'
+    : activePlan
+      ? 'Review your schedule details or open the weekly calendar.'
+      : 'Choose a template, set your race date, and adjust your weekly availability.';
+
+  return (
+    <div style={styles.page}>
+      <style>{responsiveStyles}</style>
+
+      <header style={styles.header}>
+        <div>
+          <h1 style={styles.title}>{pageTitle}</h1>
+          <p style={styles.subtitle}>{pageDescription}</p>
+        </div>
+        {!loading && !activePlan && (
+          <Link to="/dashboard" className="cadence-plans-link cadence-plans-skip" style={styles.skipLink}>
+            Skip for now
+          </Link>
+        )}
+      </header>
+
+      {loading && <LoadingState />}
+
+      {!loading && loadError && (
+        <section style={styles.errorPanel} role="alert">
+          <h2 style={styles.errorTitle}>Couldn’t load plan setup</h2>
+          <p style={styles.errorText}>
+            {loadError} Check your connection, then try again.
+          </p>
+          <button
+            type="button"
+            className="cadence-plans-secondary-button"
+            style={styles.secondaryButton}
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            Try again
+          </button>
+        </section>
+      )}
+
+      {!loading && !loadError && activePlan && (
+        <section style={styles.activeCard} aria-labelledby="active-plan-name">
+          <div style={styles.activeHeadingRow}>
+            <div>
+              <h2 id="active-plan-name" style={styles.activeName}>
+                {activePlan.name}
+              </h2>
+            </div>
+            <span style={styles.status}>Active</span>
+          </div>
+          <dl className="cadence-plans-active-details" style={styles.activeDetails}>
+            <div>
+              <dt style={styles.detailTerm}>Race date</dt>
+              <dd style={styles.detailValue}>
+                <time dateTime={activePlan.raceDate}>{formatRaceDate(activePlan.raceDate)}</time>
+              </dd>
+            </div>
+            <div>
+              <dt style={styles.detailTerm}>Days per week</dt>
+              <dd style={styles.detailValue}>{activePlan.daysPerWeek}</dd>
+            </div>
+            <div>
+              <dt style={styles.detailTerm}>Duration</dt>
+              <dd style={styles.detailValue}>{activePlan.durationWeeks} weeks</dd>
+            </div>
+          </dl>
+          <Link
+            to="/week"
+            className="cadence-plans-link cadence-plans-button"
+            style={{ ...styles.primaryButton, ...styles.activeButton }}
+          >
+            View Week
+          </Link>
+        </section>
+      )}
+
+      {!loading && !loadError && !activePlan && templates.length === 0 && (
+        <section style={styles.statePanel}>
+          <h2 style={styles.stateTitle}>No training templates yet</h2>
+          <p style={styles.stateText}>
+            Training templates will appear here once they’re added to this Cadence server.
+          </p>
+        </section>
+      )}
+
+      {!loading && !loadError && !activePlan && templates.length > 0 && (
+        <div className="cadence-plans-workspace">
+          <section style={styles.templateSection} aria-labelledby="template-heading">
+            <h2 id="template-heading" style={styles.sectionHeading}>
+              Choose a template
+            </h2>
+            <p style={styles.sectionDescription}>
+              Each template supplies a starting duration and weekly schedule.
+            </p>
+            <fieldset style={styles.fieldset} aria-describedby={errors.template ? 'plan-template-error' : undefined}>
+              <legend style={styles.visuallyHidden}>Training template</legend>
+              <div className="cadence-template-list">
+                {templates.map((template) => {
+                  const selected = selectedTemplateId === template.id;
+                  return (
+                    <label
+                      key={template.id}
+                      className={`cadence-template-option${selected ? ' is-selected' : ''}${submitting ? ' is-disabled' : ''}`}
+                      style={{
+                        ...(selected ? styles.templateOptionSelected : styles.templateOption),
+                        ...(submitting ? styles.templateOptionDisabled : {}),
+                        marginBottom: 0,
+                      }}
+                    >
+                      <input
+                        id={`plan-template-${template.id}`}
+                        className="cadence-template-radio"
+                        style={styles.templateRadio}
+                        type="radio"
+                        name="training-template"
+                        value={template.id}
+                        checked={selected}
+                        disabled={submitting}
+                        onChange={() => handleTemplateSelect(template)}
+                      />
+                      <span style={styles.templateContent}>
+                        <span style={styles.templateTitleRow}>
+                          <span style={styles.templateName}>{template.name}</span>
+                          <span style={styles.templateDistance}>{template.distanceKm} km</span>
+                        </span>
+                        {template.description && (
+                          <span style={styles.templateDescription}>{template.description}</span>
+                        )}
+                        <span style={styles.templateDefaults}>
+                          {template.defaultDurationWeeks} weeks · {template.defaultDaysPerWeek} days per week
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {errors.template && (
+              <p id="plan-template-error" style={styles.fieldError}>
+                {errors.template}
+              </p>
+            )}
+          </section>
+
+          <form
+            className="cadence-plans-form"
+            style={styles.formPanel}
+            onSubmit={handleSubmit}
+            noValidate
+            aria-labelledby="schedule-heading"
+            aria-busy={submitting}
+          >
+            <h2 id="schedule-heading" style={styles.sectionHeading}>
+              Schedule details
+            </h2>
+            <p style={styles.sectionDescription}>
+              Adjust the template defaults to fit your race.
+            </p>
+
+            {submitError && (
+              <div style={styles.submitError} role="alert">
+                Couldn’t create your plan. {submitError}
+              </div>
+            )}
+
+            <div style={styles.field}>
+              <label htmlFor="plan-name" style={styles.label}>
+                Plan name <span style={styles.optional}>(optional)</span>
+              </label>
+              <input
+                id="plan-name"
+                className="cadence-plans-input"
+                style={{
+                  ...styles.input,
+                  ...(errors.name ? styles.inputInvalid : {}),
+                  ...(submitting ? styles.inputDisabled : {}),
+                }}
+                type="text"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  clearError('name');
+                  setSubmitError(null);
+                }}
+                maxLength={100}
+                disabled={submitting}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'plan-name-error' : undefined}
+                placeholder="e.g. Spring 10K"
+              />
+              {errors.name && (
+                <p id="plan-name-error" style={styles.fieldError}>
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
+            <div style={styles.field}>
+              <label htmlFor="plan-race-date" style={styles.label}>
+                Race date
+              </label>
+              <input
+                id="plan-race-date"
+                className="cadence-plans-input"
+                style={{
+                  ...styles.input,
+                  ...(errors.raceDate ? styles.inputInvalid : {}),
+                  ...(submitting ? styles.inputDisabled : {}),
+                }}
+                type="date"
+                value={raceDate}
+                onChange={(event) => {
+                  setRaceDate(event.target.value);
+                  clearError('raceDate');
+                  setSubmitError(null);
+                }}
+                min={today}
+                required
+                disabled={submitting}
+                aria-invalid={Boolean(errors.raceDate)}
+                aria-describedby={errors.raceDate ? 'plan-race-date-error' : undefined}
+              />
+              {errors.raceDate && (
+                <p id="plan-race-date-error" style={styles.fieldError}>
+                  {errors.raceDate}
+                </p>
+              )}
+            </div>
+
+            <div className="cadence-plans-number-fields" style={styles.numberFields}>
+              <div style={styles.field}>
+                <label htmlFor="plan-days-per-week" style={styles.label}>
+                  Days per week
+                </label>
+                <input
+                  id="plan-days-per-week"
+                  className="cadence-plans-input"
+                  style={{
+                    ...styles.input,
+                    ...(errors.daysPerWeek ? styles.inputInvalid : {}),
+                    ...(submitting ? styles.inputDisabled : {}),
+                  }}
+                  type="number"
+                  inputMode="numeric"
+                  value={daysPerWeek}
+                  onChange={(event) => {
+                    setDaysPerWeek(event.target.value);
+                    clearError('daysPerWeek');
+                    setSubmitError(null);
+                  }}
+                  min={2}
+                  max={7}
+                  step={1}
+                  required
+                  disabled={submitting}
+                  aria-invalid={Boolean(errors.daysPerWeek)}
+                  aria-describedby={`plan-days-help${errors.daysPerWeek ? ' plan-days-error' : ''}`}
+                />
+                <p id="plan-days-help" style={styles.fieldHelp}>
+                  Whole number, 2–7.
+                </p>
+                {errors.daysPerWeek && (
+                  <p id="plan-days-error" style={styles.fieldError}>
+                    {errors.daysPerWeek}
+                  </p>
+                )}
+              </div>
+
+              <div style={styles.field}>
+                <label htmlFor="plan-duration-weeks" style={styles.label}>
+                  Duration
+                </label>
+                <input
+                  id="plan-duration-weeks"
+                  className="cadence-plans-input"
+                  style={{
+                    ...styles.input,
+                    ...(errors.durationWeeks ? styles.inputInvalid : {}),
+                    ...(submitting ? styles.inputDisabled : {}),
+                  }}
+                  type="number"
+                  inputMode="numeric"
+                  value={durationWeeks}
+                  onChange={(event) => {
+                    setDurationWeeks(event.target.value);
+                    clearError('durationWeeks');
+                    setSubmitError(null);
+                  }}
+                  min={4}
+                  max={52}
+                  step={1}
+                  required
+                  disabled={submitting}
+                  aria-invalid={Boolean(errors.durationWeeks)}
+                  aria-describedby={`plan-duration-help${errors.durationWeeks ? ' plan-duration-error' : ''}`}
+                />
+                <p id="plan-duration-help" style={styles.fieldHelp}>
+                  Whole number, 4–52 weeks.
+                </p>
+                {errors.durationWeeks && (
+                  <p id="plan-duration-error" style={styles.fieldError}>
+                    {errors.durationWeeks}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="cadence-plans-button"
+              style={{
+                ...styles.primaryButton,
+                ...(submitting ? styles.primaryButtonDisabled : {}),
+              }}
+              disabled={submitting}
+            >
+              {submitting ? 'Creating plan...' : 'Create Plan'}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, type BarRectangleItem } from 'recharts';
 import { format } from 'date-fns';
 
 interface MileageChartData {
@@ -42,21 +42,6 @@ const breakdownTitleStyle: React.CSSProperties = {
   marginBottom: '8px',
 };
 
-const breakdownListStyle: React.CSSProperties = {
-  listStyle: 'none',
-  padding: 0,
-  margin: 0,
-};
-
-const breakdownItemStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  padding: '4px 0',
-  fontSize: '13px',
-  color: 'var(--color-gray-600)',
-  borderBottom: '1px solid var(--color-gray-200)',
-};
-
 function formatMonth(month: string): string {
   // month is "YYYY-MM"
   try {
@@ -68,21 +53,13 @@ function formatMonth(month: string): string {
   }
 }
 
-function getWeeksInMonth(month: string): { label: string; distance: number }[] {
-  // Generate simulated weekly breakdown based on the monthly total.
-  // In a real implementation, this would come from a dedicated API endpoint.
-  // For now, we distribute the total across ~4 weeks proportionally.
-  const totalDistance = 0; // We'll use the data from the monthly entry
-  // This is a placeholder — the actual data will come from the API
-  return [];
-}
-
 export function MileageChart({ data, onBarClick, selectedMonth }: MileageChartProps) {
   const currentMonth = format(new Date(), 'yyyy-MM');
 
-  const handleClick = (entry: MileageChartData) => {
-    if (onBarClick && entry?.month) {
-      onBarClick(entry.month);
+  const handleClick = (entry: BarRectangleItem) => {
+    const month = entry.payload?.month;
+    if (onBarClick && typeof month === 'string' && month) {
+      onBarClick(month);
     }
   };
 
@@ -96,13 +73,15 @@ export function MileageChart({ data, onBarClick, selectedMonth }: MileageChartPr
           <XAxis dataKey="month" tick={{ fontSize: 12 }} tickFormatter={formatMonth} />
           <YAxis unit=" km" tick={{ fontSize: 12 }} />
           <Tooltip
-            formatter={(value: number) => `${value.toFixed(1)} km`}
-            labelFormatter={formatMonth}
+            formatter={(value) =>
+              typeof value === 'number' ? `${value.toFixed(1)} km` : String(value ?? '')
+            }
+            labelFormatter={(label) => typeof label === 'string' ? formatMonth(label) : label}
           />
           <Bar
             dataKey="totalDistance"
             radius={[4, 4, 0, 0]}
-            onClick={(entry: MileageChartData) => handleClick(entry)}
+            onClick={handleClick}
             cursor={onBarClick ? 'pointer' : 'default'}
           >
             {data.map((entry, i) => {

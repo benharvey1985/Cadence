@@ -338,7 +338,7 @@ export default function Feed() {
                     </span>
                     <span style={statStyle}>
                       <span style={statLabelStyle}>Duration: </span>
-                      {formatDuration(entry.workout.durationMinutes)}
+                      {formatDuration(entry.workout.durationMinutes ?? 0)}
                     </span>
                     {entry.workout.perceivedEffort && (
                       <span style={statStyle}>

@@ -8,11 +8,18 @@ export interface CurrentUser {
   isAdmin: boolean;
 }
 
+interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: CurrentUser;
+}
+
 interface AuthContextValue {
   user: CurrentUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (input: { email: string; password: string; name?: string }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -41,11 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const res = await api.post<{
-      accessToken: string;
-      refreshToken: string;
-      user: CurrentUser;
-    }>('/auth/login', { email, password });
+    const res = await api.post<AuthResponse>('/auth/login', { email, password });
+
+    localStorage.setItem('accessToken', res.data.accessToken);
+    localStorage.setItem('refreshToken', res.data.refreshToken);
+    setUser(res.data.user);
+  };
+
+  const register = async (input: { email: string; password: string; name?: string }) => {
+    const res = await api.post<AuthResponse>('/auth/register', input);
 
     localStorage.setItem('accessToken', res.data.accessToken);
     localStorage.setItem('refreshToken', res.data.refreshToken);
@@ -67,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

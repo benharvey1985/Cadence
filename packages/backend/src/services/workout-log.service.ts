@@ -1,4 +1,4 @@
-import { eq, and, inArray, isNull, between, sql } from 'drizzle-orm';
+import { eq, and, inArray, isNull, between, sql, asc } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { planWorkouts } from '../db/schema/plan-workouts';
@@ -163,14 +163,14 @@ export class WorkoutLogService {
     // Calculate week number relative to plan start
     const planCreatedAt = new Date(activePlan.createdAt);
     const msDiff = weekStart.getTime() - planCreatedAt.getTime();
-    const weekNumber = Math.floor(msDiff / (7 * 24 * 60 * 60 * 1000)) + 1;
+    const weekNumber = Math.max(1, Math.floor(msDiff / (7 * 24 * 60 * 60 * 1000)) + 1);
 
     // Find the planWeek for this week number
     const planWeek = await db.query.planWeeks.findFirst({
       where: and(eq(planWeeks.planId, activePlan.id), eq(planWeeks.weekNumber, weekNumber)),
       with: {
         workouts: {
-          orderBy: (wo: { dayIndex: number }, { asc }: { asc: (col: unknown) => unknown }) => [asc(wo.dayIndex)],
+          orderBy: (fields) => [asc(fields.dayIndex)],
         },
       },
     });

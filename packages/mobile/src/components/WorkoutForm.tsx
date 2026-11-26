@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import {
+  formatElapsedTime,
+  getElapsedMilliseconds,
+  toDurationMinutes,
+} from '../utils/workoutTimer';
 
 export interface WorkoutFormData {
   planWorkoutId?: string | null;
@@ -66,6 +71,11 @@ export function WorkoutForm({
   );
   const [notes, setNotes] = useState(initialValues?.notes || '');
 
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const accumulatedMs = useRef(0);
+  const timerStartedAt = useRef<number | null>(null);
+
   // Advanced fields
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [heartRateAvg, setHeartRateAvg] = useState('');
@@ -78,6 +88,74 @@ export function WorkoutForm({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isTimerRunning) return;
+
+    const updateElapsedTime = () => {
+      setElapsedMs(
+        getElapsedMilliseconds(
+          accumulatedMs.current,
+          timerStartedAt.current,
+          Date.now(),
+        ),
+      );
+    };
+
+    updateElapsedTime();
+    const interval = setInterval(updateElapsedTime, 250);
+
+    return () => clearInterval(interval);
+  }, [isTimerRunning]);
+
+  function toggleTimer() {
+    const now = Date.now();
+
+    if (timerStartedAt.current !== null) {
+      const totalElapsed = getElapsedMilliseconds(
+        accumulatedMs.current,
+        timerStartedAt.current,
+        now,
+      );
+      accumulatedMs.current = totalElapsed;
+      timerStartedAt.current = null;
+      setElapsedMs(totalElapsed);
+      setIsTimerRunning(false);
+      return;
+    }
+
+    timerStartedAt.current = now;
+    setIsTimerRunning(true);
+  }
+
+  function resetTimer() {
+    accumulatedMs.current = 0;
+    timerStartedAt.current = null;
+    setElapsedMs(0);
+    setIsTimerRunning(false);
+  }
+
+  function useElapsedTime() {
+    const now = Date.now();
+    const totalElapsed = getElapsedMilliseconds(
+      accumulatedMs.current,
+      timerStartedAt.current,
+      now,
+    );
+
+    if (timerStartedAt.current !== null) {
+      accumulatedMs.current = totalElapsed;
+      timerStartedAt.current = now;
+    }
+
+    setElapsedMs(totalElapsed);
+    setDurationMinutes(toDurationMinutes(totalElapsed));
+    setErrors((currentErrors) => {
+      const nextErrors = { ...currentErrors };
+      delete nextErrors.durationMinutes;
+      return nextErrors;
+    });
+  }
 
   function validate(): boolean {
     const newErrors: Record<string, string> = {};
@@ -181,6 +259,70 @@ export function WorkoutForm({
           {errors.distanceKm && (
             <Text style={styles.errorText}>{errors.distanceKm}</Text>
           )}
+        </View>
+
+        {/* Workout Timer */}
+        <View style={styles.timerCard}>
+          <Text style={styles.timerLabel}>Workout Timer</Text>
+          <Text
+            style={styles.timerValue}
+            accessibilityLabel={`Elapsed time ${formatElapsedTime(elapsedMs)}`}
+          >
+            {formatElapsedTime(elapsedMs)}
+          </Text>
+          <View style={styles.timerButtons}>
+            <TouchableOpacity
+              style={styles.timerButton}
+              onPress={toggleTimer}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTimerRunning
+                  ? 'Pause timer'
+                  : elapsedMs > 0
+                    ? 'Resume timer'
+                    : 'Start timer'
+              }
+            >
+              <Text style={styles.timerButtonText}>
+                {isTimerRunning
+                  ? 'Pause'
+                  : elapsedMs > 0
+                    ? 'Resume'
+                    : 'Start'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.timerButton,
+                (!isTimerRunning && elapsedMs === 0) && styles.timerButtonDisabled,
+              ]}
+              onPress={resetTimer}
+              disabled={!isTimerRunning && elapsedMs === 0}
+              accessibilityRole="button"
+              accessibilityLabel="Reset timer"
+              accessibilityState={{
+                disabled: !isTimerRunning && elapsedMs === 0,
+              }}
+            >
+              <Text style={styles.timerButtonText}>Reset</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.timerButton,
+                elapsedMs < 1000 && styles.timerButtonDisabled,
+              ]}
+              onPress={useElapsedTime}
+              disabled={elapsedMs < 1000}
+              accessibilityRole="button"
+              accessibilityLabel="Use elapsed time as workout duration"
+              accessibilityState={{ disabled: elapsedMs < 1000 }}
+            >
+              <Text style={styles.timerButtonText}>Use Time</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.timerHint}>
+            Start the stopwatch, then tap Use Time to fill the duration below.
+          </Text>
         </View>
 
         {/* Duration */}
@@ -402,6 +544,55 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     color: '#dc2626',
+  },
+  timerCard: {
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    borderRadius: 12,
+    padding: 16,
+    gap: 12,
+  },
+  timerLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e40af',
+    textAlign: 'center',
+  },
+  timerValue: {
+    fontSize: 40,
+    fontWeight: '700',
+    color: '#111827',
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  timerButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  timerButton: {
+    flexGrow: 1,
+    flexBasis: 80,
+    backgroundColor: '#2563eb',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  timerButtonDisabled: {
+    opacity: 0.45,
+  },
+  timerButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  timerHint: {
+    fontSize: 12,
+    color: '#1d4ed8',
+    textAlign: 'center',
   },
   advancedToggle: {
     paddingVertical: 8,

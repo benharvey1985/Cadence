@@ -65,15 +65,6 @@ const loadingStyle: React.CSSProperties = {
   fontSize: '14px',
 };
 
-const errorStyle: React.CSSProperties = {
-  textAlign: 'center',
-  padding: '24px',
-  color: '#dc2626',
-  background: '#fef2f2',
-  borderRadius: 'var(--radius-md)',
-  fontSize: '14px',
-};
-
 const btnBase: React.CSSProperties = {
   padding: '8px 16px',
   border: 'none',

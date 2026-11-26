@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
@@ -83,6 +84,7 @@ const styles: Record<string, React.CSSProperties> = {
 
 export default function Register() {
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -101,17 +103,8 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name: name || undefined }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw body.error;
-
-      localStorage.setItem('accessToken', body.data.accessToken);
-      localStorage.setItem('refreshToken', body.data.refreshToken);
-      navigate('/dashboard', { replace: true });
+      await register({ email, password, name: name || undefined });
+      navigate('/plans', { replace: true });
     } catch (err: unknown) {
       const apiError = err as { message?: string } | null;
       setError(apiError?.message || 'Registration failed');

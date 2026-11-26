@@ -31,3 +31,9 @@ Thumbs.db
 *.swp
 *.swo
 .vscode/
+
+# Deepwork local state
+.slim/deepwork/
+
+# Generated UI review captures
+packages/web/.impeccable/review/

@@ -68,7 +68,7 @@ export class DashboardService {
       with_gaps AS (
         SELECT
           active_date,
-          active_date - ROW_NUMBER() OVER (ORDER BY active_date ASC) AS grp
+          active_date - ROW_NUMBER() OVER (ORDER BY active_date ASC)::int AS grp
         FROM daily
       ),
       streak_groups AS (

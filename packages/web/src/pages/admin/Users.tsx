@@ -10,11 +10,6 @@ interface User {
   createdAt: string;
 }
 
-interface UserListResponse {
-  data: User[];
-  meta: { total: number; page: number; limit: number };
-}
-
 const containerStyle: React.CSSProperties = {
   background: 'var(--color-white)',
   borderRadius: 'var(--radius-md)',
@@ -210,9 +205,10 @@ export default function AdminUsers() {
       params.set('page', String(page));
       params.set('limit', String(limit));
       if (search) params.set('search', search);
-      const response = await api.get<UserListResponse>(`/admin/users?${params}`);
+      const response = await api.get<User[]>(`/admin/users?${params}`);
       setUsers(response.data);
-      setTotal(response.meta.total);
+      const total = response.meta?.total;
+      setTotal(typeof total === 'number' ? total : 0);
     } catch (err: unknown) {
       const msg = err && typeof err === 'object' && 'message' in err
         ? (err as { message: string }).message

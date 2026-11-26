@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Plans from './pages/Plans';
 import WeeklyView from './pages/WeeklyView';
 import LogWorkout from './pages/LogWorkout';
 import Clubs from './pages/Clubs';
@@ -29,6 +30,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="/week" element={<WeeklyView />} />
             <Route path="/log" element={<LogWorkout />} />
             <Route path="/log/:planWorkoutId" element={<LogWorkout />} />

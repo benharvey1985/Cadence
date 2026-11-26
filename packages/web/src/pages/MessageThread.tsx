@@ -241,7 +241,6 @@ export default function MessageThread() {
           </div>
         ) : (
           messages.map((msg) => {
-            const isOwn = msg.senderId === userId;
             // For display: we show outgoing messages on the right and incoming on the left.
             // In a thread with another user, "own" messages are those WE sent.
             // Since the API returns messages where we are either sender or receiver,
