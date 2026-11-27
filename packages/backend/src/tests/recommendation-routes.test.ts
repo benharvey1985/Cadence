@@ -1,11 +1,13 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { app } from '../app';
+import { getRecommendationInTransaction, RecommendationService } from '../services/recommendation.service';
 import {
   BEGINNER_5K_CONFIG,
   BEGINNER_GENERATOR_VERSION,
   buildBeginnerPrescription,
+  buildBeginnerSchedule,
   getPrescribedDurationMinutes,
 } from '../services/beginner-plan';
 
@@ -53,19 +55,21 @@ function selectResult(rows: unknown[]) {
   builder.from = vi.fn(() => builder);
   builder.innerJoin = vi.fn(() => builder);
   builder.where = vi.fn(() => builder);
-  builder.limit = vi.fn(async () => rows);
+  builder.limit = vi.fn(async () => rows.slice(0, 1));
   builder.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
     Promise.resolve(rows).then(resolve, reject);
   return builder;
 }
 
 const planId = '550e8400-e29b-41d4-a716-446655440000';
+const AS_OF = '2026-11-06';
 const authHeaders = { Authorization: 'Bearer valid-test-token' };
 
 function planRow(overrides: Record<string, unknown> = {}) {
   return {
     id: planId,
     userId: 'user-1',
+    status: 'active',
     generatorVersion: BEGINNER_GENERATOR_VERSION,
     rulesSnapshot: structuredClone(BEGINNER_5K_CONFIG),
     currentStage: 0,
@@ -79,11 +83,13 @@ function planRow(overrides: Record<string, unknown> = {}) {
 function workoutRow(id: string, scheduledDate: string, stage = 0) {
   const prescription = buildBeginnerPrescription(BEGINNER_5K_CONFIG, stage);
   const dayIndex = scheduledDate === '2026-11-02' ? 1 : scheduledDate === '2026-11-04' ? 3 : 5;
+  const scheduledWorkout = buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, stage)[0]!.workouts[dayIndex]!;
   return {
     id,
     dayIndex,
     weekNumber: 1,
     workoutType: stage < 6 ? 'run_walk' : 'easy_run',
+    description: scheduledWorkout.description,
     plannedDurationMinutes: getPrescribedDurationMinutes(prescription),
     prescription,
     updatedAt: new Date('2026-11-01T00:00:00.000Z'),
@@ -119,6 +125,7 @@ function queueRecommendation(
   ],
   logRows?: unknown[],
   lockRows: unknown[] = [],
+  revisionRows: unknown[] = [],
 ) {
   const workouts = workoutRows as ReturnType<typeof workoutRow>[];
   const logs = logRows ?? workouts.map(logRow);
@@ -126,14 +133,21 @@ function queueRecommendation(
     .mockReturnValueOnce(selectResult(planRows))
     .mockReturnValueOnce(selectResult(workoutRows))
     .mockReturnValueOnce(selectResult(logs))
-    .mockReturnValueOnce(selectResult(lockRows));
+    .mockReturnValueOnce(selectResult(lockRows))
+    .mockReturnValueOnce(selectResult(revisionRows));
 }
 
 describe('GET /api/plans/:id/recommendation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSelect.mockReset();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${AS_OF}T12:00:00.000Z`));
     mockVerifyAccessToken.mockResolvedValue({ sub: 'user-1', email: 'test@example.com', isAdmin: false });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('returns an owned read-only preview with no-store and the requested asOf date', async () => {
@@ -147,6 +161,7 @@ describe('GET /api/plans/:id/recommendation', () => {
       action: 'progress',
       reasonCodes: ['THREE_GREEN_SESSIONS'],
       canApply: false,
+      applyBlockers: ['NO_FUTURE_WEEKS'],
       safetyLocked: false,
       currentStage: 0,
       proposedStage: 1,
@@ -157,8 +172,71 @@ describe('GET /api/plans/:id/recommendation', () => {
       sourceLogIds: ['log-workout-1', 'log-workout-2', 'log-workout-3'],
       futureWorkoutDiff: [],
     });
-    expect(response.body.data.fingerprint).toMatch(/^[a-f0-9]{64}$/);
-    expect(mockSelect).toHaveBeenCalledTimes(4);
+    expect(response.body.data.evidenceFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(response.body.data.previewFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(response.body.data.fingerprint).toBe(response.body.data.previewFingerprint);
+    expect(mockSelect).toHaveBeenCalledTimes(5);
+  });
+
+  it('allows apply for an applicable preview with a future week on the server UTC date', async () => {
+    const due = [
+      workoutRow('workout-1', '2026-11-02'),
+      workoutRow('workout-2', '2026-11-04'),
+      workoutRow('workout-3', '2026-11-06'),
+    ];
+    const future = { ...workoutRow('future-run', '2026-11-09'), weekNumber: 2, dayIndex: 1 };
+    queueRecommendation(undefined, [...due, future], due.map(logRow));
+    const response = await api(`/api/plans/${planId}/recommendation?asOf=${AS_OF}`, { headers: authHeaders });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ canApply: true, applyBlockers: [] });
+  });
+
+  it('loads all prior evidence fingerprints and blocks re-application of an older match', async () => {
+    queueRecommendation();
+    const first = await api(`/api/plans/${planId}/recommendation?asOf=${AS_OF}`, { headers: authHeaders });
+    queueRecommendation(undefined, undefined, undefined, undefined, [
+      { evidenceFingerprint: 'f'.repeat(64) },
+      { evidenceFingerprint: first.body.data.evidenceFingerprint },
+    ]);
+    const second = await api(`/api/plans/${planId}/recommendation?asOf=${AS_OF}`, { headers: authHeaders });
+
+    expect(second.status).toBe(200);
+    expect(second.body.data.evidenceFingerprint).toBe(first.body.data.evidenceFingerprint);
+    expect(second.body.data.canApply).toBe(false);
+    expect(second.body.data.applyBlockers).toEqual(['NO_FUTURE_WEEKS', 'EVIDENCE_ALREADY_APPLIED']);
+  });
+
+  it('exports a SELECT-only loader that accepts a transaction-style executor', async () => {
+    queueRecommendation();
+    const executor = { select: mockSelect } as unknown as Parameters<typeof getRecommendationInTransaction>[0];
+    const result = await getRecommendationInTransaction(executor, planId, 'user-1', AS_OF);
+
+    expect(result.action).toBe('progress');
+    expect(result.evidenceFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(mockSelect).toHaveBeenCalledTimes(5);
+  });
+
+  it('uses an explicitly supplied server date in the static transaction loader', async () => {
+    const due = [
+      workoutRow('workout-1', '2026-11-02'),
+      workoutRow('workout-2', '2026-11-04'),
+      workoutRow('workout-3', '2026-11-06'),
+    ];
+    const future = { ...workoutRow('future-run', '2026-11-09'), weekNumber: 2, dayIndex: 1 };
+    queueRecommendation(undefined, [...due, future], due.map(logRow));
+    vi.setSystemTime(new Date('2026-11-08T00:00:00.000Z'));
+    const executor = { select: mockSelect } as unknown as Parameters<typeof getRecommendationInTransaction>[0];
+    const result = await RecommendationService.getRecommendationInTransaction(
+      executor,
+      planId,
+      'user-1',
+      AS_OF,
+      AS_OF,
+    );
+
+    expect(result).toMatchObject({ canApply: true, applyBlockers: [] });
+    expect(mockSelect).toHaveBeenCalledTimes(5);
   });
 
   it('returns the exact future workout diff including unchanged rest', async () => {
@@ -172,6 +250,7 @@ describe('GET /api/plans/:id/recommendation', () => {
       weekNumber: 2,
       dayIndex: 0,
       workoutType: 'rest',
+      description: 'Rest day',
       plannedDurationMinutes: null,
       prescription: null,
     };
@@ -190,8 +269,8 @@ describe('GET /api/plans/:id/recommendation', () => {
       scheduledDate: '2026-11-08',
       weekNumber: 2,
       dayIndex: 0,
-      current: { workoutType: 'rest', plannedDurationMinutes: null, prescription: null },
-      proposed: { workoutType: 'rest', plannedDurationMinutes: null, prescription: null },
+      current: { workoutType: 'rest', description: 'Rest day', plannedDurationMinutes: null, prescription: null },
+      proposed: { workoutType: 'rest', description: 'Rest day', plannedDurationMinutes: null, prescription: null },
       changed: false,
     });
     expect(response.body.data.futureWorkoutDiff[1]).toMatchObject({
@@ -199,8 +278,18 @@ describe('GET /api/plans/:id/recommendation', () => {
       scheduledDate: '2026-11-09',
       weekNumber: 2,
       dayIndex: 1,
-      current: { workoutType: 'run_walk', plannedDurationMinutes: 28, prescription: { stageIndex: 0 } },
-      proposed: { workoutType: 'run_walk', plannedDurationMinutes: 30, prescription: { stageIndex: 1 } },
+      current: {
+        workoutType: 'run_walk',
+        description: buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, 0)[0]!.workouts[1]!.description,
+        plannedDurationMinutes: 28,
+        prescription: { stageIndex: 0 },
+      },
+      proposed: {
+        workoutType: 'run_walk',
+        description: buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, 1)[0]!.workouts[1]!.description,
+        plannedDurationMinutes: 30,
+        prescription: { stageIndex: 1 },
+      },
       changed: true,
     });
   });
@@ -222,7 +311,8 @@ describe('GET /api/plans/:id/recommendation', () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(second.body.data.action).toBe(first.body.data.action);
-    expect(second.body.data.fingerprint).not.toBe(first.body.data.fingerprint);
+    expect(second.body.data.previewFingerprint).not.toBe(first.body.data.previewFingerprint);
+    expect(second.body.data.evidenceFingerprint).not.toBe(first.body.data.evidenceFingerprint);
   });
 
   it('defaults asOf to today in UTC', async () => {
@@ -314,6 +404,6 @@ describe('GET /api/plans/:id/recommendation', () => {
       safetyLocked: true,
       canApply: false,
     });
-    expect(mockSelect).toHaveBeenCalledTimes(4);
+    expect(mockSelect).toHaveBeenCalledTimes(5);
   });
 });

@@ -1,4 +1,4 @@
-import { eq, and, inArray, isNull, between, asc, ne } from 'drizzle-orm';
+import { eq, and, inArray, isNull, between, asc, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { planWorkouts } from '../db/schema/plan-workouts';
@@ -278,6 +278,9 @@ export function mapWorkoutLogDbError(error: unknown): unknown {
       return new AppError(400, 'INVALID_WORKOUT_LOG', 'Workout log violates a database check constraint');
     case '23503':
       return new AppError(400, 'INVALID_WORKOUT_REFERENCE', 'Workout log references an invalid record');
+    case '55P03':
+    case '40P01':
+      return new AppError(409, 'PLAN_BUSY', 'Plan is busy; retry the request');
     default:
       return error;
   }
@@ -344,7 +347,11 @@ function logValues(userId: string, state: NormalizedWorkoutLogState, now: Date) 
 
 export class WorkoutLogService {
   static async create(userId: string, input: CreateWorkoutLogInput, clientId?: string) {
-    return db.transaction((tx) => this.createInTransaction(tx, userId, input, clientId));
+    try {
+      return await db.transaction((tx) => this.createInTransaction(tx, userId, input, clientId));
+    } catch (error) {
+      throw mapWorkoutLogDbError(error);
+    }
   }
 
   /** Shared by HTTP and the atomic sync transaction. */
@@ -354,6 +361,7 @@ export class WorkoutLogService {
     input: CreateWorkoutLogInput,
     clientId?: string,
   ) {
+    await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
     const parsed = parseCreate(input);
     const state = normalizeWorkoutLogState(parsed);
     const planId = state.planWorkoutId
@@ -384,7 +392,11 @@ export class WorkoutLogService {
   }
 
   static async update(id: string, userId: string, input: UpdateWorkoutLogInput) {
-    return db.transaction((tx) => this.updateInTransaction(tx, id, userId, input));
+    try {
+      return await db.transaction((tx) => this.updateInTransaction(tx, id, userId, input));
+    } catch (error) {
+      throw mapWorkoutLogDbError(error);
+    }
   }
 
   /** Shared by HTTP and the atomic sync transaction. */
@@ -394,7 +406,26 @@ export class WorkoutLogService {
     userId: string,
     input: UpdateWorkoutLogInput,
   ) {
+    await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
     const parsed = parseUpdate(input);
+    const [initial] = await tx.select()
+      .from(workoutLogs)
+      .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+      .limit(1);
+
+    if (!initial) {
+      throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+    }
+
+    // Every planned-log mutation takes the plan lock before the log lock.
+    // A free-form log that is being linked also locks its destination plan.
+    const targetPlanWorkoutId = initial.planWorkoutId !== null
+      ? initial.planWorkoutId
+      : parsed.planWorkoutId ?? null;
+    if (targetPlanWorkoutId !== null) {
+      await this.lockPlanForWorkout(tx, userId, targetPlanWorkoutId);
+    }
+
     const [existing] = await tx.select()
       .from(workoutLogs)
       .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
@@ -403,6 +434,9 @@ export class WorkoutLogService {
 
     if (!existing) {
       throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+    }
+    if (existing.planWorkoutId !== initial.planWorkoutId) {
+      throw new AppError(409, 'WORKOUT_LOG_CHANGED', 'Workout log plan linkage changed during update');
     }
 
     if (
@@ -472,6 +506,25 @@ export class WorkoutLogService {
     return log;
   }
 
+  private static async lockPlanForWorkout(
+    tx: DbTransaction,
+    userId: string,
+    planWorkoutId: string,
+  ) {
+    const [owned] = await tx.select({ planId: plans.id })
+      .from(planWorkouts)
+      .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
+      .innerJoin(plans, and(eq(plans.id, planWeeks.planId), eq(plans.userId, userId)))
+      .where(eq(planWorkouts.id, planWorkoutId))
+      .limit(1);
+
+    if (!owned) {
+      throw new AppError(400, 'PLAN_WORKOUT_NOT_FOUND', 'Planned workout does not belong to user');
+    }
+
+    return SafetyLockService.lockPlanRow(tx, owned.planId, userId);
+  }
+
   private static async validatePlannedLog(
     tx: DbTransaction,
     userId: string,
@@ -520,12 +573,48 @@ export class WorkoutLogService {
   }
 
   static async delete(id: string, userId: string) {
-    const [log] = await db.delete(workoutLogs)
-      .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
-      .returning();
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
 
-    if (!log) {
-      throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+        const [initial] = await tx.select()
+          .from(workoutLogs)
+          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+          .limit(1);
+
+        if (!initial) {
+          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+        }
+
+        // Match apply and PlanService.delete: plan row first, log row second.
+        // The active safety lock is deliberately never cleared here.
+        if (initial.planWorkoutId !== null) {
+          await this.lockPlanForWorkout(tx, userId, initial.planWorkoutId);
+        }
+
+        const [existing] = await tx.select()
+          .from(workoutLogs)
+          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+          .limit(1)
+          .for('update');
+
+        if (!existing) {
+          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+        }
+        if (existing.planWorkoutId !== initial.planWorkoutId) {
+          throw new AppError(409, 'WORKOUT_LOG_CHANGED', 'Workout log plan linkage changed during delete');
+        }
+
+        const [deleted] = await tx.delete(workoutLogs)
+          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+          .returning();
+
+        if (!deleted) {
+          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+        }
+      });
+    } catch (error) {
+      throw mapWorkoutLogDbError(error);
     }
   }
 

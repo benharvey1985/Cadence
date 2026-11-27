@@ -13,7 +13,7 @@ import { runMigrations } from '../db/migrate';
 import { defaultMigrationsFolder } from '../db/migration-files';
 import { BEGINNER_5K_CONFIG, BEGINNER_5K_STAGES } from '../services/beginner-plan';
 import { getScheduledDate } from '../services/plan-dates';
-import { WorkoutLogService } from '../services/workout-log.service';
+import { WorkoutLogService, mapWorkoutLogDbError } from '../services/workout-log.service';
 import { PlanService } from '../services/plan.service';
 import { SafetyLockService } from '../services/safety-lock.service';
 import { SyncService } from '../services/sync.service';
@@ -101,6 +101,15 @@ function completedInput(workout: WorkoutRow, plan: PlanRow, patch: Record<string
     extraWalkBreaks: 1,
     actualWorkoutType: 'run_walk' as const,
     ...patch,
+  };
+}
+
+function legacyPlannedInput(workout: WorkoutRow, plan: PlanRow) {
+  return {
+    planWorkoutId: workout.id,
+    date: getScheduledDate(plan, 1, workout.dayIndex),
+    distanceKm: 2,
+    durationMinutes: 20,
   };
 }
 
@@ -412,6 +421,106 @@ describeDatabase('lane B workout/safety/sync/dashboard integration (PostgreSQL 1
       sourceLogId: null,
     });
   });
+
+  it.each(['update', 'delete'] as const)(
+    'maps a held plan lock to PLAN_BUSY during linked-log %s',
+    async (operation) => {
+      const current = fixture!;
+      const log = await WorkoutLogService.create(
+        current.user.id,
+        legacyPlannedInput(current.workouts[0]!, current.plan),
+      );
+      const lockClient = await pool.connect();
+      try {
+        await lockClient.query('BEGIN');
+        await lockClient.query('SELECT id FROM plans WHERE id = $1 FOR UPDATE', [current.plan.id]);
+        const mutation = operation === 'update'
+          ? WorkoutLogService.update(log.id, current.user.id, { notes: 'blocked by plan lock' })
+          : WorkoutLogService.delete(log.id, current.user.id);
+        await expect(mutation).rejects.toMatchObject({ statusCode: 409, code: 'PLAN_BUSY' });
+      } finally {
+        await lockClient.query('ROLLBACK');
+        lockClient.release();
+      }
+      expect(await db.select().from(workoutLogs).where(eq(workoutLogs.id, log.id))).toHaveLength(1);
+    },
+    15_000,
+  );
+
+  it.each(['create', 'update'] as const)(
+    'maps sync %s contention on a held plan lock to PLAN_BUSY',
+    async (operation) => {
+      const current = fixture!;
+      const input = legacyPlannedInput(current.workouts[0]!, current.plan);
+      const log = operation === 'update'
+        ? await WorkoutLogService.create(current.user.id, input)
+        : null;
+      const id = log?.id ?? randomUUID();
+      const changes = {
+        workout_logs: operation === 'create'
+          ? { created: [{ id, ...input }], updated: [], deleted: [] }
+          : { created: [], updated: [{ id, notes: 'blocked sync update' }], deleted: [] },
+      };
+      const lockClient = await pool.connect();
+      try {
+        await lockClient.query('BEGIN');
+        await lockClient.query('SELECT id FROM plans WHERE id = $1 FOR UPDATE', [current.plan.id]);
+        await expect(SyncService.push(changes, current.user.id)).rejects.toMatchObject({
+          statusCode: 409,
+          code: 'PLAN_BUSY',
+        });
+      } finally {
+        await lockClient.query('ROLLBACK');
+        lockClient.release();
+      }
+      const [persisted] = await db.select().from(workoutLogs).where(eq(workoutLogs.id, id));
+      if (log) {
+        expect(persisted).toMatchObject({ id: log.id, notes: null });
+      } else {
+        expect(persisted).toBeUndefined();
+      }
+    },
+    15_000,
+  );
+
+  it('maps nested PostgreSQL deadlock errors to PLAN_BUSY', () => {
+    expect(mapWorkoutLogDbError({ cause: { cause: { code: '40P01' } } })).toMatchObject({
+      statusCode: 409,
+      code: 'PLAN_BUSY',
+    });
+  });
+
+  it.each(['update', 'delete'] as const)(
+    'serializes plan deletion against linked-log %s without deadlock',
+    async (operation) => {
+      const current = fixture!;
+      const log = await WorkoutLogService.create(
+        current.user.id,
+        legacyPlannedInput(current.workouts[0]!, current.plan),
+      );
+      const mutation = operation === 'update'
+        ? WorkoutLogService.update(log.id, current.user.id, { notes: 'racing plan deletion' })
+        : WorkoutLogService.delete(log.id, current.user.id);
+
+      const [mutationResult, planDeleteResult] = await Promise.allSettled([
+        mutation,
+        PlanService.delete(current.plan.id, current.user.id),
+      ]);
+
+      expect(planDeleteResult.status).toBe('fulfilled');
+      if (mutationResult.status === 'rejected') {
+        expect(mutationResult.reason).not.toMatchObject({ code: 'PLAN_BUSY' });
+        expect(mutationResult.reason.statusCode).not.toBe(500);
+        expect([400, 404]).toContain(mutationResult.reason.statusCode);
+      }
+      expect(await db.select().from(plans).where(eq(plans.id, current.plan.id))).toHaveLength(0);
+      const remainingLogs = await db.select().from(workoutLogs).where(eq(workoutLogs.id, log.id));
+      if (remainingLogs.length > 0) {
+        expect(remainingLogs[0]!.planWorkoutId).toBeNull();
+      }
+    },
+    15_000,
+  );
 
   it('activates on injury/illness skips and serializes concurrent activations to one active lock', async () => {
     const current = fixture!;

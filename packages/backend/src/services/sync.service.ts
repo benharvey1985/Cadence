@@ -11,7 +11,7 @@ import {
   type CreateWorkoutLogInput,
   type UpdateWorkoutLogInput,
 } from '../config/schemas';
-import { WorkoutLogService } from './workout-log.service';
+import { WorkoutLogService, mapWorkoutLogDbError } from './workout-log.service';
 
 interface SyncChanges {
   created: Record<string, unknown>[];
@@ -235,32 +235,36 @@ export class SyncService {
 
     if (created.length === 0 && updated.length === 0) return;
 
-    await db.transaction(async (tx) => {
-      for (const record of created) {
-        const [existing] = await tx.select({ userId: workoutLogs.userId })
-          .from(workoutLogs)
-          .where(eq(workoutLogs.id, record.id))
-          .limit(1);
-        if (existing && existing.userId !== userId) {
-          throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id belongs to another user');
+    try {
+      await db.transaction(async (tx) => {
+        for (const record of created) {
+          const [existing] = await tx.select({ userId: workoutLogs.userId })
+            .from(workoutLogs)
+            .where(eq(workoutLogs.id, record.id))
+            .limit(1);
+          if (existing && existing.userId !== userId) {
+            throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id belongs to another user');
+          }
+          if (existing) {
+            throw new AppError(409, 'DUPLICATE_WORKOUT_LOG', 'Workout log id already exists');
+          }
+          await WorkoutLogService.createInTransaction(tx, userId, record.input, record.id);
         }
-        if (existing) {
-          throw new AppError(409, 'DUPLICATE_WORKOUT_LOG', 'Workout log id already exists');
-        }
-        await WorkoutLogService.createInTransaction(tx, userId, record.input, record.id);
-      }
 
-      for (const record of updated) {
-        const [existing] = await tx.select({ userId: workoutLogs.userId })
-          .from(workoutLogs)
-          .where(eq(workoutLogs.id, record.id))
-          .limit(1);
-        if (!existing || existing.userId !== userId) {
-          throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id does not belong to user');
+        for (const record of updated) {
+          const [existing] = await tx.select({ userId: workoutLogs.userId })
+            .from(workoutLogs)
+            .where(eq(workoutLogs.id, record.id))
+            .limit(1);
+          if (!existing || existing.userId !== userId) {
+            throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id does not belong to user');
+          }
+          await WorkoutLogService.updateInTransaction(tx, record.id, userId, record.input);
         }
-        await WorkoutLogService.updateInTransaction(tx, record.id, userId, record.input);
-      }
-    });
+      });
+    } catch (error) {
+      throw mapWorkoutLogDbError(error);
+    }
   }
 
   /**

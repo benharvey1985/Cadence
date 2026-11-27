@@ -4,6 +4,7 @@ import {
   BEGINNER_5K_CONFIG,
   BEGINNER_GENERATOR_VERSION,
   buildBeginnerPrescription,
+  buildBeginnerSchedule,
   getPrescribedDurationMinutes,
   isSupportedBeginnerPlan,
   type SupportedBeginnerPlan,
@@ -69,6 +70,7 @@ const REASON_PRECEDENCE: RecommendationReasonCode[] = [
 
 export type RecommendationPlan = SupportedBeginnerPlan & {
   id: string;
+  status: string;
   scheduleVersion: number;
   updatedAt: Date | string;
 };
@@ -113,6 +115,8 @@ export interface RecommendationSafetyLock {
 export interface RecommendationInput {
   plan: RecommendationPlan;
   asOfDate: string;
+  serverDate?: string;
+  appliedEvidenceFingerprints: string[];
   workouts: RecommendationWorkout[];
   logs: RecommendationLog[];
   activeSafetyLock: RecommendationSafetyLock | null;
@@ -131,6 +135,7 @@ export interface CohortEvaluationRecord {
 
 export interface RecommendationWorkoutState {
   workoutType: string;
+  description: string | null;
   plannedDurationMinutes: number | null;
   prescription: BeginnerPrescription | null;
 }
@@ -145,10 +150,25 @@ export interface FutureWorkoutDiffEntry {
   changed: boolean;
 }
 
+export type RecommendationApplyBlocker =
+  | 'ACTION_NOT_APPLICABLE'
+  | 'PLAN_NOT_ACTIVE'
+  | 'SAFETY_LOCK'
+  | 'AS_OF_DATE_MISMATCH'
+  | 'NO_FUTURE_WEEKS'
+  | 'FUTURE_WORKOUT_LOGS'
+  | 'EVIDENCE_ALREADY_APPLIED';
+
+type RecommendationWithoutFingerprints = Omit<
+  RecommendationResult,
+  'fingerprint' | 'previewFingerprint' | 'evidenceFingerprint'
+>;
+
 export interface RecommendationResult {
   action: RecommendationAction;
   reasonCodes: RecommendationReasonCode[];
-  canApply: false;
+  canApply: boolean;
+  applyBlockers: RecommendationApplyBlocker[];
   safetyLocked: boolean;
   currentStage: number;
   proposedStage: number;
@@ -159,6 +179,9 @@ export interface RecommendationResult {
   sourceLogIds: string[];
   cohortEvaluations: CohortEvaluationRecord[];
   futureWorkoutDiff: FutureWorkoutDiffEntry[];
+  evidenceFingerprint: string;
+  previewFingerprint: string;
+  /** @deprecated Use previewFingerprint. Retained for existing preview clients. */
   fingerprint: string;
 }
 
@@ -176,6 +199,16 @@ export function isUtcCalendarDate(value: unknown): value is string {
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** UTC week containing asOfDate, relative to the plan's Sunday start date. */
+export function getCurrentWeek(planStartDate: string, asOfDate: string): number {
+  if (!isUtcCalendarDate(planStartDate) || !isUtcCalendarDate(asOfDate)) {
+    throw new Error('plan.startDate and asOfDate must be valid UTC YYYY-MM-DD dates');
+  }
+  const start = Date.parse(`${planStartDate}T00:00:00.000Z`);
+  const asOf = Date.parse(`${asOfDate}T00:00:00.000Z`);
+  return Math.max(0, Math.floor((asOf - start) / (7 * 24 * 60 * 60 * 1000)) + 1);
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -379,6 +412,7 @@ function canonicalize(value: unknown): unknown {
 function workoutState(workout: RecommendationWorkout): RecommendationWorkoutState {
   return {
     workoutType: workout.workoutType,
+    description: workout.description ?? null,
     plannedDurationMinutes: workout.plannedDurationMinutes,
     prescription: workout.prescription,
   };
@@ -388,20 +422,26 @@ function buildFutureWorkoutDiff(
   input: RecommendationInput,
   action: RecommendationAction,
   proposedStage: number,
+  currentWeek: number,
 ): FutureWorkoutDiffEntry[] {
-  const applyStage = action === 'progress' || action === 'reduce';
+  const proposedWorkouts = action === 'progress' || action === 'repeat' || action === 'reduce'
+    ? buildBeginnerSchedule(1, input.plan.rulesSnapshot, proposedStage)[0]!.workouts
+    : null;
   return input.workouts
-    .filter((workout) => isUtcCalendarDate(workout.scheduledDate) && workout.scheduledDate > input.asOfDate)
+    .filter((workout) => Number.isInteger(workout.weekNumber)
+      && workout.weekNumber > currentWeek
+      && isUtcCalendarDate(workout.scheduledDate))
     .sort(compareWorkouts)
     .map((workout) => {
       const current = workoutState(workout);
       let proposed = current;
-      if (applyStage && workout.workoutType !== 'rest') {
-        const prescription = buildBeginnerPrescription(input.plan.rulesSnapshot, proposedStage);
+      const proposedWorkout = proposedWorkouts?.[workout.dayIndex];
+      if (proposedWorkout) {
         proposed = {
-          workoutType: expectedWorkoutType(proposedStage),
-          plannedDurationMinutes: getPrescribedDurationMinutes(prescription),
-          prescription,
+          workoutType: proposedWorkout.workoutType,
+          description: proposedWorkout.description,
+          plannedDurationMinutes: proposedWorkout.plannedDurationMinutes,
+          prescription: proposedWorkout.prescription,
         };
       }
       return {
@@ -416,11 +456,36 @@ function buildFutureWorkoutDiff(
     });
 }
 
-function fingerprint(input: RecommendationInput, result: Omit<RecommendationResult, 'fingerprint'>, sourceLogIds: string[]): string {
+function evidenceFingerprint(
+  input: RecommendationInput,
+  result: RecommendationWithoutFingerprints,
+  sourceLogIds: string[],
+): string {
+  const logById = new Map(input.logs.map((log) => [log.id, log]));
+  const payload = {
+    rulesVersion: RECOMMENDATION_RULES_VERSION,
+    plan: {
+      id: input.plan.id,
+      currentStage: input.plan.currentStage,
+    },
+    sourceWorkouts: result.sourceWorkoutIds.map((id) =>
+      input.workouts.find((candidate) => candidate.id === id)!),
+    sourceLogs: sourceLogIds.map((id) => logById.get(id) ?? { id }),
+    safetyLock: input.activeSafetyLock ?? null,
+  };
+  return createHash('sha256').update(JSON.stringify(canonicalize(payload)), 'utf8').digest('hex');
+}
+
+function previewFingerprint(
+  input: RecommendationInput,
+  result: RecommendationWithoutFingerprints & { evidenceFingerprint: string },
+  sourceLogIds: string[],
+): string {
   const logById = new Map(input.logs.map((log) => [log.id, log]));
   const payload = {
     plan: {
       id: input.plan.id,
+      status: input.plan.status,
       generatorVersion: input.plan.generatorVersion,
       scheduleVersion: input.plan.scheduleVersion,
       currentStage: input.plan.currentStage,
@@ -448,7 +513,15 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
   if (!isUtcCalendarDate(input.asOfDate)) {
     throw new Error('asOfDate must be a valid UTC YYYY-MM-DD date');
   }
+  const serverDate = input.serverDate ?? input.asOfDate;
+  if (!isUtcCalendarDate(serverDate)) {
+    throw new Error('serverDate must be a valid UTC YYYY-MM-DD date');
+  }
+  if (typeof input.plan.startDate !== 'string') {
+    throw new Error('Recommendation requires a plan startDate');
+  }
 
+  const currentWeek = getCurrentWeek(input.plan.startDate, input.asOfDate);
   const currentStage = input.plan.currentStage;
   const cohort = input.workouts
     .filter((workout) => isCurrentStageWorkout(workout, currentStage)
@@ -527,10 +600,12 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
     reasonCodes.push('STAGE_ZERO_FLOOR', 'REST_RECOMMENDED');
   }
 
-  const resultWithoutFingerprint: Omit<RecommendationResult, 'fingerprint'> = {
+  const futureWorkoutDiff = buildFutureWorkoutDiff(input, action, proposedStage, currentWeek);
+  const resultWithoutFingerprints: RecommendationWithoutFingerprints = {
     action,
     reasonCodes: orderedUnique(reasonCodes),
     canApply: false,
+    applyBlockers: [],
     safetyLocked,
     currentStage,
     proposedStage,
@@ -540,11 +615,37 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
     sourceWorkoutIds,
     sourceLogIds,
     cohortEvaluations,
-    futureWorkoutDiff: buildFutureWorkoutDiff(input, action, proposedStage),
+    futureWorkoutDiff,
   };
 
+  const evidence = evidenceFingerprint(input, resultWithoutFingerprints, sourceLogIds);
+  const futureWorkoutIds = new Set(futureWorkoutDiff.map((workout) => workout.id));
+  const applyBlockers: RecommendationApplyBlocker[] = [];
+  if (action !== 'progress' && action !== 'repeat' && action !== 'reduce') {
+    applyBlockers.push('ACTION_NOT_APPLICABLE');
+  }
+  if (input.plan.status !== 'active') applyBlockers.push('PLAN_NOT_ACTIVE');
+  if (safetyLocked) applyBlockers.push('SAFETY_LOCK');
+  if (input.asOfDate !== serverDate) applyBlockers.push('AS_OF_DATE_MISMATCH');
+  if (futureWorkoutDiff.length === 0) applyBlockers.push('NO_FUTURE_WEEKS');
+  if (input.logs.some((log) => log.planWorkoutId !== null && futureWorkoutIds.has(log.planWorkoutId))) {
+    applyBlockers.push('FUTURE_WORKOUT_LOGS');
+  }
+  if (input.appliedEvidenceFingerprints.includes(evidence)) {
+    applyBlockers.push('EVIDENCE_ALREADY_APPLIED');
+  }
+
+  const resultWithEvidence: RecommendationWithoutFingerprints & { evidenceFingerprint: string } = {
+    ...resultWithoutFingerprints,
+    canApply: applyBlockers.length === 0,
+    applyBlockers,
+    evidenceFingerprint: evidence,
+  };
+  const preview = previewFingerprint(input, resultWithEvidence, sourceLogIds);
+
   return {
-    ...resultWithoutFingerprint,
-    fingerprint: fingerprint(input, resultWithoutFingerprint, sourceLogIds),
+    ...resultWithEvidence,
+    previewFingerprint: preview,
+    fingerprint: preview,
   };
 }

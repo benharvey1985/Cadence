@@ -3,6 +3,7 @@ import { planTemplates } from './plan-templates';
 import { plans } from './plans';
 import { planWeeks } from './plan-weeks';
 import { planWorkouts } from './plan-workouts';
+import { planRevisions } from './plan-revisions';
 import { workoutLogs } from './workout-logs';
 import { planSafetyLocks } from './plan-safety-locks';
 import { users } from './users';
@@ -20,6 +21,7 @@ export const plansRelations = relations(plans, ({ one, many }) => ({
   }),
   weeks: many(planWeeks),
   safetyLocks: many(planSafetyLocks),
+  revisions: many(planRevisions),
 }));
 
 export const planWeeksRelations = relations(planWeeks, ({ one, many }) => ({

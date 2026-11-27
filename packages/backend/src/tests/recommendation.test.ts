@@ -3,10 +3,12 @@ import {
   BEGINNER_5K_CONFIG,
   BEGINNER_GENERATOR_VERSION,
   buildBeginnerPrescription,
+  buildBeginnerSchedule,
   getPrescribedDurationMinutes,
 } from '../services/beginner-plan';
 import {
   buildRecommendation,
+  getCurrentWeek,
   isUtcCalendarDate,
   RECOMMENDATION_RULES_VERSION,
   type RecommendationInput,
@@ -21,6 +23,7 @@ const AS_OF = '2026-11-06';
 function plan(stage = 0, overrides: Partial<RecommendationPlan> = {}): RecommendationPlan {
   return {
     id: 'plan-1',
+    status: 'active',
     generatorVersion: BEGINNER_GENERATOR_VERSION,
     rulesSnapshot: structuredClone(BEGINNER_5K_CONFIG),
     currentStage: stage,
@@ -38,14 +41,17 @@ function workout(
   overrides: Partial<RecommendationWorkout> = {},
 ): RecommendationWorkout {
   const prescription = buildBeginnerPrescription(BEGINNER_5K_CONFIG, stage);
+  const dayIndex = overrides.dayIndex ?? 1;
+  const scheduledWorkout = buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, stage)[0]!.workouts[dayIndex]!;
   return {
     id,
-    dayIndex: 1,
+    dayIndex,
     weekNumber: 1,
     scheduledDate,
     plannedDurationMinutes: getPrescribedDurationMinutes(prescription),
     prescription,
     workoutType: stage < 6 ? 'run_walk' : 'easy_run',
+    description: scheduledWorkout.description,
     updatedAt: '2026-11-01T00:00:00.000Z',
     ...overrides,
   };
@@ -102,11 +108,22 @@ function input(overrides: Partial<RecommendationInput> = {}): RecommendationInpu
   return {
     plan: plan(),
     asOfDate: AS_OF,
+    appliedEvidenceFingerprints: [],
     workouts: cohort.workouts,
     logs: cohort.logs,
     activeSafetyLock: null,
     ...overrides,
   };
+}
+
+function applicableInput(overrides: Partial<RecommendationInput> = {}): RecommendationInput {
+  const cohort = greenCohort();
+  const future = workout('future-run', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
+  return input({
+    workouts: [...cohort.workouts, future],
+    logs: cohort.logs,
+    ...overrides,
+  });
 }
 
 function lock(overrides: Partial<RecommendationSafetyLock> = {}): RecommendationSafetyLock {
@@ -635,7 +652,119 @@ describe('recommendation stage and prescription boundaries', () => {
   });
 });
 
+describe('recommendation UTC week boundary', () => {
+  it.each([
+    { asOfDate: '2026-10-31', currentWeek: 0 },
+    { asOfDate: '2026-11-01', currentWeek: 1 },
+    { asOfDate: '2026-11-07', currentWeek: 1 },
+    { asOfDate: '2026-11-08', currentWeek: 2 },
+    { asOfDate: '2026-11-15', currentWeek: 3 },
+  ])('maps $asOfDate to UTC week $currentWeek', ({ asOfDate, currentWeek }) => {
+    expect(getCurrentWeek('2026-11-01', asOfDate)).toBe(currentWeek);
+  });
+
+  it('includes only later plan weeks, not merely workouts dated after asOfDate', () => {
+    const cohort = greenCohort();
+    const laterCurrentWeek = workout('later-current-week', '2026-11-08', 0, {
+      weekNumber: 1,
+      dayIndex: 0,
+      workoutType: 'rest',
+      plannedDurationMinutes: null,
+      prescription: null,
+    });
+    const nextWeek = workout('next-week', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
+    const result = buildRecommendation(input({
+      workouts: [...cohort.workouts, laterCurrentWeek, nextWeek],
+      logs: cohort.logs,
+    }));
+
+    expect(result.futureWorkoutDiff.map((entry) => entry.id)).toEqual(['next-week']);
+  });
+
+  it('drops the current week from the diff as soon as UTC crosses the Sunday boundary', () => {
+    const cohort = greenCohort();
+    const nextWeek = workout('next-week', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
+    const result = buildRecommendation(input({
+      asOfDate: '2026-11-08',
+      workouts: [...cohort.workouts, nextWeek],
+      logs: cohort.logs,
+    }));
+
+    expect(result.futureWorkoutDiff).toEqual([]);
+    expect(result.applyBlockers).toEqual(['NO_FUTURE_WEEKS']);
+  });
+});
+
 describe('recommendation future workout diff', () => {
+  it('includes current descriptions and uses exact generated descriptions for proposed stage/day', () => {
+    const cohort = greenCohort();
+    const futureRun = workout('future-run', '2026-11-11', 0, {
+      weekNumber: 2,
+      dayIndex: 3,
+      description: 'Legacy future wording',
+    });
+    const futureRest = workout('future-rest', '2026-11-08', 0, {
+      weekNumber: 2,
+      dayIndex: 0,
+      workoutType: 'rest',
+      plannedDurationMinutes: null,
+      prescription: null,
+      description: 'Legacy rest wording',
+    });
+    const proposedSchedule = buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, 1)[0]!.workouts;
+    const result = buildRecommendation(input({
+      workouts: [...cohort.workouts, futureRest, futureRun],
+      logs: cohort.logs,
+    }));
+
+    expect(result.futureWorkoutDiff[0]).toMatchObject({
+      id: 'future-rest',
+      current: { description: 'Legacy rest wording' },
+      proposed: {
+        description: proposedSchedule[0]!.description,
+        workoutType: 'rest',
+        plannedDurationMinutes: null,
+        prescription: null,
+      },
+      changed: true,
+    });
+    expect(result.futureWorkoutDiff[1]).toMatchObject({
+      id: 'future-run',
+      current: { description: 'Legacy future wording' },
+      proposed: {
+        description: proposedSchedule[3]!.description,
+        workoutType: proposedSchedule[3]!.workoutType,
+        plannedDurationMinutes: proposedSchedule[3]!.plannedDurationMinutes,
+        prescription: proposedSchedule[3]!.prescription,
+      },
+      changed: true,
+    });
+  });
+
+
+  it('uses the exact generated description when repeating the current stage', () => {
+    const cohort = greenCohort(1);
+    cohort.logs[0] = log(cohort.workouts[0]!, { perceivedEffort: 5 });
+    const futureRun = workout('future-run', '2026-11-09', 1, {
+      weekNumber: 2,
+      dayIndex: 1,
+      description: 'Legacy repeat wording',
+    });
+    const result = buildRecommendation(input({
+      plan: plan(1),
+      workouts: [...cohort.workouts, futureRun],
+      logs: cohort.logs,
+    }));
+    expect(result.action).toBe('repeat');
+    expect(result.futureWorkoutDiff[0]).toMatchObject({
+      current: { description: 'Legacy repeat wording' },
+      proposed: {
+        description: buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, 1)[0]!.workouts[1]!.description,
+      },
+      changed: true,
+    });
+  });
+
   it('includes every future workout in date/id order and applies the proposed stage on progress', () => {
     const cohort = greenCohort();
     const futureRest = workout('future-rest', '2026-11-08', 0, {
@@ -713,7 +842,9 @@ describe('recommendation future workout diff', () => {
     if (action === 'repeat') cohort.logs[0] = log(cohort.workouts[0]!, { perceivedEffort: 5 });
     if (action === 'hold') cohort.logs = [cohort.logs[0]!, cohort.logs[2]!];
     if (action === 'stop') activeSafetyLock = lock({ sourceLogId: null });
-    const futureRun = workout('future-run', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
+    const futureStage = action === 'repeat' ? 1 : 0;
+    const futureRun = workout('future-run', '2026-11-09', futureStage, { weekNumber: 2, dayIndex: 1 });
+    const expectedDescription = buildBeginnerSchedule(1, BEGINNER_5K_CONFIG, futureStage)[0]!.workouts[1]!.description;
     const result = buildRecommendation(input({
       plan: plan(1),
       workouts: [...cohort.workouts, futureRun],
@@ -725,8 +856,18 @@ describe('recommendation future workout diff', () => {
     expect(result.futureWorkoutDiff).toHaveLength(1);
     expect(result.futureWorkoutDiff[0]).toMatchObject({
       id: 'future-run',
-      current: { workoutType: 'run_walk', plannedDurationMinutes: 28, prescription: { stageIndex: 0 } },
-      proposed: { workoutType: 'run_walk', plannedDurationMinutes: 28, prescription: { stageIndex: 0 } },
+      current: {
+        workoutType: 'run_walk',
+        description: expectedDescription,
+        plannedDurationMinutes: futureStage === 1 ? 30 : 28,
+        prescription: { stageIndex: futureStage },
+      },
+      proposed: {
+        workoutType: 'run_walk',
+        description: expectedDescription,
+        plannedDurationMinutes: futureStage === 1 ? 30 : 28,
+        prescription: { stageIndex: futureStage },
+      },
       changed: false,
     });
   });
@@ -745,6 +886,118 @@ describe('recommendation future workout diff', () => {
   });
 });
 
+describe('recommendation apply eligibility', () => {
+  it('allows progress when pure inputs default serverDate to asOfDate and a future week exists', () => {
+    const result = buildRecommendation(applicableInput());
+    expect(result).toMatchObject({ action: 'progress', canApply: true, applyBlockers: [] });
+  });
+
+  it.each(['archived', 'completed'] as const)('blocks apply for a %s plan', (status) => {
+    const result = buildRecommendation(applicableInput({ plan: plan(0, { status }) }));
+    expect(result).toMatchObject({
+      action: 'progress',
+      canApply: false,
+      applyBlockers: ['PLAN_NOT_ACTIVE'],
+    });
+  });
+
+  it.each(['repeat', 'reduce'] as const)('allows %s with a future week', (action) => {
+    const cohort = greenCohort(1);
+    if (action === 'repeat') cohort.logs[0] = log(cohort.workouts[0]!, { perceivedEffort: 5 });
+    else cohort.logs[0] = log(cohort.workouts[0]!, { perceivedEffort: 7 });
+    const future = workout('future-run', '2026-11-09', 1, { weekNumber: 2, dayIndex: 1 });
+    const result = buildRecommendation(applicableInput({
+      plan: plan(1),
+      workouts: [...cohort.workouts, future],
+      logs: cohort.logs,
+    }));
+    expect(result).toMatchObject({ action, canApply: true, applyBlockers: [] });
+  });
+
+  it('never allows hold even when every other condition passes', () => {
+    const cohort = greenCohort();
+    cohort.logs = [cohort.logs[0]!, cohort.logs[2]!];
+    const future = workout('future-run', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
+    const result = buildRecommendation(applicableInput({
+      workouts: [...cohort.workouts, future],
+      logs: cohort.logs,
+    }));
+    expect(result).toMatchObject({
+      action: 'hold',
+      canApply: false,
+      applyBlockers: ['ACTION_NOT_APPLICABLE'],
+    });
+  });
+
+  it('never allows stop and orders action before safety lock', () => {
+    const result = buildRecommendation(applicableInput({
+      activeSafetyLock: lock({ sourceLogId: null }),
+      serverDate: '2026-11-07',
+    }));
+    expect(result).toMatchObject({
+      action: 'stop',
+      canApply: false,
+      applyBlockers: ['ACTION_NOT_APPLICABLE', 'SAFETY_LOCK', 'AS_OF_DATE_MISMATCH'],
+    });
+  });
+
+  it('blocks a stale asOf date', () => {
+    const result = buildRecommendation(applicableInput({ serverDate: '2026-11-07' }));
+    expect(result).toMatchObject({ canApply: false, applyBlockers: ['AS_OF_DATE_MISMATCH'] });
+  });
+
+  it('blocks when no later plan weeks remain', () => {
+    const result = buildRecommendation(input());
+    expect(result).toMatchObject({ canApply: false, applyBlockers: ['NO_FUTURE_WEEKS'] });
+  });
+
+  it('blocks logs linked to future-week workouts', () => {
+    const value = applicableInput();
+    const future = value.workouts.at(-1)!;
+    const result = buildRecommendation({ ...value, logs: [...value.logs, log(future)] });
+    expect(result).toMatchObject({ canApply: false, applyBlockers: ['FUTURE_WORKOUT_LOGS'] });
+  });
+
+  it('blocks matching prior evidence even when a different fingerprint is latest', () => {
+    const value = applicableInput();
+    const first = buildRecommendation(value);
+    const second = buildRecommendation({
+      ...value,
+      appliedEvidenceFingerprints: [first.evidenceFingerprint, 'f'.repeat(64)],
+    });
+    expect(second.evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(second).toMatchObject({
+      canApply: false,
+      applyBlockers: ['EVIDENCE_ALREADY_APPLIED'],
+    });
+  });
+
+  it('allows when no prior evidence fingerprint matches', () => {
+    const result = buildRecommendation(applicableInput({
+      appliedEvidenceFingerprints: ['f'.repeat(64)],
+    }));
+    expect(result).toMatchObject({ canApply: true, applyBlockers: [] });
+  });
+
+  it('orders date, future-log, and already-applied blockers', () => {
+    const value = applicableInput();
+    const evidenceFingerprint = buildRecommendation(value).evidenceFingerprint;
+    const future = value.workouts.at(-1)!;
+    const result = buildRecommendation({
+      ...value,
+      serverDate: '2026-11-07',
+      logs: [...value.logs, log(future)],
+      appliedEvidenceFingerprints: [evidenceFingerprint],
+    });
+    expect(result.applyBlockers).toEqual([
+      'AS_OF_DATE_MISMATCH',
+      'FUTURE_WORKOUT_LOGS',
+      'EVIDENCE_ALREADY_APPLIED',
+    ]);
+    expect(result.canApply).toBe(false);
+  });
+});
+
 describe('recommendation response contract and fingerprint', () => {
   it('returns the complete read-only preview contract', () => {
     const result = buildRecommendation(input());
@@ -752,6 +1005,7 @@ describe('recommendation response contract and fingerprint', () => {
       action: 'progress',
       reasonCodes: ['THREE_GREEN_SESSIONS'],
       canApply: false,
+      applyBlockers: ['NO_FUTURE_WEEKS'],
       safetyLocked: false,
       currentStage: 0,
       proposedStage: 1,
@@ -763,7 +1017,9 @@ describe('recommendation response contract and fingerprint', () => {
       futureWorkoutDiff: [],
     });
     expect(result.cohortEvaluations).toHaveLength(3);
-    expect(result.fingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.evidenceFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.previewFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.fingerprint).toBe(result.previewFingerprint);
   });
 
   it('does not mutate its inputs', () => {
@@ -785,33 +1041,42 @@ describe('recommendation response contract and fingerprint', () => {
       workouts: [...value.workouts].reverse(),
       logs: [...value.logs].reverse(),
     });
-    expect(buildRecommendation(value).fingerprint).toBe(first.fingerprint);
-    expect(buildRecommendation(reordered).fingerprint).toBe(first.fingerprint);
-    expect(buildRecommendation(reordered).futureWorkoutDiff.map((entry) => entry.id)).toEqual([
+    const reorderedResult = buildRecommendation(reordered);
+    expect(buildRecommendation(value).previewFingerprint).toBe(first.previewFingerprint);
+    expect(buildRecommendation(value).evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(reorderedResult.previewFingerprint).toBe(first.previewFingerprint);
+    expect(reorderedResult.evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(reorderedResult.futureWorkoutDiff.map((entry) => entry.id)).toEqual([
       'future-a',
       'future-z',
     ]);
   });
 
-  it('changes when a selected source log updatedAt changes', () => {
+  it('changes both fingerprints when a selected source log updatedAt changes', () => {
     const value = input();
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.logs[0] = { ...value.logs[0]!, updatedAt: '2026-11-06T12:01:00.000Z' };
-    expect(buildRecommendation(value).fingerprint).not.toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(first.evidenceFingerprint);
   });
 
-  it('changes when a selected source workout updatedAt changes', () => {
+  it('changes both fingerprints when a selected source workout updatedAt changes', () => {
     const value = input();
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.workouts[0] = { ...value.workouts[0]!, updatedAt: '2026-11-06T12:01:00.000Z' };
-    expect(buildRecommendation(value).fingerprint).not.toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(first.evidenceFingerprint);
   });
 
-  it('changes when the result changes even with unchanged source timestamps', () => {
+  it('changes both fingerprints when the result changes even with unchanged source timestamps', () => {
     const value = input();
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.logs[0] = { ...value.logs[0]!, outcome: 'partial' };
-    expect(buildRecommendation(value).fingerprint).not.toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(first.evidenceFingerprint);
   });
 
   it.each([
@@ -824,28 +1089,32 @@ describe('recommendation response contract and fingerprint', () => {
     const after = buildRecommendation(value);
     expect(after.action).toBe(before.action);
     expect(after.cohortEvaluations).toEqual(before.cohortEvaluations);
-    expect(after.fingerprint).not.toBe(before.fingerprint);
+    expect(after.previewFingerprint).not.toBe(before.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(before.evidenceFingerprint);
   });
 
-  it('binds selected workout content even when result and updatedAt stay unchanged', () => {
+  it('binds selected workout content in both fingerprints even when result and updatedAt stay unchanged', () => {
     const value = input();
     const before = buildRecommendation(value);
     value.workouts[0] = { ...value.workouts[0]!, description: 'Updated workout description' };
     const after = buildRecommendation(value);
     expect(after.action).toBe(before.action);
     expect(after.cohortEvaluations[0]?.evaluation).toBe('green');
-    expect(after.fingerprint).not.toBe(before.fingerprint);
+    expect(after.previewFingerprint).not.toBe(before.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(before.evidenceFingerprint);
   });
 
-  it('canonicalizes selected workout and log object key order', () => {
+  it('canonicalizes selected workout and log object key order in both fingerprints', () => {
     const value = input();
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.workouts[0] = Object.fromEntries(Object.entries(value.workouts[0]!).reverse()) as unknown as RecommendationWorkout;
     value.logs[0] = Object.fromEntries(Object.entries(value.logs[0]!).reverse()) as unknown as RecommendationLog;
-    expect(buildRecommendation(value).fingerprint).toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).toBe(first.evidenceFingerprint);
   });
 
-  it('binds the exact future-workout diff even when future updatedAt stays unchanged', () => {
+  it('binds the exact future-workout diff only in the preview fingerprint', () => {
     const cohort = greenCohort();
     const future = workout('future-run', '2026-11-09', 0, { weekNumber: 2, dayIndex: 1 });
     const value = input({ workouts: [...cohort.workouts, future], logs: cohort.logs });
@@ -853,15 +1122,35 @@ describe('recommendation response contract and fingerprint', () => {
     value.workouts.at(-1)!.plannedDurationMinutes = 29;
     const after = buildRecommendation(value);
     expect(after.futureWorkoutDiff).not.toEqual(before.futureWorkoutDiff);
-    expect(after.fingerprint).not.toBe(before.fingerprint);
+    expect(after.previewFingerprint).not.toBe(before.previewFingerprint);
+    expect(after.evidenceFingerprint).toBe(before.evidenceFingerprint);
   });
 
-  it('changes with plan version, plan updatedAt, or asOf date', () => {
+  it('keeps evidence stable across date and schedule-version changes while preview binds both', () => {
     const value = input();
-    const first = buildRecommendation(value).fingerprint;
-    expect(buildRecommendation(input({ plan: plan(0, { scheduleVersion: 8 }) })).fingerprint).not.toBe(first);
-    expect(buildRecommendation(input({ plan: plan(0, { updatedAt: '2026-11-06T12:01:00.000Z' }) })).fingerprint).not.toBe(first);
-    expect(buildRecommendation(input({ asOfDate: '2026-11-07' })).fingerprint).not.toBe(first);
+    const first = buildRecommendation(value);
+    const laterDate = buildRecommendation(input({ asOfDate: '2026-11-07' }));
+    const nextVersion = buildRecommendation(input({ plan: plan(0, { scheduleVersion: 8 }) }));
+    const laterPlanUpdate = buildRecommendation(input({ plan: plan(0, { updatedAt: '2026-11-06T12:01:00.000Z' }) }));
+
+    expect(laterDate.evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(nextVersion.evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(laterPlanUpdate.evidenceFingerprint).toBe(first.evidenceFingerprint);
+    expect(laterDate.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(nextVersion.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(laterPlanUpdate.previewFingerprint).not.toBe(first.previewFingerprint);
+  });
+
+  it.each(['archived', 'completed'] as const)('invalidates only the preview fingerprint when status becomes %s', (status) => {
+    const value = applicableInput();
+    const first = buildRecommendation(value);
+    const after = buildRecommendation({
+      ...value,
+      plan: plan(0, { status }),
+    });
+
+    expect(after.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).toBe(first.evidenceFingerprint);
   });
 
   it('ignores updates to workouts and logs outside the selected cohort', () => {
@@ -877,19 +1166,23 @@ describe('recommendation response contract and fingerprint', () => {
         log(workout('w-future', '2026-11-09')),
       ],
     });
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.workouts[0] = { ...value.workouts[0]!, updatedAt: '2026-11-06T13:00:00.000Z' };
     value.logs[0] = { ...value.logs[0]!, notes: 'ignored', updatedAt: '2026-11-06T13:00:00.000Z' } as RecommendationLog;
     value.workouts.at(-1)!.updatedAt = '2026-11-06T13:00:00.000Z';
     value.logs.at(-1)!.updatedAt = '2026-11-06T13:00:00.000Z';
-    expect(buildRecommendation(value).fingerprint).toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).toBe(first.evidenceFingerprint);
   });
 
-  it('includes active lock identity and creation time in the fingerprint', () => {
+  it('includes active lock identity and creation time in both fingerprints', () => {
     const value = input({ activeSafetyLock: lock({ sourceLogId: null }) });
-    const first = buildRecommendation(value).fingerprint;
+    const first = buildRecommendation(value);
     value.activeSafetyLock = lock({ sourceLogId: null, createdAt: '2026-11-06T13:01:00.000Z' });
-    expect(buildRecommendation(value).fingerprint).not.toBe(first);
+    const after = buildRecommendation(value);
+    expect(after.previewFingerprint).not.toBe(first.previewFingerprint);
+    expect(after.evidenceFingerprint).not.toBe(first.evidenceFingerprint);
   });
 
   it.each(['2024-02-29', '2026-11-06'])('accepts valid UTC date %s', (date) => {

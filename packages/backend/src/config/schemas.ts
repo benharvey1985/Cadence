@@ -73,6 +73,14 @@ export const updatePlanSchema = z.object({
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 
+export const applyRecommendationSchema = z.object({
+  expectedScheduleVersion: z.number().int().min(1),
+  previewFingerprint: z.string().regex(/^[a-f0-9]{64}$/, 'Preview fingerprint must be 64 lowercase hex characters'),
+  asOfDate: z.string().date(),
+}).strict();
+
+export type ApplyRecommendationInput = z.infer<typeof applyRecommendationSchema>;
+
 // Workout log schemas
 export type WorkoutLogOutcome = 'completed' | 'partial' | 'skipped';
 

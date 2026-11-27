@@ -31,8 +31,8 @@ const MIGRATIONS_FOLDER = defaultMigrationsFolder();
 const MIGRATIONS = loadMigrationFiles(MIGRATIONS_FOLDER);
 const ADOPTION_MIGRATIONS = loadAdoptionMigrations(MIGRATIONS_FOLDER);
 const FROZEN_SCHEMA = loadCanonicalSchema(MIGRATIONS_FOLDER);
-const POST_0002_SCHEMA = JSON.parse(
-  readFileSync(`${MIGRATIONS_FOLDER}/schema.post-0002.json`, 'utf8'),
+const POST_0003_SCHEMA = JSON.parse(
+  readFileSync(`${MIGRATIONS_FOLDER}/schema.post-0003.json`, 'utf8'),
 ) as PublicSchemaManifest;
 
 interface TemporaryDatabase {
@@ -97,6 +97,7 @@ async function expectCanonicalLedger(client: Client): Promise<void> {
     { hash: FROZEN_0000_HASH, createdAt: String(FROZEN_0000_WHEN) },
     { hash: FROZEN_0001_HASH, createdAt: String(FROZEN_0001_WHEN) },
     { hash: MIGRATIONS[2]!.hash, createdAt: String(MIGRATIONS[2]!.when) },
+    { hash: MIGRATIONS[3]!.hash, createdAt: String(MIGRATIONS[3]!.when) },
   ]);
 }
 
@@ -210,14 +211,14 @@ async function seedLegacyPlanData(client: Client): Promise<void> {
 
 describeDatabase('migration integration (PostgreSQL 17)', () => {
   it(
-    'fresh: migrates an empty database through 0000, 0001, and additive 0002',
+    'fresh: migrates an empty database through 0000, 0001, 0002, and additive 0003',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
 
         const actual = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(actual, POST_0002_SCHEMA)).toEqual([]);
-        expect(Object.keys(actual.tables)).toHaveLength(14);
+        expect(schemaDifferences(actual, POST_0003_SCHEMA)).toEqual([]);
+        expect(Object.keys(actual.tables)).toHaveLength(15);
         await expectCanonicalLedger(database.client);
 
         const testDb = drizzle({ client: database.client, schema });
@@ -245,7 +246,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
   );
 
   it(
-    'managed legacy: applies 0001 and 0002 to a genuine 0000 journal without losing seeded data',
+    'managed legacy: applies 0001, 0002, and 0003 to a genuine 0000 journal without losing seeded data',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await installGenuine0000(database.client);
@@ -268,7 +269,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
 
         const actual = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(actual, POST_0002_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(actual, POST_0003_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
         const user = await database.client.query<{
           email: string;
@@ -331,7 +332,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
   );
 
   it(
-    'unmanaged adoption: stamps only frozen 0000/0001, then db:migrate applies 0002',
+    'unmanaged adoption: stamps only frozen 0000/0001, then db:migrate applies 0002 and 0003',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await makeUnmanagedCurrentDatabase(database);
@@ -364,7 +365,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
 
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
         const migrated = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(migrated, POST_0002_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(migrated, POST_0003_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
         const users = await database.client.query<{ count: string }>('SELECT count(*)::text AS count FROM users');
         expect(users.rows).toEqual([{ count: '1' }]);
@@ -597,6 +598,110 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
   );
 
   it(
+    '0003 constraints: enforces revision uniqueness, action/version/stage validity, and FK behavior',
+    async () => {
+      await withTemporaryDatabase(async (database) => {
+        await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
+        const testDb = drizzle({ client: database.client, schema });
+        await seedTemplates(testDb);
+        const userId = randomUUID();
+        const actorUserId = randomUUID();
+        await database.client.query(
+          'INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3), ($4, $5, $6)',
+          [userId, 'revision-owner@example.test', 'hash', actorUserId, 'revision-actor@example.test', 'hash'],
+        );
+        const template = await database.client.query<{ id: string }>(
+          "SELECT id FROM plan_templates WHERE slug = 'beginner-5k-time'",
+        );
+        const plan = await database.client.query<{ id: string }>(
+          `INSERT INTO plans (user_id, template_id, name, race_date, start_date, days_per_week, duration_weeks)
+           VALUES ($1, $2, 'Revision Plan', '2027-01-01', '2026-11-01', 3, 12) RETURNING id`,
+          [userId, template.rows[0]!.id],
+        );
+        const planId = plan.rows[0]!.id;
+        const revisionValues = [
+          planId,
+          actorUserId,
+          1,
+          2,
+          'beginner-5k-v1',
+          'beginner-5k-v1',
+          'progress',
+          JSON.stringify(['THREE_GREEN_SESSIONS']),
+          '2026-11-06',
+          0,
+          1,
+          JSON.stringify([]),
+          JSON.stringify([]),
+          'a'.repeat(64),
+          'b'.repeat(64),
+          JSON.stringify({ futureWorkoutDiff: [] }),
+          'request-1',
+          'c'.repeat(64),
+        ];
+        const insertRevision = (values: unknown[]) => database.client.query(
+          `INSERT INTO plan_revisions (
+             plan_id, actor_user_id, from_schedule_version, to_schedule_version,
+             generator_version, rules_version, action, reason_codes, as_of_date,
+             current_stage_before, current_stage_after, source_workout_ids, source_log_ids,
+             preview_fingerprint, evidence_fingerprint, changes, idempotency_key, request_hash
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12::jsonb, $13::jsonb, $14, $15, $16::jsonb, $17, $18)`,
+          values,
+        );
+
+        await insertRevision(revisionValues);
+        await expect(insertRevision([
+          ...revisionValues.slice(0, 16),
+          'request-2',
+          'd'.repeat(64),
+        ])).rejects.toThrow('plan_revisions_plan_id_to_schedule_version_unique');
+        await expect(insertRevision([
+          ...revisionValues.slice(0, 2),
+          2,
+          3,
+          ...revisionValues.slice(4),
+        ])).rejects.toThrow('plan_revisions_plan_id_idempotency_key_unique');
+        await expect(insertRevision([
+          ...revisionValues.slice(0, 6),
+          'hold',
+          ...revisionValues.slice(7, 16),
+          'request-3',
+          'e'.repeat(64),
+        ])).rejects.toThrow('plan_revisions_action_check');
+        await expect(insertRevision([
+          ...revisionValues.slice(0, 3),
+          4,
+          ...revisionValues.slice(4, 16),
+          'request-4',
+          'f'.repeat(64),
+        ])).rejects.toThrow('plan_revisions_schedule_versions_check');
+        await expect(insertRevision([
+          ...revisionValues.slice(0, 10),
+          0,
+          ...revisionValues.slice(11, 16),
+          'request-5',
+          '1'.repeat(64),
+        ])).rejects.toThrow('plan_revisions_stages_check');
+
+        await database.client.query('DELETE FROM users WHERE id = $1', [actorUserId]);
+        const afterActorDeletion = await database.client.query<{ actor_user_id: string | null }>(
+          'SELECT actor_user_id FROM plan_revisions WHERE plan_id = $1',
+          [planId],
+        );
+        expect(afterActorDeletion.rows).toEqual([{ actor_user_id: null }]);
+        await database.client.query('DELETE FROM plans WHERE id = $1', [planId]);
+        const afterPlanDeletion = await database.client.query<{ count: string }>(
+          'SELECT count(*)::text AS count FROM plan_revisions WHERE plan_id = $1',
+          [planId],
+        );
+        expect(afterPlanDeletion.rows).toEqual([{ count: '0' }]);
+        await expectCanonicalLedger(database.client);
+      });
+    },
+    30_000,
+  );
+
+  it(
     'drift rejection: rolls back shape, RLS, policy, ledger, and public-ledger drift',
     async () => {
       await withTemporaryDatabase(async (database) => {
@@ -716,13 +821,13 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
   );
 
   it(
-    'second-run no-op: migrate leaves the post-0002 schema and journal unchanged',
+    'second-run no-op: migrate leaves the post-0003 schema and journal unchanged',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
         const initialShape = await inspectPublicSchema(database.client);
         const initialLedger = await readLedger(database.client);
-        expect(schemaDifferences(initialShape, POST_0002_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(initialShape, POST_0003_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
 
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });

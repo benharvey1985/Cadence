@@ -13,14 +13,19 @@ function setupDeleteTransaction(options: {
   ownedPlan?: { id: string } | null;
   v1Log?: { id: string };
   deleteError?: unknown;
+  lockError?: unknown;
   deletedPlan?: { id: string };
 } = {}) {
   const selectQueue: unknown[] = [options.ownedPlan === undefined ? { id: 'plan-1' } : options.ownedPlan, options.v1Log];
   const selectBuilders: Array<{ forUpdate: ReturnType<typeof vi.fn> }> = [];
   const tx = {
+    execute: vi.fn(async () => []),
     select: vi.fn(() => {
       const result = selectQueue.shift();
-      const forUpdate = vi.fn(async () => [result]);
+      const forUpdate = vi.fn(async () => {
+        if (options.lockError) throw options.lockError;
+        return [result];
+      });
       const builder = {
         from: () => builder,
         innerJoin: () => builder,
@@ -74,6 +79,7 @@ describe('PlanService.delete V1 log protection', () => {
     const { tx } = setupDeleteTransaction({ deletedPlan: { id: 'plan-1' } });
 
     await expect(PlanService.delete('plan-1', 'user-1')).resolves.toBeUndefined();
+    expect(tx.execute).toHaveBeenCalledOnce();
     expect(tx.delete).toHaveBeenCalledOnce();
   });
 
@@ -86,6 +92,35 @@ describe('PlanService.delete V1 log protection', () => {
       statusCode: 409,
       code: 'PLAN_DELETE_CONSTRAINT',
       message: expect.stringContaining('resolve the conflicting records'),
+    });
+  });
+
+  it.each(['40P01', '55P03'])('maps nested PostgreSQL %s lock failures to 409 PLAN_BUSY', async (code) => {
+    const { tx } = setupDeleteTransaction({
+      lockError: Object.assign(new Error('driver wrapper'), {
+        cause: Object.assign(new Error('lock failure'), { code }),
+      }),
+    });
+
+    await expect(PlanService.delete('plan-1', 'user-1')).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'PLAN_BUSY',
+      message: 'Plan is busy; retry the request',
+    });
+    expect(tx.execute).toHaveBeenCalledOnce();
+    expect(tx.delete).not.toHaveBeenCalled();
+  });
+
+  it('maps a nested lock failure during deletion to 409 PLAN_BUSY', async () => {
+    setupDeleteTransaction({
+      deleteError: Object.assign(new Error('driver wrapper'), {
+        cause: Object.assign(new Error('lock failure'), { code: '55P03' }),
+      }),
+    });
+
+    await expect(PlanService.delete('plan-1', 'user-1')).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'PLAN_BUSY',
     });
   });
 

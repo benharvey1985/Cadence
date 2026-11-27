@@ -4,6 +4,7 @@ export * from './plan-templates';
 export * from './plans';
 export * from './plan-weeks';
 export * from './plan-workouts';
+export * from './plan-revisions';
 export * from './workout-logs';
 export * from './plan-safety-locks';
 export * from './clubs';

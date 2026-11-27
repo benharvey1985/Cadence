@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { plans } from '../db/schema/plans';
 import { planTemplates } from '../db/schema/plan-templates';
@@ -33,6 +33,14 @@ function isDeletionConstraintError(error: unknown): boolean {
   if (code === '23503' || code === '23514') return true;
   const cause = (error as { cause?: unknown }).cause;
   return cause !== error && isDeletionConstraintError(cause);
+}
+
+function isPlanBusyError(error: unknown): boolean {
+  if (error === null || typeof error !== 'object') return false;
+  const code = (error as { code?: unknown }).code;
+  if (code === '40P01' || code === '55P03') return true;
+  const cause = (error as { cause?: unknown }).cause;
+  return cause !== error && isPlanBusyError(cause);
 }
 
 export class PlanService {
@@ -128,6 +136,7 @@ export class PlanService {
       .set({
         ...(input.name !== undefined && { name: input.name }),
         ...(input.status !== undefined && { status: input.status }),
+        ...((input.name !== undefined || input.status !== undefined) && { updatedAt: new Date() }),
       })
       .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
       .returning();
@@ -140,48 +149,57 @@ export class PlanService {
   }
 
   static async delete(planId: string, userId: string) {
-    await db.transaction(async (tx) => {
-      // Serialize with workout-log writes, which lock the same plan row.
-      const [ownedPlan] = await tx.select({ id: plans.id })
-        .from(plans)
-        .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-        .for('update');
-      if (!ownedPlan) {
-        throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
-      }
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
 
-      const [v1Log] = await tx.select({ id: workoutLogs.id })
-        .from(workoutLogs)
-        .innerJoin(planWorkouts, eq(planWorkouts.id, workoutLogs.planWorkoutId))
-        .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
-        .where(and(eq(planWeeks.planId, planId), eq(workoutLogs.outcomeVersion, 1)))
-        .limit(1);
-      if (v1Log) {
-        throw new AppError(
-          409,
-          'PLAN_HAS_V1_LOGS',
-          'Plan cannot be deleted because it contains V1 workout logs. Archive the plan instead, or resolve the logs through the supported workout workflow before deleting.',
-        );
-      }
-
-      try {
-        const [deleted] = await tx.delete(plans)
+        // Serialize with workout-log writes, which lock the same plan row.
+        const [ownedPlan] = await tx.select({ id: plans.id })
+          .from(plans)
           .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-          .returning();
-        if (!deleted) {
+          .for('update');
+        if (!ownedPlan) {
           throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
         }
-      } catch (error) {
-        if (isDeletionConstraintError(error)) {
+
+        const [v1Log] = await tx.select({ id: workoutLogs.id })
+          .from(workoutLogs)
+          .innerJoin(planWorkouts, eq(planWorkouts.id, workoutLogs.planWorkoutId))
+          .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
+          .where(and(eq(planWeeks.planId, planId), eq(workoutLogs.outcomeVersion, 1)))
+          .limit(1);
+        if (v1Log) {
           throw new AppError(
             409,
-            'PLAN_DELETE_CONSTRAINT',
-            'Plan cannot be deleted because related records or a database constraint still reference it. Archive the plan or resolve the conflicting records before deleting.',
+            'PLAN_HAS_V1_LOGS',
+            'Plan cannot be deleted because it contains V1 workout logs. Archive the plan instead, or resolve the logs through the supported workout workflow before deleting.',
           );
         }
-        throw error;
+
+        try {
+          const [deleted] = await tx.delete(plans)
+            .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+            .returning();
+          if (!deleted) {
+            throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+          }
+        } catch (error) {
+          if (isDeletionConstraintError(error)) {
+            throw new AppError(
+              409,
+              'PLAN_DELETE_CONSTRAINT',
+              'Plan cannot be deleted because related records or a database constraint still reference it. Archive the plan or resolve the conflicting records before deleting.',
+            );
+          }
+          throw error;
+        }
+      });
+    } catch (error) {
+      if (isPlanBusyError(error)) {
+        throw new AppError(409, 'PLAN_BUSY', 'Plan is busy; retry the request');
       }
-    });
+      throw error;
+    }
   }
 
   static async getProgressStats(planId: string, userId: string) {

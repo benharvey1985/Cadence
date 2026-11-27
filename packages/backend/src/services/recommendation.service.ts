@@ -3,6 +3,7 @@ import { db } from '../db';
 import { plans } from '../db/schema/plans';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { planWorkouts } from '../db/schema/plan-workouts';
+import { planRevisions } from '../db/schema/plan-revisions';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { planSafetyLocks } from '../db/schema/plan-safety-locks';
 import { AppError } from '../middleware/error.middleware';
@@ -15,87 +16,118 @@ import {
   type RecommendationWorkout,
 } from './recommendation';
 
+export type RecommendationExecutor = Pick<typeof db, 'select'>;
+
+/** Read-only preview loader usable with the global pool or an apply transaction. */
+export async function getRecommendationInTransaction(
+  executor: RecommendationExecutor,
+  planId: string,
+  userId: string,
+  asOfDate: string,
+  serverDate?: string,
+) {
+  if (!isUtcCalendarDate(asOfDate)) {
+    throw new AppError(400, 'INVALID_AS_OF_DATE', 'asOf must be a valid UTC date (YYYY-MM-DD)');
+  }
+
+  const [plan] = await executor.select()
+    .from(plans)
+    .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+    .limit(1);
+
+  if (!plan) {
+    throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+  }
+  if (!isSupportedBeginnerPlan(plan)
+    || !isSundayUtcDate(plan.startDate)
+    || !Number.isInteger(plan.scheduleVersion)
+    || plan.scheduleVersion < 1) {
+    throw new AppError(422, 'UNSUPPORTED_PLAN', 'Recommendations require a supported beginner 5K plan');
+  }
+
+  const workoutRows = await executor.select({
+    id: planWorkouts.id,
+    planWeekId: planWorkouts.planWeekId,
+    dayIndex: planWorkouts.dayIndex,
+    weekNumber: planWeeks.weekNumber,
+    workoutType: planWorkouts.workoutType,
+    description: planWorkouts.description,
+    distanceKm: planWorkouts.distanceKm,
+    durationMinutes: planWorkouts.durationMinutes,
+    plannedDurationMinutes: planWorkouts.plannedDurationMinutes,
+    paceTarget: planWorkouts.paceTarget,
+    prescription: planWorkouts.prescription,
+    isCompleted: planWorkouts.isCompleted,
+    createdAt: planWorkouts.createdAt,
+    updatedAt: planWorkouts.updatedAt,
+  })
+    .from(planWorkouts)
+    .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
+    .where(eq(planWeeks.planId, plan.id));
+
+  let workouts: RecommendationWorkout[];
+  try {
+    workouts = workoutRows.map((workout) => ({
+      ...workout,
+      scheduledDate: getScheduledDate(plan, workout.weekNumber, workout.dayIndex),
+    }));
+  } catch {
+    throw new AppError(422, 'UNSUPPORTED_PLAN', 'Plan schedule is not valid for recommendations');
+  }
+
+  const workoutIds = workouts.map((workout) => workout.id);
+  const [logs, lockRows, revisionRows] = await Promise.all([
+    workoutIds.length > 0
+      ? executor.select()
+          .from(workoutLogs)
+          .where(and(
+            inArray(workoutLogs.planWorkoutId, workoutIds),
+            eq(workoutLogs.userId, userId),
+          ))
+      : Promise.resolve([]),
+    executor.select({
+      id: planSafetyLocks.id,
+      reasonCode: planSafetyLocks.reasonCode,
+      sourceLogId: planSafetyLocks.sourceLogId,
+      createdAt: planSafetyLocks.createdAt,
+    })
+      .from(planSafetyLocks)
+      .where(and(eq(planSafetyLocks.planId, plan.id), eq(planSafetyLocks.status, 'active')))
+      .limit(1),
+    executor.select({ evidenceFingerprint: planRevisions.evidenceFingerprint })
+      .from(planRevisions)
+      .where(eq(planRevisions.planId, plan.id)),
+  ]);
+
+  const linkedLogs: RecommendationLog[] = logs.map((log) => ({ ...log }));
+  const resolvedServerDate = serverDate === undefined
+    ? new Date().toISOString().slice(0, 10)
+    : serverDate;
+
+  return buildRecommendation({
+    plan,
+    asOfDate,
+    serverDate: resolvedServerDate,
+    appliedEvidenceFingerprints: revisionRows.map((revision) => revision.evidenceFingerprint),
+    workouts,
+    logs: linkedLogs,
+    activeSafetyLock: lockRows[0] ?? null,
+  });
+}
+
 export class RecommendationService {
   /** Read-only preview. This service intentionally performs SELECT queries only. */
-  static async getRecommendation(planId: string, userId: string, asOfDate: string) {
-    if (!isUtcCalendarDate(asOfDate)) {
-      throw new AppError(400, 'INVALID_AS_OF_DATE', 'asOf must be a valid UTC date (YYYY-MM-DD)');
-    }
+  static async getRecommendation(planId: string, userId: string, asOfDate: string, serverDate?: string) {
+    return getRecommendationInTransaction(db, planId, userId, asOfDate, serverDate);
+  }
 
-    const [plan] = await db.select()
-      .from(plans)
-      .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-      .limit(1);
-
-    if (!plan) {
-      throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
-    }
-    if (!isSupportedBeginnerPlan(plan)
-      || !isSundayUtcDate(plan.startDate)
-      || !Number.isInteger(plan.scheduleVersion)
-      || plan.scheduleVersion < 1) {
-      throw new AppError(422, 'UNSUPPORTED_PLAN', 'Recommendations require a supported beginner 5K plan');
-    }
-
-    const workoutRows = await db.select({
-      id: planWorkouts.id,
-      planWeekId: planWorkouts.planWeekId,
-      dayIndex: planWorkouts.dayIndex,
-      weekNumber: planWeeks.weekNumber,
-      workoutType: planWorkouts.workoutType,
-      description: planWorkouts.description,
-      distanceKm: planWorkouts.distanceKm,
-      durationMinutes: planWorkouts.durationMinutes,
-      plannedDurationMinutes: planWorkouts.plannedDurationMinutes,
-      paceTarget: planWorkouts.paceTarget,
-      prescription: planWorkouts.prescription,
-      isCompleted: planWorkouts.isCompleted,
-      createdAt: planWorkouts.createdAt,
-      updatedAt: planWorkouts.updatedAt,
-    })
-      .from(planWorkouts)
-      .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
-      .where(eq(planWeeks.planId, plan.id));
-
-    let workouts: RecommendationWorkout[];
-    try {
-      workouts = workoutRows.map((workout) => ({
-        ...workout,
-        scheduledDate: getScheduledDate(plan, workout.weekNumber, workout.dayIndex),
-      }));
-    } catch {
-      throw new AppError(422, 'UNSUPPORTED_PLAN', 'Plan schedule is not valid for recommendations');
-    }
-
-    const workoutIds = workouts.map((workout) => workout.id);
-    const [logs, lockRows] = await Promise.all([
-      workoutIds.length > 0
-        ? db.select()
-            .from(workoutLogs)
-            .where(and(
-              inArray(workoutLogs.planWorkoutId, workoutIds),
-              eq(workoutLogs.userId, userId),
-            ))
-        : Promise.resolve([]),
-      db.select({
-        id: planSafetyLocks.id,
-        reasonCode: planSafetyLocks.reasonCode,
-        sourceLogId: planSafetyLocks.sourceLogId,
-        createdAt: planSafetyLocks.createdAt,
-      })
-        .from(planSafetyLocks)
-        .where(and(eq(planSafetyLocks.planId, plan.id), eq(planSafetyLocks.status, 'active')))
-        .limit(1),
-    ]);
-
-    const linkedLogs: RecommendationLog[] = logs.map((log) => ({ ...log }));
-
-    return buildRecommendation({
-      plan,
-      asOfDate,
-      workouts,
-      logs: linkedLogs,
-      activeSafetyLock: lockRows[0] ?? null,
-    });
+  static getRecommendationInTransaction(
+    executor: RecommendationExecutor,
+    planId: string,
+    userId: string,
+    asOfDate: string,
+    serverDate?: string,
+  ) {
+    return getRecommendationInTransaction(executor, planId, userId, asOfDate, serverDate);
   }
 }
