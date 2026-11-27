@@ -1,6 +1,14 @@
-import { sql, eq, and, gte, lte, desc } from 'drizzle-orm';
+import { sql, eq, and, or, ne, isNull, gt, gte, lte, desc } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
+
+function eligibleActivity(userId: string) {
+  return and(
+    eq(workoutLogs.userId, userId),
+    or(isNull(workoutLogs.outcome), ne(workoutLogs.outcome, 'skipped')),
+    gt(workoutLogs.distanceKm, '0'),
+  )!;
+}
 
 export class DashboardService {
   static async getDashboardData(userId: string) {
@@ -25,7 +33,7 @@ export class DashboardService {
       .from(workoutLogs)
       .where(
         and(
-          eq(workoutLogs.userId, userId),
+          eligibleActivity(userId),
           gte(workoutLogs.date, sql`CURRENT_DATE - INTERVAL '${sql.raw(String(monthsBack))} months'`),
         ),
       )
@@ -42,7 +50,7 @@ export class DashboardService {
       .from(workoutLogs)
       .where(
         and(
-          eq(workoutLogs.userId, userId),
+          eligibleActivity(userId),
           gte(workoutLogs.date, sql`CURRENT_DATE - INTERVAL '${sql.raw(String(weeks * 7))} days'`),
         ),
       )
@@ -62,7 +70,7 @@ export class DashboardService {
       WITH daily AS (
         SELECT DISTINCT ${workoutLogs.date} as active_date
         FROM ${workoutLogs}
-        WHERE ${eq(workoutLogs.userId, userId)}
+        WHERE ${eligibleActivity(userId)}
           AND ${workoutLogs.date} >= CURRENT_DATE - INTERVAL '120 days'
       ),
       with_gaps AS (
@@ -135,7 +143,7 @@ export class DashboardService {
       routeName: workoutLogs.routeName,
     })
       .from(workoutLogs)
-      .where(eq(workoutLogs.userId, userId))
+      .where(eligibleActivity(userId))
       .orderBy(desc(workoutLogs.date))
       .limit(limit);
   }
@@ -164,7 +172,7 @@ export class DashboardService {
         .from(workoutLogs)
         .where(
           and(
-            eq(workoutLogs.userId, userId),
+            eligibleActivity(userId),
             gte(workoutLogs.distanceKm, minKm),
             lte(workoutLogs.distanceKm, maxKm),
             sql`${workoutLogs.durationMinutes} IS NOT NULL`,
@@ -173,7 +181,7 @@ export class DashboardService {
         .orderBy(sql`${workoutLogs.durationMinutes}::numeric / NULLIF(${workoutLogs.distanceKm}::numeric, 0)`)
         .limit(1);
 
-      if (pr) {
+      if (pr && pr.distanceKm !== null) {
         results.push({
           targetDistance: targetKm,
           distanceKm: pr.distanceKm,
@@ -194,7 +202,7 @@ export class DashboardService {
       .from(workoutLogs)
       .where(
         and(
-          eq(workoutLogs.userId, userId),
+          eligibleActivity(userId),
           gte(workoutLogs.date, sql`DATE_TRUNC('week', CURRENT_DATE)::date`),
         ),
       );

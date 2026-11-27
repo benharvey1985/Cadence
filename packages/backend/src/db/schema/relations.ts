@@ -4,6 +4,7 @@ import { plans } from './plans';
 import { planWeeks } from './plan-weeks';
 import { planWorkouts } from './plan-workouts';
 import { workoutLogs } from './workout-logs';
+import { planSafetyLocks } from './plan-safety-locks';
 import { users } from './users';
 import { clubs } from './clubs';
 import { clubMembers } from './club-members';
@@ -18,6 +19,7 @@ export const plansRelations = relations(plans, ({ one, many }) => ({
     references: [planTemplates.id],
   }),
   weeks: many(planWeeks),
+  safetyLocks: many(planSafetyLocks),
 }));
 
 export const planWeeksRelations = relations(planWeeks, ({ one, many }) => ({
@@ -49,6 +51,22 @@ export const workoutLogsRelations = relations(workoutLogs, ({ one, many }) => ({
   activityEntry: one(activityEntries, {
     fields: [workoutLogs.id],
     references: [activityEntries.workoutLogId],
+  }),
+  safetyLocks: many(planSafetyLocks),
+}));
+
+export const planSafetyLocksRelations = relations(planSafetyLocks, ({ one }) => ({
+  plan: one(plans, {
+    fields: [planSafetyLocks.planId],
+    references: [plans.id],
+  }),
+  sourceLog: one(workoutLogs, {
+    fields: [planSafetyLocks.sourceLogId],
+    references: [workoutLogs.id],
+  }),
+  clearedByUser: one(users, {
+    fields: [planSafetyLocks.clearedByUserId],
+    references: [users.id],
   }),
 }));
 

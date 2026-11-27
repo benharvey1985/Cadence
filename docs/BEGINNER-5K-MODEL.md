@@ -97,6 +97,7 @@ Any of the following, without a safety lock:
 - RPE 5–6.
 - Soreness 4–6.
 - Extra walk breaks > 0.
+- Completed duration is below 90% of planned duration.
 
 Action: repeat the current stage. Two consecutive amber sessions recommend a reduction to the previous stage or a walking recovery session.
 
@@ -122,6 +123,25 @@ Action: hold and request completion. Do not infer zero load or success.
 - Fever or systemic illness: no running; reassess after recovery.
 - Sharp, focal, worsening, or bony pain; swelling; limp/gait change: stop running and recommend prompt clinical assessment.
 - Pain or illness flags always block progression. The app cannot auto-clear a lock.
+
+A pain/illness check-in or injury/illness skip creates a durable active lock for the plan in the same transaction as the log. Only one active lock may exist. Editing or deleting the source log never clears it. Clearing requires an explicit, ownership-checked action targeting the active lock and a confirmation string; the lock and its source evidence remain in history.
+
+## Recommendation cohort and precedence
+
+Recommendations are computed only for supported beginner plans with a valid rules snapshot and current stage.
+
+The cohort is the last three **due, required, non-rest planned sessions for the current stage**, ordered by scheduled date and workout ID. Due means `scheduledDate <= asOfDate`. Missing workouts are included as unknown outcomes; fewer than three due sessions means hold. Rest days are excluded. Legacy/v0/incomplete/implausible logs mean hold.
+
+Precedence is deterministic:
+
+1. Active safety lock or injury/illness skip → `stop`.
+2. Missing/unknown/v0/incomplete data → `hold`.
+3. Red response → `reduce`.
+4. Two consecutive amber sessions → `reduce`.
+5. One amber session → `repeat`.
+6. Three green sessions → `progress`.
+
+A completed session counts green only when actual duration is at least 90% of planned duration, actual type matches the prescription, RPE ≤ 4, soreness ≤ 3, there are no extra walk breaks, and pain/illness are false. Ordinary skipped sessions hold; injury/illness skips stop.
 
 ## Recommendation contract
 

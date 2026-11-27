@@ -5,6 +5,13 @@ import { plans } from '../db/schema/plans';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { planWorkouts } from '../db/schema/plan-workouts';
 import { AppError } from '../middleware/error.middleware';
+import {
+  createWorkoutLogSchema,
+  updateWorkoutLogSchema,
+  type CreateWorkoutLogInput,
+  type UpdateWorkoutLogInput,
+} from '../config/schemas';
+import { WorkoutLogService } from './workout-log.service';
 
 interface SyncChanges {
   created: Record<string, unknown>[];
@@ -12,7 +19,7 @@ interface SyncChanges {
   deleted: string[];
 }
 
-interface PushPayload {
+export interface PushPayload {
   [tableName: string]: SyncChanges;
 }
 
@@ -27,6 +34,82 @@ interface PullResult {
 }
 
 const MAX_PULL_RECORDS = 500;
+const WORKOUT_LOG_WRITE_FIELDS = [
+  'planWorkoutId',
+  'date',
+  'distanceKm',
+  'durationMinutes',
+  'outcome',
+  'skipReason',
+  'perceivedEffort',
+  'soreness',
+  'painFlag',
+  'illnessFlag',
+  'extraWalkBreaks',
+  'actualWorkoutType',
+  'notes',
+  'heartRateAvg',
+  'heartRateMax',
+  'elevationGain',
+  'temperature',
+  'weatherConditions',
+  'routeName',
+  'shoes',
+] as const;
+
+/**
+ * Strip every server-owned and unknown field before shared schema validation.
+ * Decimal strings are accepted only here for pull/push round trips.
+ */
+export function sanitizeWorkoutLogRecord(record: Record<string, unknown>): Record<string, unknown> {
+  const sanitized: Record<string, unknown> = {};
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return sanitized;
+
+  for (const field of WORKOUT_LOG_WRITE_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(record, field) && record[field] !== undefined) {
+      sanitized[field] = record[field];
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(record, 'id') && record.id !== undefined) {
+    sanitized.id = record.id;
+  }
+  if (typeof sanitized.distanceKm === 'string' && sanitized.distanceKm.trim() !== '') {
+    const distance = Number(sanitized.distanceKm);
+    if (Number.isFinite(distance)) sanitized.distanceKm = distance;
+  }
+  return sanitized;
+}
+
+export function assertPushAllowed(changes: PushPayload | null): void {
+  if (!changes) return;
+
+  for (const tableName of ['plans', 'plan_weeks', 'plan_workouts']) {
+    const tableChanges = changes[tableName];
+    if (!tableChanges) continue;
+    const hasWrites = [tableChanges.created, tableChanges.updated, tableChanges.deleted]
+      .some((records) => Array.isArray(records) && records.length > 0);
+    if (hasWrites) {
+      throw new AppError(403, 'PLAN_SYNC_READ_ONLY', `${tableName} cannot be changed through sync`);
+    }
+  }
+
+  const workoutDeletes = changes.workout_logs?.deleted;
+  if (Array.isArray(workoutDeletes) && workoutDeletes.length > 0) {
+    throw new AppError(403, 'WORKOUT_LOG_DELETE_FORBIDDEN', 'Workout log deletions are not allowed through sync');
+  }
+}
+
+function validationError(error: { flatten: () => { fieldErrors: Record<string, unknown> } }) {
+  return new AppError(400, 'VALIDATION_ERROR', 'Invalid synced workout log', error.flatten().fieldErrors);
+}
+
+function recordId(record: Record<string, unknown>): string {
+  const id = record.id;
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'A valid workout log id is required');
+  }
+  return id;
+}
 
 export class SyncService {
   /**
@@ -120,29 +203,64 @@ export class SyncService {
   }
 
   /**
-   * Push locally-created changes to the server.
-   * Records are upserted — if a record with the same id already exists, it's updated.
+   * Push locally-created changes to the server. Only workout logs are writable,
+   * and the complete batch succeeds or rolls back in one transaction.
    */
   static async push(changes: PushPayload | null, userId: string): Promise<void> {
     if (!changes) return;
+    assertPushAllowed(changes);
 
-    const tableMap: Record<string, { upsert: (records: Record<string, unknown>[]) => Promise<void> }> = {
-      workout_logs: { upsert: (records) => SyncService.upsertWorkoutLogs(records, userId) },
-      plans: { upsert: (records) => SyncService.upsertPlans(records, userId) },
-      plan_weeks: { upsert: (records) => SyncService.upsertPlanWeeks(records, userId) },
-      plan_workouts: { upsert: (records) => SyncService.upsertPlanWorkouts(records, userId) },
-    };
+    const workoutChanges = changes.workout_logs;
+    if (!workoutChanges) return;
 
-    for (const [tableName, syncChanges] of Object.entries(changes)) {
-      const handler = tableMap[tableName];
-      if (!handler) continue;
+    const created = (Array.isArray(workoutChanges.created) ? workoutChanges.created : [])
+      .map((raw) => {
+        const sanitized = sanitizeWorkoutLogRecord(raw);
+        const id = recordId(sanitized);
+        const { id: _id, ...input } = sanitized;
+        const parsed = createWorkoutLogSchema.safeParse(input);
+        if (!parsed.success) throw validationError(parsed.error);
+        return { id, input: parsed.data as CreateWorkoutLogInput };
+      });
 
-      // Process created + updated records
-      const records = [...(syncChanges.created || []), ...(syncChanges.updated || [])];
-      if (records.length > 0) {
-        await handler.upsert(records);
+    const updated = (Array.isArray(workoutChanges.updated) ? workoutChanges.updated : [])
+      .map((raw) => {
+        const sanitized = sanitizeWorkoutLogRecord(raw);
+        const id = recordId(sanitized);
+        const { id: _id, ...input } = sanitized;
+        const parsed = updateWorkoutLogSchema.safeParse(input);
+        if (!parsed.success) throw validationError(parsed.error);
+        return { id, input: parsed.data as UpdateWorkoutLogInput };
+      });
+
+    if (created.length === 0 && updated.length === 0) return;
+
+    await db.transaction(async (tx) => {
+      for (const record of created) {
+        const [existing] = await tx.select({ userId: workoutLogs.userId })
+          .from(workoutLogs)
+          .where(eq(workoutLogs.id, record.id))
+          .limit(1);
+        if (existing && existing.userId !== userId) {
+          throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id belongs to another user');
+        }
+        if (existing) {
+          throw new AppError(409, 'DUPLICATE_WORKOUT_LOG', 'Workout log id already exists');
+        }
+        await WorkoutLogService.createInTransaction(tx, userId, record.input, record.id);
       }
-    }
+
+      for (const record of updated) {
+        const [existing] = await tx.select({ userId: workoutLogs.userId })
+          .from(workoutLogs)
+          .where(eq(workoutLogs.id, record.id))
+          .limit(1);
+        if (!existing || existing.userId !== userId) {
+          throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id does not belong to user');
+        }
+        await WorkoutLogService.updateInTransaction(tx, record.id, userId, record.input);
+      }
+    });
   }
 
   /**
@@ -160,116 +278,5 @@ export class SyncService {
 
     // Then pull remote changes
     return SyncService.pull(lastPulledAt, userId);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Upsert helpers for each table
-  // ---------------------------------------------------------------------------
-
-  private static async upsertWorkoutLogs(records: Record<string, unknown>[], userId: string) {
-    for (const record of records) {
-      const id = record.id as string;
-      const existing = await db.select({ id: workoutLogs.id })
-        .from(workoutLogs)
-        .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db.update(workoutLogs)
-          .set({ ...record, userId, updatedAt: new Date().toISOString() } as any)
-          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)));
-      } else {
-        await db.insert(workoutLogs)
-          .values({ ...record, userId } as any)
-          .onConflictDoNothing({ target: workoutLogs.id });
-      }
-    }
-  }
-
-  private static async upsertPlans(records: Record<string, unknown>[], userId: string) {
-    for (const record of records) {
-      const id = record.id as string;
-      const existing = await db.select({ id: plans.id })
-        .from(plans)
-        .where(and(eq(plans.id, id), eq(plans.userId, userId)))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db.update(plans)
-          .set({ ...record, userId, updatedAt: new Date().toISOString() } as any)
-          .where(and(eq(plans.id, id), eq(plans.userId, userId)));
-      } else {
-        await db.insert(plans)
-          .values({ ...record, userId } as any)
-          .onConflictDoNothing({ target: plans.id });
-      }
-    }
-  }
-
-  private static async upsertPlanWeeks(records: Record<string, unknown>[], userId: string) {
-    for (const record of records) {
-      const id = record.id as string;
-      const planId = record.planId as string;
-
-      // Verify plan ownership
-      const plan = await db.select({ id: plans.id })
-        .from(plans)
-        .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-        .limit(1);
-
-      if (plan.length === 0) continue; // Skip if plan not owned by user
-
-      const existing = await db.select({ id: planWeeks.id })
-        .from(planWeeks)
-        .where(eq(planWeeks.id, id))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db.update(planWeeks)
-          .set({ ...record, updatedAt: new Date().toISOString() } as any)
-          .where(eq(planWeeks.id, id));
-      } else {
-        await db.insert(planWeeks)
-          .values(record as any)
-          .onConflictDoNothing({ target: planWeeks.id });
-      }
-    }
-  }
-
-  private static async upsertPlanWorkouts(records: Record<string, unknown>[], userId: string) {
-    for (const record of records) {
-      const id = record.id as string;
-      const planWeekId = record.planWeekId as string;
-
-      // Verify ownership through plan chain
-      const week = await db.select({ id: planWeeks.id, planId: planWeeks.planId })
-        .from(planWeeks)
-        .where(eq(planWeeks.id, planWeekId))
-        .limit(1);
-
-      if (week.length === 0) continue;
-
-      const plan = await db.select({ id: plans.id })
-        .from(plans)
-        .where(and(eq(plans.id, week[0].planId), eq(plans.userId, userId)))
-        .limit(1);
-
-      if (plan.length === 0) continue;
-
-      const existing = await db.select({ id: planWorkouts.id })
-        .from(planWorkouts)
-        .where(eq(planWorkouts.id, id))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await db.update(planWorkouts)
-          .set({ ...record, updatedAt: new Date().toISOString() } as any)
-          .where(eq(planWorkouts.id, id));
-      } else {
-        await db.insert(planWorkouts)
-          .values(record as any)
-          .onConflictDoNothing({ target: planWorkouts.id });
-      }
-    }
   }
 }

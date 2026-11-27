@@ -5,6 +5,9 @@ export type TrainingWorkoutType =
   | 'long_run'
   | 'rest';
 
+export { isSupportedBeginnerPlan } from './beginner-plan';
+export { getScheduledDate } from './plan-dates';
+
 const OTHER_DAY_OFFSETS: Record<number, number[]> = {
   2: [-4],
   3: [-5, -2],

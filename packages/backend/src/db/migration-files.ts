@@ -6,7 +6,10 @@ export const MIGRATION_SCHEMA = 'drizzle';
 export const MIGRATION_TABLE = '__drizzle_migrations';
 export const FROZEN_0000_HASH = 'a5f3e326672bf4a4a8de8b736a33058790f4d2a9dd82cca3fc990602e55e2387';
 export const FROZEN_0000_WHEN = 1784307177350;
+export const FROZEN_0001_HASH = '9b83a77b3572c708c5a88f149f04324214026c17b7fdf5369e0b26f9abc710ea';
+export const FROZEN_0001_WHEN = 1795733261152;
 export const ADOPTION_MIGRATION_TAGS = ['0000_fair_tinkerer', '0001_robust_killraven'] as const;
+export const FROZEN_MIGRATION_COUNT = ADOPTION_MIGRATION_TAGS.length;
 
 export interface MigrationFile {
   idx: number;
@@ -79,14 +82,19 @@ export function loadMigrationFiles(migrationsFolder: string): MigrationFile[] {
     };
   });
 
-  const first = migrations[0]!;
+  const frozenPrefix: Array<{ tag: string; when: number; hash: string }> = [
+    { tag: ADOPTION_MIGRATION_TAGS[0], when: FROZEN_0000_WHEN, hash: FROZEN_0000_HASH },
+    { tag: ADOPTION_MIGRATION_TAGS[1], when: FROZEN_0001_WHEN, hash: FROZEN_0001_HASH },
+  ];
   if (
-    first.idx !== 0 ||
-    first.tag !== ADOPTION_MIGRATION_TAGS[0] ||
-    first.when !== FROZEN_0000_WHEN ||
-    first.hash !== FROZEN_0000_HASH
+    migrations.length < frozenPrefix.length ||
+    frozenPrefix.some((expected, index) => {
+      const migration = migrations[index]!;
+      return migration.idx !== index || migration.tag !== expected.tag ||
+        migration.when !== expected.when || migration.hash !== expected.hash;
+    })
   ) {
-    throw new Error('Frozen 0000 migration tag, timestamp, or SHA-256 does not match the canonical baseline');
+    throw new Error('Frozen 0000/0001 migration prefix tags, timestamps, or SHA-256 hashes do not match the canonical baseline');
   }
 
   return migrations;
@@ -94,13 +102,9 @@ export function loadMigrationFiles(migrationsFolder: string): MigrationFile[] {
 
 export function loadAdoptionMigrations(migrationsFolder: string): MigrationFile[] {
   const migrations = loadMigrationFiles(migrationsFolder);
-  if (
-    migrations.length !== ADOPTION_MIGRATION_TAGS.length ||
-    migrations.some((migration, index) => migration.tag !== ADOPTION_MIGRATION_TAGS[index])
-  ) {
-    throw new Error(`Adoption requires exactly ${ADOPTION_MIGRATION_TAGS.join(' and ')}`);
-  }
-  return migrations;
+  // Adoption deliberately stamps only the frozen prefix. Later additive migrations
+  // are applied by db:migrate after the unmanaged post-0001 database is adopted.
+  return migrations.slice(0, FROZEN_MIGRATION_COUNT);
 }
 
 export interface MigrationLedgerRow {

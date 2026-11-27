@@ -24,11 +24,40 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
 export type LogoutInput = z.infer<typeof logoutSchema>;
 
+const syncTableChangesSchema = z.object({
+  created: z.array(z.record(z.string(), z.unknown())),
+  updated: z.array(z.record(z.string(), z.unknown())),
+  deleted: z.array(z.string()),
+}).strict();
+
+export const syncRequestSchema = z.object({
+  // Preserve pull's Date-parse semantics while rejecting malformed values at 400.
+  lastPulledAt: z.string().refine(
+    (value) => !Number.isNaN(Date.parse(value)),
+    'lastPulledAt must be a valid date string',
+  ).nullable(),
+  changes: z.record(z.string(), syncTableChangesSchema)
+    .refine(
+      (changes) => Object.keys(changes).every((tableName) => [
+        'workout_logs',
+        'plans',
+        'plan_weeks',
+        'plan_workouts',
+      ].includes(tableName)),
+      'changes contains an unknown table',
+    )
+    .nullable(),
+}).strict();
+
+export type SyncRequestInput = z.infer<typeof syncRequestSchema>;
+
 // Plan & Template schemas
 export const createPlanSchema = z.object({
   templateId: z.string().uuid(),
   name: z.string().min(1).max(100).optional(),
   raceDate: z.string().date(),
+  startDate: z.string().date().optional(),
+  timeZone: z.literal('UTC').optional(),
   daysPerWeek: z.number().int().min(2).max(7),
   durationWeeks: z.number().int().min(4).max(52),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
@@ -45,11 +74,10 @@ export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 
 // Workout log schemas
-export const createWorkoutLogSchema = z.object({
-  planWorkoutId: z.string().uuid().optional().nullable(),
+export type WorkoutLogOutcome = 'completed' | 'partial' | 'skipped';
+
+const workoutLogMetadataShape = {
   date: z.string().date(),
-  distanceKm: z.number().positive(),
-  durationMinutes: z.number().int().positive(),
   perceivedEffort: z.number().int().min(1).max(10).optional().nullable(),
   notes: z.string().max(1000).optional().nullable(),
   heartRateAvg: z.number().int().positive().optional().nullable(),
@@ -59,12 +87,143 @@ export const createWorkoutLogSchema = z.object({
   weatherConditions: z.string().max(50).optional().nullable(),
   routeName: z.string().max(100).optional().nullable(),
   shoes: z.string().max(100).optional().nullable(),
-});
+};
 
-export const updateWorkoutLogSchema = createWorkoutLogSchema.partial();
+const v0CheckInShape = {
+  outcome: z.undefined().optional(),
+  skipReason: z.null().optional(),
+  soreness: z.null().optional(),
+  painFlag: z.null().optional(),
+  illnessFlag: z.null().optional(),
+  extraWalkBreaks: z.null().optional(),
+  actualWorkoutType: z.null().optional(),
+};
+
+const v0WorkoutLogSchema = z.object({
+  ...workoutLogMetadataShape,
+  ...v0CheckInShape,
+  planWorkoutId: z.string().uuid().optional().nullable(),
+  distanceKm: z.number().positive(),
+  durationMinutes: z.number().int().positive(),
+}).strict();
+
+const v1CompletedWorkoutLogSchema = z.object({
+  ...workoutLogMetadataShape,
+  outcome: z.literal('completed'),
+  planWorkoutId: z.string().uuid(),
+  distanceKm: z.number().nonnegative().optional().nullable(),
+  durationMinutes: z.number().int().positive(),
+  skipReason: z.null().optional(),
+  soreness: z.number().int().min(0).max(10),
+  painFlag: z.boolean(),
+  illnessFlag: z.boolean(),
+  extraWalkBreaks: z.number().int().min(0).max(20),
+  actualWorkoutType: z.enum(['run_walk', 'easy_run']),
+}).strict();
+
+const v1PartialWorkoutLogSchema = z.object({
+  ...workoutLogMetadataShape,
+  outcome: z.literal('partial'),
+  planWorkoutId: z.string().uuid(),
+  distanceKm: z.number().nonnegative().optional().nullable(),
+  durationMinutes: z.number().int().positive(),
+  skipReason: z.null().optional(),
+  soreness: z.number().int().min(0).max(10),
+  painFlag: z.boolean(),
+  illnessFlag: z.boolean(),
+  extraWalkBreaks: z.number().int().min(0).max(20),
+  actualWorkoutType: z.enum(['run_walk', 'easy_run']),
+}).strict();
+
+const v1SkippedWorkoutLogSchema = z.object({
+  ...workoutLogMetadataShape,
+  outcome: z.literal('skipped'),
+  planWorkoutId: z.string().uuid(),
+  distanceKm: z.union([z.literal(0), z.null()]).optional(),
+  durationMinutes: z.literal(0),
+  skipReason: z.enum(['schedule', 'fatigue', 'illness', 'injury', 'weather', 'other']),
+  perceivedEffort: z.null().optional(),
+  soreness: z.null().optional(),
+  painFlag: z.boolean(),
+  illnessFlag: z.boolean(),
+  extraWalkBreaks: z.null().optional(),
+  actualWorkoutType: z.null().optional(),
+}).strict();
+
+export const createWorkoutLogSchema = z.union([
+  v0WorkoutLogSchema,
+  v1CompletedWorkoutLogSchema,
+  v1PartialWorkoutLogSchema,
+  v1SkippedWorkoutLogSchema,
+]);
+
+/**
+ * Updates are intentionally partial. The service validates the merged final
+ * state so an outcome-only transition cannot bypass the create invariants.
+ */
+export const updateWorkoutLogSchema = z.object({
+  planWorkoutId: z.string().uuid().nullable().optional(),
+  distanceKm: z.number().nonnegative().nullable().optional(),
+  durationMinutes: z.number().int().nonnegative().optional(),
+  outcome: z.enum(['completed', 'partial', 'skipped']).optional(),
+  skipReason: z.enum(['schedule', 'fatigue', 'illness', 'injury', 'weather', 'other']).nullable().optional(),
+  soreness: z.number().int().min(0).max(10).nullable().optional(),
+  painFlag: z.boolean().nullable().optional(),
+  illnessFlag: z.boolean().nullable().optional(),
+  extraWalkBreaks: z.number().int().min(0).max(20).nullable().optional(),
+  actualWorkoutType: z.enum(['run_walk', 'easy_run']).nullable().optional(),
+  ...workoutLogMetadataShape,
+  date: z.string().date().optional(),
+}).strict().superRefine((input, ctx) => {
+  if (input.outcome === undefined) {
+    if (input.distanceKm !== undefined && input.distanceKm !== null && input.distanceKm <= 0) {
+      ctx.addIssue({ code: 'custom', path: ['distanceKm'], message: 'Distance must be positive' });
+    }
+    if (input.durationMinutes !== undefined && input.durationMinutes <= 0) {
+      ctx.addIssue({ code: 'custom', path: ['durationMinutes'], message: 'Duration must be positive' });
+    }
+    return;
+  }
+
+  if (input.outcome === 'skipped') {
+    if (input.durationMinutes !== undefined && input.durationMinutes !== 0) {
+      ctx.addIssue({ code: 'custom', path: ['durationMinutes'], message: 'Skipped workouts require zero duration' });
+    }
+    if (input.distanceKm !== undefined && input.distanceKm !== null && input.distanceKm !== 0) {
+      ctx.addIssue({ code: 'custom', path: ['distanceKm'], message: 'Skipped workouts cannot have distance' });
+    }
+    const forbiddenValues = [
+      input.perceivedEffort,
+      input.soreness,
+      input.extraWalkBreaks,
+      input.actualWorkoutType,
+    ];
+    if (forbiddenValues.some((value) => value !== undefined && value !== null)) {
+      ctx.addIssue({ code: 'custom', path: ['outcome'], message: 'Skipped workouts cannot include run check-in fields' });
+    }
+    return;
+  }
+
+  if (input.durationMinutes !== undefined && input.durationMinutes <= 0) {
+    ctx.addIssue({ code: 'custom', path: ['durationMinutes'], message: 'Duration must be positive' });
+  }
+  if (input.skipReason !== undefined && input.skipReason !== null) {
+    ctx.addIssue({ code: 'custom', path: ['skipReason'], message: 'Completed workouts cannot have a skip reason' });
+  }
+});
 
 export type CreateWorkoutLogInput = z.infer<typeof createWorkoutLogSchema>;
 export type UpdateWorkoutLogInput = z.infer<typeof updateWorkoutLogSchema>;
+
+export const SAFETY_LOCK_CLEAR_CONFIRMATION = 'CLEAR_SAFETY_LOCK';
+
+export const clearSafetyLockSchema = z.object({
+  lockId: z.string().uuid(),
+  confirmation: z.literal(SAFETY_LOCK_CLEAR_CONFIRMATION),
+  note: z.string().trim().min(1).max(1000).optional(),
+}).strict();
+
+export type ClearSafetyLockInput = z.infer<typeof clearSafetyLockSchema>;
 
 // Social schemas
 export const createClubSchema = z.object({

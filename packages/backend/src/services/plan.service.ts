@@ -4,28 +4,84 @@ import { plans } from '../db/schema/plans';
 import { planTemplates } from '../db/schema/plan-templates';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { planWorkouts } from '../db/schema/plan-workouts';
+import { workoutLogs } from '../db/schema/workout-logs';
 import { AppError } from '../middleware/error.middleware';
 import type { CreatePlanInput, UpdatePlanInput } from '../config/schemas';
-import type { TemplateConfig } from '../db/schema/plan-templates';
+import type { TemplateConfig, BeginnerPlanConfig, BeginnerPrescription } from '../db/schema/plan-templates';
+import {
+  BEGINNER_GENERATOR_VERSION,
+  buildBeginnerSchedule,
+  getDefaultBeginnerStartDate,
+  isBeginnerPlanConfig,
+  isSundayUtcDate,
+  isSupportedBeginnerPlan,
+} from './beginner-plan';
 import {
   buildWeeklyWorkoutTypes,
   distributeWeeklyMileage,
   getLongRunDay,
 } from './plan-schedule';
 
+export type CreatePlanServiceInput = CreatePlanInput & {
+  startDate?: string;
+  timeZone?: string;
+};
+
+function isDeletionConstraintError(error: unknown): boolean {
+  if (error === null || typeof error !== 'object') return false;
+  const code = (error as { code?: unknown }).code;
+  if (code === '23503' || code === '23514') return true;
+  const cause = (error as { cause?: unknown }).cause;
+  return cause !== error && isDeletionConstraintError(cause);
+}
+
 export class PlanService {
-  static async create(userId: string, input: CreatePlanInput) {
+  static async create(userId: string, input: CreatePlanServiceInput) {
     const planId = await db.transaction(async (tx) => {
+      const [template] = await tx.select().from(planTemplates)
+        .where(eq(planTemplates.id, input.templateId)).limit(1);
+      if (!template) {
+        throw new AppError(404, 'TEMPLATE_NOT_FOUND', 'Template not found');
+      }
+
+      const isBeginnerTemplate = template.generatorVersion === BEGINNER_GENERATOR_VERSION;
+      let generatorVersion: string = 'legacy';
+      let rulesSnapshot: BeginnerPlanConfig | null = null;
+      let currentStage: number | null = null;
+      let startDate = input.startDate ?? new Date().toISOString().slice(0, 10);
+
+      if (isBeginnerTemplate) {
+        if (!isBeginnerPlanConfig(template.config)) {
+          throw new AppError(422, 'INVALID_BEGINNER_TEMPLATE', 'Beginner template rules are invalid');
+        }
+        if (input.daysPerWeek !== template.config.sessionsPerWeek) {
+          throw new AppError(400, 'INVALID_BEGINNER_FREQUENCY', 'Beginner 5K plans require exactly three sessions per week');
+        }
+        startDate = input.startDate ?? getDefaultBeginnerStartDate();
+        if (!isSundayUtcDate(startDate)) {
+          throw new AppError(400, 'INVALID_BEGINNER_START_DATE', 'Beginner plans must start on a Sunday UTC date (YYYY-MM-DD)');
+        }
+        generatorVersion = BEGINNER_GENERATOR_VERSION;
+        rulesSnapshot = template.config;
+        currentStage = template.config.initialStage;
+      }
+
       const [plan] = await tx.insert(plans).values({
         userId,
         templateId: input.templateId,
         name: input.name ?? 'My Plan',
         raceDate: input.raceDate,
+        startDate,
         daysPerWeek: input.daysPerWeek,
         durationWeeks: input.durationWeeks,
         experienceLevel: input.experienceLevel ?? null,
         preferredLongRunDay: input.preferredLongRunDay ?? null,
-        targetRacePace: input.targetRacePace ?? null,
+        targetRacePace: isBeginnerTemplate ? null : (input.targetRacePace ?? null),
+        scheduleVersion: 1,
+        generatorVersion,
+        rulesSnapshot,
+        currentStage,
+        timeZone: input.timeZone ?? 'UTC',
       }).returning();
 
       await this.generateSchedule(tx, plan.id);
@@ -84,13 +140,48 @@ export class PlanService {
   }
 
   static async delete(planId: string, userId: string) {
-    const [plan] = await db.delete(plans)
-      .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-      .returning();
+    await db.transaction(async (tx) => {
+      // Serialize with workout-log writes, which lock the same plan row.
+      const [ownedPlan] = await tx.select({ id: plans.id })
+        .from(plans)
+        .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+        .for('update');
+      if (!ownedPlan) {
+        throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+      }
 
-    if (!plan) {
-      throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
-    }
+      const [v1Log] = await tx.select({ id: workoutLogs.id })
+        .from(workoutLogs)
+        .innerJoin(planWorkouts, eq(planWorkouts.id, workoutLogs.planWorkoutId))
+        .innerJoin(planWeeks, eq(planWeeks.id, planWorkouts.planWeekId))
+        .where(and(eq(planWeeks.planId, planId), eq(workoutLogs.outcomeVersion, 1)))
+        .limit(1);
+      if (v1Log) {
+        throw new AppError(
+          409,
+          'PLAN_HAS_V1_LOGS',
+          'Plan cannot be deleted because it contains V1 workout logs. Archive the plan instead, or resolve the logs through the supported workout workflow before deleting.',
+        );
+      }
+
+      try {
+        const [deleted] = await tx.delete(plans)
+          .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+          .returning();
+        if (!deleted) {
+          throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+        }
+      } catch (error) {
+        if (isDeletionConstraintError(error)) {
+          throw new AppError(
+            409,
+            'PLAN_DELETE_CONSTRAINT',
+            'Plan cannot be deleted because related records or a database constraint still reference it. Archive the plan or resolve the conflicting records before deleting.',
+          );
+        }
+        throw error;
+      }
+    });
   }
 
   static async getProgressStats(planId: string, userId: string) {
@@ -151,8 +242,46 @@ export class PlanService {
   private static async generateSchedule(tx: any, planId: string) {
     const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
     const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.id, plan.templateId)).limit(1);
-    const config = template.config as TemplateConfig;
 
+    if (isSupportedBeginnerPlan(plan)) {
+      await this.generateBeginnerSchedule(tx, {
+        id: plan.id,
+        durationWeeks: plan.durationWeeks,
+        currentStage: plan.currentStage,
+      }, plan.rulesSnapshot);
+      return;
+    }
+
+    await this.generateLegacySchedule(tx, plan, template.config as TemplateConfig);
+  }
+
+  private static async generateBeginnerSchedule(
+    tx: any,
+    plan: { id: string; durationWeeks: number; currentStage: number },
+    config: BeginnerPlanConfig,
+  ) {
+    const schedule = buildBeginnerSchedule(plan.durationWeeks, config, plan.currentStage);
+    for (const weekSpec of schedule) {
+      const [week] = await tx.insert(planWeeks).values({
+        planId: plan.id,
+        weekNumber: weekSpec.weekNumber,
+        phase: weekSpec.phase,
+        totalMileage: weekSpec.totalMileage,
+        isRecoveryWeek: weekSpec.isRecoveryWeek,
+      }).returning();
+
+      await tx.insert(planWorkouts).values(weekSpec.workouts.map((workout) => ({
+        planWeekId: week.id,
+        ...workout,
+      })));
+    }
+  }
+
+  private static async generateLegacySchedule(
+    tx: any,
+    plan: typeof plans.$inferSelect,
+    config: TemplateConfig,
+  ) {
     // Compute phase boundaries
     const phases = this.computePhases(plan.durationWeeks, config.phases);
 
@@ -195,7 +324,7 @@ export class PlanService {
         }
 
         weekRows.push({
-          planId,
+          planId: plan.id,
           weekNumber: w,
           phase: phase.name,
           totalMileage: String(Math.round(mileage * 100) / 100),
@@ -219,7 +348,9 @@ export class PlanService {
       description: string;
       distanceKm: string | null;
       durationMinutes: number | null;
+      plannedDurationMinutes: number | null;
       paceTarget: string | null;
+      prescription: BeginnerPrescription | null;
     }> = [];
 
     for (const week of insertedWeeks) {
@@ -286,7 +417,9 @@ export class PlanService {
           description,
           distanceKm: distance,
           durationMinutes: null,
+          plannedDurationMinutes: null,
           paceTarget: pace,
+          prescription: null,
         });
       }
     }
