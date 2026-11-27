@@ -19,3 +19,67 @@ jobs:
       - run: npm ci --frozen-lockfile
       - run: npm run typecheck -w packages/backend
       - run: npm run test -w packages/backend
+
+  migration-matrix:
+    name: Migration matrix (fresh/legacy/adoption/drift/no-op)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cadence_test
+          POSTGRES_PASSWORD: cadence_test
+          POSTGRES_DB: cadence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cadence_test -d cadence_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci --frozen-lockfile
+      # This integration file contains the fresh, managed legacy, unmanaged
+      # adoption, drift rejection, and second-run no-op scenario matrix.
+      - run: RUN_DB_TESTS=1 DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test npm test -w packages/backend -- src/tests/migration.integration.test.ts
+
+  production-image-smoke:
+    name: Production image migration smoke
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cadence_test
+          POSTGRES_PASSWORD: cadence_test
+          POSTGRES_DB: cadence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cadence_test -d cadence_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --tag cadence-backend:ci .
+      - name: Run compiled migration with only DATABASE_URL
+        # No source bind mount and no development dependencies: this exercises
+        # the same packaged script operators run from a one-off container.
+        run: >-
+          docker run --rm --network host
+          --env DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test
+          cadence-backend:ci
+          npm run db:migrate:prod -w packages/backend

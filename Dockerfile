@@ -13,6 +13,7 @@ COPY package*.json ./
 COPY tsconfig.json ./
 COPY packages/backend/tsconfig.json packages/backend/tsconfig.json
 COPY packages/backend/src packages/backend/src
+COPY packages/backend/migrations packages/backend/migrations
 COPY packages/backend/package.json packages/backend/package.json
 RUN npm run build -w packages/backend
 
@@ -28,6 +29,7 @@ RUN addgroup --system --gid 1001 nodejs && \
 
 # Copy production artifacts from builder
 COPY --from=builder --chown=cadence:nodejs /app/packages/backend/dist ./packages/backend/dist
+COPY --from=builder --chown=cadence:nodejs /app/packages/backend/migrations ./packages/backend/migrations
 COPY --from=builder --chown=cadence:nodejs /app/packages/backend/package.json ./packages/backend/package.json
 COPY --from=builder --chown=cadence:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=cadence:nodejs /app/package-lock.json ./package-lock.json

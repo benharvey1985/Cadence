@@ -32,15 +32,32 @@ Cadence is designed for self-hosted deployment via Docker Compose on a Linux VPS
 
    See the [Configuration section](#configuration) below for all available variables.
 
-3. Start the stack:
+3. Build the production image and start only PostgreSQL:
 
    ```bash
-   docker compose up -d
+   docker compose build --no-cache backend
+   docker compose up -d --no-deps db
    ```
 
-4. Verify the application is running:
+   These first-deploy steps assume a fresh database. If the PostgreSQL volume already contains data, stop and follow [Safe cutover when updating](#updating) before starting the backend.
+
+4. Take and verify a backup, then migrate from a new one-off container:
 
    ```bash
+   backup_file="cadence-backup-$(date +%Y%m%d-%H%M%S).sql"
+   docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup_file"
+   test -s "$backup_file"
+
+   docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
+   docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
+   ```
+
+   The second migration command must succeed as a no-op.
+
+5. Start and verify the application:
+
+   ```bash
+   docker compose up -d --no-deps backend
    curl http://localhost:3000/api/health
    ```
 
@@ -143,31 +160,25 @@ On first `docker compose up -d`, the PostgreSQL container creates the database a
 
 ### Migrations
 
-Database schema migrations use Drizzle Kit. Migration files are stored in `packages/backend/migrations/`.
+Database schema migrations are applied by the compiled production runner in `dist/db/migrate.js`. The production image contains the complete `packages/backend/migrations/` tree, including `meta/`, and only production dependencies. It does not contain Drizzle Kit, `tsx`, or the TypeScript source tree.
 
-**Important:** The Docker image does not run migrations automatically on startup. After the initial deploy, apply migrations manually:
-
-```bash
-docker compose exec backend npm run db:migrate
-```
-
-Or run via the host if npm is available:
+**The image does not run migrations automatically on startup.** Never run `npx drizzle-kit migrate`, `npm run db:migrate`, or `docker compose exec` against an old backend container for a production schema change. Use a new one-off container created from the newly built image:
 
 ```bash
-npm run db:migrate
+docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
 ```
 
-The `DATABASE_URL` used by this command must point to the running PostgreSQL instance. When executed inside the container, `env.DATABASE_URL` is already set by Docker Compose.
+For an existing unmanaged database, the adoption command is:
+
+```bash
+docker compose run --rm --no-deps --entrypoint npm backend run db:adopt:prod -w packages/backend -- --confirm-backup
+```
+
+Use adoption only after the exact 13-table classification and backup checks in [Safe cutover when updating](#updating). The `--confirm-backup` flag is an operator acknowledgement; it does not create, verify, or retain a backup.
 
 ### Seed data
 
-Optional seed data (training plan templates) can be inserted after migrations:
-
-```bash
-docker compose exec backend npm run db:seed
-```
-
-This inserts templates for 5K, 10K, Half Marathon, Marathon, and Custom plans. The seed script is idempotent — it skips if templates already exist.
+The development seed command uses `tsx`, which is intentionally absent from the production runner. Do not run `docker compose exec backend npm run db:seed` against the production image or install development dependencies into it. Load optional seed data through a separate controlled process before cutover.
 
 ## First Admin User
 
@@ -258,24 +269,105 @@ docker compose start backend
 
 ## Updating
 
-To update to the latest version:
+### Safe cutover
 
-```bash
-# 1. Pull the latest source
-git pull
+Use this sequence for every schema update. It deliberately keeps the old backend from running migrations and ensures the schema command comes from the new image.
 
-# 2. Rebuild the backend image
-docker compose build --no-cache backend
+1. Pull the release and build the new backend image while the old backend is still running:
 
-# 3. Apply any new database migrations
-docker compose up -d db
-docker compose exec backend npm run db:migrate
+   ```bash
+   git pull
+   docker compose build --no-cache backend
+   ```
 
-# 4. Restart the stack
-docker compose up -d
-```
+2. Start only PostgreSQL; do not start or recreate the backend:
 
-For a zero-downtime update, run a second backend container on a different port and switch traffic after health checks pass.
+   ```bash
+   docker compose up -d --no-deps db
+   docker compose ps db
+   ```
+
+3. Take and verify a SQL backup before stopping the application:
+
+   ```bash
+   backup_file="cadence-backup-$(date +%Y%m%d-%H%M%S).sql"
+   docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup_file"
+   test -s "$backup_file"
+   ```
+
+   Keep this file off-host or otherwise protected. For adoption, confirm that the backup is complete and restorable before using `--confirm-backup`; that flag does not create or validate a backup.
+
+4. Stop the backend, web container, and all other database writers:
+
+   ```bash
+   docker compose stop backend web
+   ```
+
+   Also stop cron jobs, workers, scripts, or external services that can write to PostgreSQL. Keep the `db` service running.
+
+5. Classify the database. Run this query against the running database:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+   WITH app_tables AS (
+     SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+   ), ledger AS (
+     SELECT to_regclass('drizzle.__drizzle_migrations') AS drizzle_ledger
+   )
+   SELECT CASE
+     WHEN NOT EXISTS (SELECT 1 FROM app_tables)
+      AND (SELECT drizzle_ledger IS NULL FROM ledger)
+       THEN 'fresh'
+     WHEN (SELECT drizzle_ledger IS NOT NULL FROM ledger)
+       THEN 'managed'
+     WHEN (SELECT array_agg(tablename ORDER BY tablename COLLATE "C") FROM app_tables) = ARRAY[
+       'activity_entries', 'club_members', 'clubs', 'friendships', 'messages',
+       'plan_templates', 'plan_weeks', 'plan_workouts', 'plans', 'refresh_tokens',
+       'users', 'workout_comments', 'workout_logs'
+     ]::text[] THEN 'unmanaged'
+     ELSE 'stop: missing/extra tables or unsupported ledger'
+   END AS classification
+   FROM ledger;
+   SQL
+   ```
+
+   Classification rules:
+
+   - **`fresh`**: no public application tables and no `drizzle.__drizzle_migrations` ledger.
+   - **`managed`**: `drizzle.__drizzle_migrations` exists. This includes managed legacy databases with outstanding migrations. The migration runner still performs its drift checks.
+   - **`unmanaged`**: no Drizzle ledger and exactly the 13 public application tables listed in the query, with no extra public tables.
+   - **Anything else**: fail closed. Partial schemas, missing/extra tables, and `public.__drizzle_migrations` are unsupported drift. Do not migrate, adopt, or start the backend until investigated.
+
+6. For `fresh` or `managed`, run the compiled migration command through a **new one-off container from the new image**:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
+   ```
+
+   For `unmanaged`, adopt the exact 13-table schema only after confirming and retaining the backup:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint npm backend run db:adopt:prod -w packages/backend -- --confirm-backup
+   ```
+
+   Never use `docker compose exec backend` for this step: it can target the old backend image. Never use `npx drizzle-kit migrate` in the production runner, and do not add development dependencies to make it work.
+
+7. Verify migration/adoption by running the compiled migration command again in another new one-off container:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
+   ```
+
+   This second run must exit successfully as a no-op, without applying an additional migration. If either schema command fails or the second run applies anything, keep the backend stopped and investigate; do not bypass drift checks.
+
+8. Only after the no-op verification, start the backend and check health:
+
+   ```bash
+   docker compose up -d --no-deps backend
+   curl --fail http://localhost:3000/api/health
+   ```
+
+   Start the optional web service after the backend is healthy. Do not run old and new backend writers against the database during the schema change; blue/green application rollout happens only after the database cutover and no-op verification succeed.
 
 ## Monitoring
 
@@ -367,13 +459,15 @@ sudo chown 1001:1001 /var/backups/cadence/
 
 ### Migration errors
 
-If `npm run db:migrate` fails, verify that the database is running and `DATABASE_URL` is correct:
+If `db:migrate:prod` fails, keep the backend stopped. Verify that PostgreSQL is running and inspect the connection target without printing the password:
 
 ```bash
-docker compose exec backend env | grep DATABASE_URL
+docker compose ps db
+docker compose logs --tail=50 db
+docker compose run --rm --no-deps --entrypoint node backend -e "const u = new URL(process.env.DATABASE_URL); console.log(u.protocol, u.host, u.pathname)"
 ```
 
-If schema tables are missing, run the migration command inside the backend container.
+Re-run the classification query from [Safe cutover](#safe-cutover). Do not bypass drift checks or fall back to `docker compose exec backend npm run db:migrate`; that can use the old image and development-only tooling.
 
 ## Production Considerations
 
