@@ -6,16 +6,18 @@ import { MileageChart } from '../components/MileageChart';
 import { PaceTrendChart } from '../components/PaceTrendChart';
 import { RecentActivity } from '../components/RecentActivity';
 
+type NumericValue = number | string;
+
 interface MonthlyMileageItem {
   month: string;
-  totalDistance: number;
-  runCount: number;
+  totalDistance: NumericValue;
+  runCount: NumericValue;
 }
 
 interface PaceTrendItem {
   week: string;
-  avgPace: number;
-  runCount: number;
+  avgPace: NumericValue;
+  runCount: NumericValue;
 }
 
 interface RecentActivityItem {
@@ -25,7 +27,7 @@ interface RecentActivityItem {
   durationMinutes: number;
   perceivedEffort: number | null;
   notes: string | null;
-  pace: number;
+  pace: NumericValue;
   routeName: string | null;
 }
 
@@ -33,17 +35,57 @@ interface PersonalRecordItem {
   targetDistance: number;
   distanceKm: string;
   durationMinutes: number;
-  pace: number;
+  pace: NumericValue;
   date: string;
 }
 
-interface DashboardData {
+interface RawDashboardData {
   monthlyMileage: MonthlyMileageItem[];
   paceTrend: PaceTrendItem[];
-  currentStreak: number;
+  currentStreak: NumericValue;
   recentActivity: RecentActivityItem[];
   personalRecords: PersonalRecordItem[];
+  weeklyTotal: NumericValue;
+}
+
+interface DashboardData {
+  monthlyMileage: Array<Omit<MonthlyMileageItem, 'totalDistance' | 'runCount'> & {
+    totalDistance: number;
+    runCount: number;
+  }>;
+  paceTrend: Array<Omit<PaceTrendItem, 'avgPace' | 'runCount'> & {
+    avgPace: number;
+    runCount: number;
+  }>;
+  currentStreak: number;
+  recentActivity: Array<Omit<RecentActivityItem, 'pace'> & { pace: number }>;
+  personalRecords: Array<Omit<PersonalRecordItem, 'pace'> & { pace: number }>;
   weeklyTotal: number;
+}
+
+function normalizeDashboardData(data: RawDashboardData): DashboardData {
+  return {
+    monthlyMileage: data.monthlyMileage.map((item) => ({
+      ...item,
+      totalDistance: Number(item.totalDistance),
+      runCount: Number(item.runCount),
+    })),
+    paceTrend: data.paceTrend.map((item) => ({
+      ...item,
+      avgPace: Number(item.avgPace),
+      runCount: Number(item.runCount),
+    })),
+    currentStreak: Number(data.currentStreak),
+    recentActivity: data.recentActivity.map((item) => ({
+      ...item,
+      pace: Number(item.pace),
+    })),
+    personalRecords: data.personalRecords.map((item) => ({
+      ...item,
+      pace: Number(item.pace),
+    })),
+    weeklyTotal: Number(data.weeklyTotal),
+  };
 }
 
 function formatPace(pace: number): string {
@@ -111,7 +153,7 @@ const prCardStyle: React.CSSProperties = {
 
 const prDistanceLabelStyle: React.CSSProperties = {
   fontSize: '12px',
-  color: 'var(--color-gray-400)',
+  color: 'var(--color-gray-600)',
   fontWeight: 500,
   textTransform: 'uppercase',
   letterSpacing: '0.5px',
@@ -126,7 +168,7 @@ const prValueStyle: React.CSSProperties = {
 
 const prDateStyle: React.CSSProperties = {
   fontSize: '11px',
-  color: 'var(--color-gray-400)',
+  color: 'var(--color-gray-600)',
   marginTop: '2px',
 };
 
@@ -157,9 +199,9 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
       try {
-        const response = await api.get<DashboardData>('/dashboard');
+        const response = await api.get<RawDashboardData>('/dashboard');
         if (!cancelled) {
-          setData(response.data);
+          setData(normalizeDashboardData(response.data));
         }
       } catch (err: unknown) {
         if (!cancelled) {

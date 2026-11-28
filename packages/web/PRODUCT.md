@@ -27,7 +27,7 @@ A user registers on the web, chooses a training template, customizes race date a
 - Express 5 + TypeScript + Drizzle ORM + PostgreSQL backend.
 - React 19 + Vite web client.
 - Existing template listing and transactional plan-generation APIs.
-- Plans support 2–7 training days per week and 4–52 weeks.
+- Plans support 2–7 training days per week and 4–52 weeks; the beginner 5K time pathway uses three fixed sessions.
 - Self-hosted with Docker Compose; PostgreSQL is required.
 - Zero external calls, tracking, or analytics.
 
@@ -42,7 +42,7 @@ A user registers on the web, chooses a training template, customizes race date a
 
 - `Cadence Project Brief.md` defines the product vision and core workflows.
 - `.planning/PROJECT.md` records validated requirements and constraints.
-- Five seeded templates: 5K Beginner, 10K Beginner, Half Marathon, Marathon, Custom.
+- Six seeded templates: 5K Beginner, 10K Beginner, Half Marathon, Marathon, Custom, and Beginner 5K Time.
 
 ## Product Principles
 

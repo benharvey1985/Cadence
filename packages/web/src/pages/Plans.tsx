@@ -2,9 +2,19 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { api } from '../api/client';
+import {
+  BEGINNER_GENERATOR_VERSION,
+  BEGINNER_TEMPLATE_SLUG,
+  getNextSundayUtc,
+  getUtcDateString,
+  isSundayUtcDate,
+  isValidUtcDateString,
+} from '../utils/training';
 
 interface TrainingTemplate {
   id: string;
+  slug: string;
+  generatorVersion: string;
   name: string;
   description: string | null;
   distanceKm: string;
@@ -25,7 +35,7 @@ interface Plan {
 }
 
 type FormErrors = Partial<
-  Record<'template' | 'name' | 'raceDate' | 'daysPerWeek' | 'durationWeeks', string>
+  Record<'template' | 'name' | 'raceDate' | 'startDate' | 'daysPerWeek' | 'durationWeeks', string>
 >;
 
 const styles: Record<string, React.CSSProperties> = {
@@ -157,6 +167,17 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1.4,
     color: 'var(--color-gray-600)',
     fontVariantNumeric: 'tabular-nums',
+  },
+  recommendedBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '3px 8px',
+    borderRadius: 'var(--radius-sm)',
+    background: 'var(--color-primary-light)',
+    color: 'var(--color-blue-900)',
+    fontSize: '11px',
+    lineHeight: 1.4,
+    fontWeight: 700,
   },
   formPanel: {
     minWidth: 0,
@@ -459,6 +480,10 @@ const responsiveStyles = `
       grid-template-columns: minmax(0, 1fr);
       gap: 14px;
     }
+    .cadence-plans-number-fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .cadence-plans-skeleton {
@@ -471,20 +496,6 @@ const responsiveStyles = `
     }
   }
 `;
-
-function getTodayString(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function isValidDateString(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
 
 function formatRaceDate(value: string): string {
   try {
@@ -508,6 +519,12 @@ function getErrorMessage(error: unknown, fallback: string): string {
     return error.message;
   }
   return fallback;
+}
+
+function sortTemplates(templates: TrainingTemplate[]): TrainingTemplate[] {
+  return [...templates].sort((a, b) =>
+    Number(b.slug === BEGINNER_TEMPLATE_SLUG) - Number(a.slug === BEGINNER_TEMPLATE_SLUG),
+  );
 }
 
 function LoadingState() {
@@ -566,6 +583,7 @@ export default function Plans() {
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [name, setName] = useState('');
   const [raceDate, setRaceDate] = useState('');
+  const [startDate, setStartDate] = useState(() => getNextSundayUtc());
   const [daysPerWeek, setDaysPerWeek] = useState('');
   const [durationWeeks, setDurationWeeks] = useState('');
   const [loading, setLoading] = useState(true);
@@ -574,7 +592,10 @@ export default function Plans() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [reloadKey, setReloadKey] = useState(0);
-  const today = getTodayString();
+  const today = getUtcDateString();
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? null;
+  const isBeginnerTemplate = selectedTemplate?.slug === BEGINNER_TEMPLATE_SLUG
+    && selectedTemplate.generatorVersion === BEGINNER_GENERATOR_VERSION;
 
   useEffect(() => {
     let cancelled = false;
@@ -612,12 +633,19 @@ export default function Plans() {
         return;
       }
 
-      const availableTemplates = templatesResult.value.data;
+      const availableTemplates = sortTemplates(templatesResult.value.data);
       const firstTemplate = availableTemplates[0];
+      const firstIsBeginner = firstTemplate?.slug === BEGINNER_TEMPLATE_SLUG
+        && firstTemplate.generatorVersion === BEGINNER_GENERATOR_VERSION;
       setTemplates(availableTemplates);
       setSelectedTemplateId(firstTemplate?.id ?? '');
-      setDaysPerWeek(firstTemplate ? String(firstTemplate.defaultDaysPerWeek) : '');
-      setDurationWeeks(firstTemplate ? String(firstTemplate.defaultDurationWeeks) : '');
+      setStartDate(getNextSundayUtc());
+      setDaysPerWeek(firstTemplate
+        ? String(firstIsBeginner ? 3 : firstTemplate.defaultDaysPerWeek)
+        : '');
+      setDurationWeeks(firstTemplate
+        ? String(firstIsBeginner ? 12 : firstTemplate.defaultDurationWeeks)
+        : '');
     }
 
     void loadSetup().finally(() => {
@@ -640,10 +668,14 @@ export default function Plans() {
 
   const handleTemplateSelect = (template: TrainingTemplate) => {
     if (submitting) return;
+    const beginnerTemplate = template.slug === BEGINNER_TEMPLATE_SLUG
+      && template.generatorVersion === BEGINNER_GENERATOR_VERSION;
     setSelectedTemplateId(template.id);
-    setDaysPerWeek(String(template.defaultDaysPerWeek));
-    setDurationWeeks(String(template.defaultDurationWeeks));
+    setStartDate(getNextSundayUtc());
+    setDaysPerWeek(String(beginnerTemplate ? 3 : template.defaultDaysPerWeek));
+    setDurationWeeks(String(beginnerTemplate ? 12 : template.defaultDurationWeeks));
     clearError('template');
+    clearError('startDate');
     clearError('daysPerWeek');
     clearError('durationWeeks');
     setSubmitError(null);
@@ -652,15 +684,17 @@ export default function Plans() {
   const focusFirstError = (nextErrors: FormErrors) => {
     const target = nextErrors.template
       ? document.getElementById(`plan-template-${templates[0]?.id ?? ''}`)
-      : nextErrors.raceDate
-        ? document.getElementById('plan-race-date')
-        : nextErrors.daysPerWeek
-          ? document.getElementById('plan-days-per-week')
-          : nextErrors.durationWeeks
-            ? document.getElementById('plan-duration-weeks')
-            : nextErrors.name
-              ? document.getElementById('plan-name')
-              : null;
+      : nextErrors.startDate
+        ? document.getElementById('plan-start-date')
+        : nextErrors.raceDate
+          ? document.getElementById('plan-race-date')
+          : nextErrors.daysPerWeek
+            ? document.getElementById('plan-days-per-week')
+            : nextErrors.durationWeeks
+              ? document.getElementById('plan-duration-weeks')
+              : nextErrors.name
+                ? document.getElementById('plan-name')
+                : null;
     target?.focus();
   };
 
@@ -669,7 +703,6 @@ export default function Plans() {
     if (submitting) return;
 
     const nextErrors: FormErrors = {};
-    const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
     const trimmedName = name.trim();
     const days = Number(daysPerWeek);
     const weeks = Number(durationWeeks);
@@ -682,13 +715,26 @@ export default function Plans() {
     }
     if (!raceDate) {
       nextErrors.raceDate = 'Choose a race date.';
-    } else if (!isValidDateString(raceDate)) {
+    } else if (!isValidUtcDateString(raceDate)) {
       nextErrors.raceDate = 'Enter a valid date in YYYY-MM-DD format.';
     } else if (raceDate < today) {
       nextErrors.raceDate = 'Choose today or a future race date.';
     }
-    if (!Number.isInteger(days) || days < 2 || days > 7) {
-      nextErrors.daysPerWeek = 'Enter a whole number from 2 to 7.';
+    if (isBeginnerTemplate) {
+      if (!startDate) {
+        nextErrors.startDate = 'Choose a Sunday start date.';
+      } else if (!isValidUtcDateString(startDate)) {
+        nextErrors.startDate = 'Enter a valid date in YYYY-MM-DD format.';
+      } else if (!isSundayUtcDate(startDate)) {
+        nextErrors.startDate = 'The beginner plan must start on a Sunday.';
+      } else if (startDate < today) {
+        nextErrors.startDate = 'Choose today or a future Sunday.';
+      }
+    }
+    if ((isBeginnerTemplate && days !== 3) || (!isBeginnerTemplate && (!Number.isInteger(days) || days < 2 || days > 7))) {
+      nextErrors.daysPerWeek = isBeginnerTemplate
+        ? 'The beginner plan uses exactly three days per week.'
+        : 'Enter a whole number from 2 to 7.';
     }
     if (!Number.isInteger(weeks) || weeks < 4 || weeks > 52) {
       nextErrors.durationWeeks = 'Enter a whole number from 4 to 52.';
@@ -708,8 +754,9 @@ export default function Plans() {
         templateId: selectedTemplate.id,
         name: trimmedName || undefined,
         raceDate,
-        daysPerWeek: days,
+        daysPerWeek: isBeginnerTemplate ? 3 : days,
         durationWeeks: weeks,
+        ...(isBeginnerTemplate ? { startDate, timeZone: 'UTC' } : {}),
       });
       navigate('/week');
     } catch (error: unknown) {
@@ -850,7 +897,12 @@ export default function Plans() {
                       <span style={styles.templateContent}>
                         <span style={styles.templateTitleRow}>
                           <span style={styles.templateName}>{template.name}</span>
-                          <span style={styles.templateDistance}>{template.distanceKm} km</span>
+                          <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                            {template.slug === BEGINNER_TEMPLATE_SLUG && (
+                              <span style={styles.recommendedBadge}>Recommended for new runners</span>
+                            )}
+                            <span style={styles.templateDistance}>{template.distanceKm} km</span>
+                          </span>
                         </span>
                         {template.description && (
                           <span style={styles.templateDescription}>{template.description}</span>
@@ -883,7 +935,9 @@ export default function Plans() {
               Schedule details
             </h2>
             <p style={styles.sectionDescription}>
-              Adjust the template defaults to fit your race.
+              {isBeginnerTemplate
+                ? 'Set your Sunday start and race date. This beginner plan uses three sessions each week.'
+                : 'Adjust the template defaults to fit your race.'}
             </p>
 
             {submitError && (
@@ -923,6 +977,43 @@ export default function Plans() {
                 </p>
               )}
             </div>
+
+            {isBeginnerTemplate && (
+              <div style={styles.field}>
+                <label htmlFor="plan-start-date" style={styles.label}>
+                  Plan start date
+                </label>
+                <input
+                  id="plan-start-date"
+                  className="cadence-plans-input"
+                  style={{
+                    ...styles.input,
+                    ...(errors.startDate ? styles.inputInvalid : {}),
+                    ...(submitting ? styles.inputDisabled : {}),
+                  }}
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    clearError('startDate');
+                    setSubmitError(null);
+                  }}
+                  min={today}
+                  required
+                  disabled={submitting}
+                  aria-invalid={Boolean(errors.startDate)}
+                  aria-describedby={`plan-start-date-help${errors.startDate ? ' plan-start-date-error' : ''}`}
+                />
+                <p id="plan-start-date-help" style={styles.fieldHelp}>
+                  Sunday in UTC. The beginner schedule runs Monday, Wednesday, and Friday.
+                </p>
+                {errors.startDate && (
+                  <p id="plan-start-date-error" style={styles.fieldError}>
+                    {errors.startDate}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div style={styles.field}>
               <label htmlFor="plan-race-date" style={styles.label}>
@@ -967,7 +1058,7 @@ export default function Plans() {
                   style={{
                     ...styles.input,
                     ...(errors.daysPerWeek ? styles.inputInvalid : {}),
-                    ...(submitting ? styles.inputDisabled : {}),
+                    ...(isBeginnerTemplate || submitting ? styles.inputDisabled : {}),
                   }}
                   type="number"
                   inputMode="numeric"
@@ -981,12 +1072,15 @@ export default function Plans() {
                   max={7}
                   step={1}
                   required
+                  readOnly={isBeginnerTemplate}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.daysPerWeek)}
                   aria-describedby={`plan-days-help${errors.daysPerWeek ? ' plan-days-error' : ''}`}
                 />
                 <p id="plan-days-help" style={styles.fieldHelp}>
-                  Whole number, 2–7.
+                  {isBeginnerTemplate
+                    ? `Fixed at 3 sessions for ${selectedTemplate?.generatorVersion}.`
+                    : 'Whole number, 2–7.'}
                 </p>
                 {errors.daysPerWeek && (
                   <p id="plan-days-error" style={styles.fieldError}>

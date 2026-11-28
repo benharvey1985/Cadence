@@ -1,368 +1,384 @@
-import { useState, useCallback } from 'react';
-import { format } from 'date-fns';
-import { api } from '../api/client';
-
-interface WorkoutActual {
-  id: string;
-  date: string;
-  distanceKm: string;
-  durationMinutes: number;
-  perceivedEffort: number | null;
-  notes: string | null;
-}
-
-interface Workout {
-  id: string;
-  dayIndex: number;
-  workoutType: string;
-  description: string;
-  distanceKm: string | null;
-  durationMinutes: number | null;
-  paceTarget: string | null;
-  status: 'planned' | 'logged';
-  actual: WorkoutActual | null;
-}
-
-interface FreeFormLog {
-  id: string;
-  distanceKm: string;
-  durationMinutes: number;
-}
+import type { CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
+import type { FreeFormLog, SafetyLock, ScheduledWorkout } from '../types/training';
+import { formatCalendarDate, formatWorkoutType } from '../utils/training';
+import { PrescriptionSummary } from './PrescriptionSummary';
 
 interface DayCellProps {
   dayName: string;
-  date: Date;
-  workouts: Workout[];
+  date: string;
+  workouts: ScheduledWorkout[];
+  activeSafetyLock?: SafetyLock | null;
   freeFormLogs?: FreeFormLog[];
-  onWorkoutLogged?: () => void;
   expanded?: boolean;
   onToggleExpand?: () => void;
+  isToday?: boolean;
 }
 
-const cellStyle: Record<string, React.CSSProperties> = {
+const styles: Record<string, CSSProperties> = {
   cell: {
     border: '1px solid var(--color-gray-200)',
     borderRadius: 'var(--radius-md)',
     background: 'var(--color-white)',
-    minHeight: '120px',
+    minWidth: 0,
+    minHeight: '148px',
     display: 'flex',
     flexDirection: 'column',
+    overflow: 'hidden',
+  },
+  today: {
+    borderColor: 'var(--color-primary)',
+    boxShadow: 'inset 0 0 0 1px var(--color-primary)',
   },
   header: {
+    width: '100%',
+    minHeight: '58px',
     padding: '8px 10px',
+    border: 0,
     borderBottom: '1px solid var(--color-gray-100)',
+    background: 'transparent',
+    color: 'inherit',
+    font: 'inherit',
+    textAlign: 'left',
     cursor: 'pointer',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: '6px',
   },
   dayName: {
     fontSize: '11px',
-    fontWeight: 600,
-    textTransform: 'uppercase' as const,
+    fontWeight: 650,
+    textTransform: 'uppercase',
+    letterSpacing: '0.03em',
     color: 'var(--color-gray-600)',
   },
   dayNumber: {
     fontSize: '18px',
+    lineHeight: 1.3,
     fontWeight: 700,
     color: 'var(--color-gray-900)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  todayLabel: {
+    color: 'var(--color-primary)',
+    fontSize: '10px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.03em',
+  },
+  detailsLabel: {
+    color: 'var(--color-gray-600)',
+    fontSize: '10px',
+    fontWeight: 600,
   },
   workoutList: {
-    padding: '6px 8px',
+    padding: '7px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '7px',
     flex: 1,
   },
   workoutItem: {
-    padding: '4px 6px',
+    padding: '7px',
     borderRadius: 'var(--radius-sm)',
     fontSize: '12px',
     lineHeight: 1.4,
+    minWidth: 0,
+  },
+  planned: {
+    background: 'var(--color-gray-100)',
+    color: 'var(--color-gray-900)',
+  },
+  completed: {
+    background: 'var(--color-green-light)',
+    color: 'var(--color-green)',
+  },
+  partial: {
+    background: 'var(--color-amber-light)',
+    color: 'var(--color-amber)',
+  },
+  skipped: {
+    background: 'var(--color-gray-100)',
+    color: 'var(--color-gray-600)',
+  },
+  rest: {
+    padding: '4px 2px',
+    color: 'var(--color-gray-600)',
+  },
+  titleRow: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '3px 6px',
+    marginBottom: '4px',
   },
   workoutType: {
-    fontWeight: 600,
+    fontWeight: 700,
     fontSize: '11px',
-    textTransform: 'uppercase' as const,
+    textTransform: 'uppercase',
+    letterSpacing: '0.02em',
   },
-  metaRow: {
-    display: 'flex',
+  status: {
+    fontSize: '10px',
+    lineHeight: 1.3,
+    fontWeight: 700,
+  },
+  meta: {
+    color: 'inherit',
+    fontSize: '11px',
+    lineHeight: 1.45,
+  },
+  actual: {
+    marginTop: '5px',
+    paddingTop: '5px',
+    borderTop: '1px solid currentColor',
+    fontSize: '11px',
+    lineHeight: 1.45,
+  },
+  safetyText: {
+    color: 'var(--color-red)',
+    fontWeight: 600,
+  },
+  clearedSafetyText: {
+    color: 'var(--color-gray-600)',
+    fontWeight: 600,
+  },
+  logLink: {
+    display: 'inline-flex',
     alignItems: 'center',
-    gap: '6px',
-    marginTop: '2px',
-  },
-  checkbox: {
-    width: '14px',
-    height: '14px',
-    cursor: 'pointer',
-    accentColor: 'var(--color-green)',
-  } as React.CSSProperties,
-  skipButton: {
-    fontSize: '10px',
-    color: 'var(--color-gray-400)',
-    cursor: 'pointer',
-    background: 'none',
-    border: 'none',
-    textDecoration: 'underline',
-    padding: 0,
-  },
-  expanded: {
-    padding: '8px 10px',
-    borderTop: '1px solid var(--color-gray-100)',
-    fontSize: '12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  },
-  spinner: {
-    fontSize: '10px',
+    minHeight: '32px',
+    marginTop: '7px',
     color: 'var(--color-primary)',
-    marginLeft: '4px',
-  },
-  error: {
-    fontSize: '10px',
-    color: '#dc2626',
-    marginTop: '2px',
+    fontSize: '11px',
+    lineHeight: 1.4,
+    fontWeight: 650,
+    textUnderlineOffset: '3px',
   },
   freeFormTitle: {
-    fontWeight: 600,
+    fontWeight: 650,
     fontSize: '11px',
     color: 'var(--color-gray-600)',
-    marginTop: '4px',
   },
-  chevron: {
+  expanded: {
+    padding: '10px',
+    borderTop: '1px solid var(--color-gray-100)',
+    background: 'var(--color-gray-50)',
     fontSize: '12px',
-    color: 'var(--color-gray-400)',
-    transition: 'transform 0.2s',
-  } as React.CSSProperties,
+    lineHeight: 1.5,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  expandedWorkout: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+    minWidth: 0,
+  },
+  expandedLabel: {
+    color: 'var(--color-gray-600)',
+    fontSize: '11px',
+    fontWeight: 600,
+  },
+  freeFormLink: {
+    color: 'var(--color-primary)',
+    fontSize: '11px',
+    lineHeight: 1.4,
+    fontWeight: 650,
+    minHeight: '32px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    textUnderlineOffset: '3px',
+  },
 };
+
+function outcomeLabel(workout: ScheduledWorkout): string {
+  if (workout.status === 'skipped' || workout.outcome === 'skipped') return 'Skipped';
+  if (workout.outcome === 'partial') return 'Partial';
+  if (workout.outcome === 'completed') return 'Completed';
+  if (workout.status === 'logged') return 'Logged';
+  return 'Planned';
+}
+
+function workoutTone(workout: ScheduledWorkout): CSSProperties {
+  if (workout.status === 'skipped' || workout.outcome === 'skipped') return styles.skipped;
+  if (workout.outcome === 'partial') return styles.partial;
+  if (workout.status === 'logged') return styles.completed;
+  return styles.planned;
+}
 
 export function DayCell({
   dayName,
   date,
   workouts,
+  activeSafetyLock = null,
   freeFormLogs = [],
-  onWorkoutLogged,
   expanded = false,
   onToggleExpand,
+  isToday = false,
 }: DayCellProps) {
-  const [loggingIds, setLoggingIds] = useState<Set<string>>(new Set());
-  const [errorIds, setErrorIds] = useState<Set<string>>(new Set());
-
-  const dateStr = format(date, 'yyyy-MM-dd');
-
-  const handleQuickDone = useCallback(
-    async (workout: Workout) => {
-      setLoggingIds((prev) => new Set(prev).add(workout.id));
-      setErrorIds((prev) => {
-        const next = new Set(prev);
-        next.delete(workout.id);
-        return next;
-      });
-      try {
-        await api.post('/api/workouts', {
-          planWorkoutId: workout.id,
-          date: dateStr,
-          distanceKm: Number(workout.distanceKm) || 0,
-          durationMinutes: workout.durationMinutes || 0,
-        });
-        onWorkoutLogged?.();
-      } catch {
-        setLoggingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(workout.id);
-          return next;
-        });
-        setErrorIds((prev) => new Set(prev).add(workout.id));
-      }
-    },
-    [dateStr, onWorkoutLogged],
-  );
-
-  const handleSkip = useCallback(
-    async (workout: Workout) => {
-      setLoggingIds((prev) => new Set(prev).add(workout.id));
-      try {
-        await api.post('/api/workouts', {
-          planWorkoutId: workout.id,
-          date: dateStr,
-          distanceKm: 0,
-          durationMinutes: 0,
-          skipped: true,
-        });
-        onWorkoutLogged?.();
-      } catch {
-        setLoggingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(workout.id);
-          return next;
-        });
-      }
-    },
-    [dateStr, onWorkoutLogged],
-  );
-
-  const allFreeForm = freeFormLogs.length > 0;
+  const detailsId = `day-details-${date}`;
+  const dateNumber = date.slice(8, 10);
+  const fullDate = formatCalendarDate(date);
 
   return (
-    <div style={cellStyle.cell}>
-      <div style={cellStyle.header} onClick={onToggleExpand} role="button" tabIndex={0}>
-        <div>
-          <div style={cellStyle.dayName}>{dayName}</div>
-          <div style={cellStyle.dayNumber}>{format(date, 'd')}</div>
-        </div>
-        <span
-          style={{
-            ...cellStyle.chevron,
-            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-          }}
-        >
-          ▼
+    <div
+      style={{ ...styles.cell, ...(isToday ? styles.today : {}) }}
+      role="listitem"
+      aria-label={`${dayName}, ${fullDate}${isToday ? ', today' : ''}`}
+    >
+      <button
+        type="button"
+        style={styles.header}
+        onClick={onToggleExpand}
+        aria-expanded={expanded}
+        aria-controls={detailsId}
+        aria-label={`${expanded ? 'Hide' : 'Show'} details for ${dayName}, ${fullDate}`}
+      >
+        <span>
+          <span style={{ ...styles.dayName, display: 'block' }}>
+            {dayName}{isToday && <span style={styles.todayLabel}> · Today</span>}
+          </span>
+          <time style={styles.dayNumber} dateTime={date}>{Number(dateNumber)}</time>
         </span>
-      </div>
+        <span style={styles.detailsLabel}>{expanded ? 'Hide' : 'Details'}</span>
+      </button>
 
-      <div style={cellStyle.workoutList}>
+      <div style={styles.workoutList}>
         {workouts.map((workout) => {
-          const isLogged = workout.status === 'logged';
-          const isSkipped = workout.actual?.distanceKm === '0' && workout.actual?.durationMinutes === 0;
-          const isLogging = loggingIds.has(workout.id);
-          const hasError = errorIds.has(workout.id);
+          const isRest = workout.workoutType === 'rest';
+          const isPlannedSession = workout.status === 'planned' && !isRest;
+          const plannedMinutes = workout.plannedDurationMinutes
+            ?? workout.plannedDuration
+            ?? workout.durationMinutes;
+          const plannedDistance = workout.plannedDistanceKm ?? workout.distanceKm;
+          const actual = workout.actual;
+          const logDate = workout.scheduledDate ?? date;
+          const isActiveLockSource = Boolean(
+            actual && activeSafetyLock && actual.id === activeSafetyLock.sourceLogId,
+          );
+
+          if (isRest) {
+            return (
+              <div key={workout.id} style={{ ...styles.workoutItem, ...styles.rest }}>
+                <span style={styles.workoutType}>Rest day</span>
+              </div>
+            );
+          }
 
           return (
-            <div
-              key={workout.id}
-              style={{
-                ...cellStyle.workoutItem,
-                background: isLogged
-                  ? 'var(--color-green-light)'
-                  : 'var(--color-gray-100)',
-                textDecoration: isSkipped ? 'line-through' : 'none',
-                color: isSkipped ? 'var(--color-gray-400)' : undefined,
-              }}
-            >
-              <div style={cellStyle.workoutType}>
-                {/* Inline Done checkbox (D-41) for planned workouts */}
-                {!isLogged && (
-                  <input
-                    type="checkbox"
-                    style={cellStyle.checkbox}
-                    checked={false}
-                    onChange={() => handleQuickDone(workout)}
-                    disabled={isLogging}
-                    title="Mark as done"
-                  />
-                )}{' '}
-                {workout.workoutType}
-                {isLogging && <span style={cellStyle.spinner}>logging...</span>}
-                {hasError && <span style={cellStyle.error}>error</span>}
+            <div key={workout.id} style={{ ...styles.workoutItem, ...workoutTone(workout) }}>
+              <div style={styles.titleRow}>
+                <span style={styles.workoutType}>{formatWorkoutType(workout.workoutType)}</span>
+                <span style={styles.status}>{outcomeLabel(workout)}</span>
               </div>
 
-              <div
-                style={{
-                  ...cellStyle.metaRow,
-                  color: isLogged || isSkipped ? 'var(--color-green)' : 'var(--color-gray-400)',
-                }}
-              >
-                <span>{workout.description}</span>
-                {workout.distanceKm && <span>{workout.distanceKm} km</span>}
-                {workout.durationMinutes && <span>{workout.durationMinutes} min</span>}
-              </div>
-
-              {/* Show actual values when logged */}
-              {isLogged && workout.actual && (
-                <div style={{ ...cellStyle.metaRow, color: 'var(--color-green)', fontSize: '11px' }}>
-                  ✓ {workout.actual.distanceKm} km / {workout.actual.durationMinutes} min
+              {workout.prescription ? (
+                <PrescriptionSummary
+                  prescription={workout.prescription}
+                  plannedDurationMinutes={plannedMinutes}
+                />
+              ) : (
+                <div style={styles.meta}>
+                  {workout.description}
+                  {(plannedDistance || plannedMinutes) && (
+                    <div>
+                      {plannedDistance && `${plannedDistance} km`}
+                      {plannedDistance && plannedMinutes ? ' · ' : ''}
+                      {plannedMinutes ? `${plannedMinutes} min` : ''}
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Skip button for planned workouts (D-41) */}
-              {!isLogged && !isSkipped && (
-                <button
-                  style={cellStyle.skipButton}
-                  onClick={() => handleSkip(workout)}
-                  disabled={isLogging}
+              {actual && workout.outcome !== 'skipped' && (
+                <div style={styles.actual}>
+                  Actual: {actual.distanceKm !== null ? `${actual.distanceKm} km · ` : ''}{actual.durationMinutes} min
+                  {actual.perceivedEffort !== null && ` · RPE ${actual.perceivedEffort}/10`}
+                  {(actual.painFlag || actual.illnessFlag) && (
+                    <div style={isActiveLockSource ? styles.safetyText : styles.clearedSafetyText}>
+                      {actual.painFlag ? 'Pain reported' : ''}
+                      {actual.painFlag && actual.illnessFlag ? ' · ' : ''}
+                      {actual.illnessFlag ? 'Illness reported' : ''}
+                      {` · ${isActiveLockSource ? 'safety lock active' : 'lock cleared'}`}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {workout.outcome === 'skipped' && (
+                <div style={styles.meta}>
+                  {workout.checkIn.skipReason ? `Reason: ${workout.checkIn.skipReason}` : 'No run metrics logged.'}
+                </div>
+              )}
+
+              {isPlannedSession && (
+                <Link
+                  to={`/log/${workout.id}?date=${logDate}`}
+                  className="cadence-operate-focus"
+                  style={styles.logLink}
+                  aria-label={`Log ${formatWorkoutType(workout.workoutType)} for ${fullDate}`}
                 >
-                  Skip
-                </button>
+                  Log outcome
+                </Link>
               )}
             </div>
           );
         })}
 
-        {allFreeForm && (
-          <div style={cellStyle.freeFormTitle}>Free-form logs</div>
-        )}
-
+        {freeFormLogs.length > 0 && <div style={styles.freeFormTitle}>Free-form logs</div>}
         {freeFormLogs.map((log) => (
-          <div
-            key={log.id}
-            style={{
-              ...cellStyle.workoutItem,
-              background: 'var(--color-green-light)',
-            }}
-          >
-            <div style={{ color: 'var(--color-green)', fontSize: '11px' }}>
-              ✓ {log.distanceKm} km / {log.durationMinutes} min
-            </div>
+          <div key={log.id} style={{ ...styles.workoutItem, ...styles.completed }}>
+            <div style={styles.workoutType}>Free-form</div>
+            <div>{log.distanceKm} km · {log.durationMinutes} min</div>
           </div>
         ))}
 
         {workouts.length === 0 && freeFormLogs.length === 0 && (
-          <div style={{ fontSize: '11px', color: 'var(--color-gray-400)', padding: '4px 0' }}>
-            Rest day
-          </div>
+          <div style={{ ...styles.workoutItem, ...styles.rest }}>Rest day</div>
         )}
       </div>
 
-      {/* Expanded detail view (D-42) */}
       {expanded && (
-        <div style={cellStyle.expanded}>
-          {workouts.map((w) => (
-            <div key={w.id}>
-              <strong>{w.workoutType}:</strong> {w.description}
-              {w.distanceKm && <div>Distance: {w.distanceKm} km</div>}
-              {w.durationMinutes && <div>Duration: {w.durationMinutes} min</div>}
-              {w.paceTarget && <div>Pace target: {w.paceTarget}</div>}
-              {w.actual && (
-                <div style={{ color: 'var(--color-green)' }}>
-                  Actual: {w.actual.distanceKm} km / {w.actual.durationMinutes} min
-                  {w.actual.perceivedEffort && ` | Effort: ${w.actual.perceivedEffort}/10`}
-                  {w.actual.notes && ` | ${w.actual.notes}`}
+        <div id={detailsId} style={styles.expanded}>
+          {workouts.map((workout) => (
+            <div key={workout.id} style={styles.expandedWorkout}>
+              <strong>{formatWorkoutType(workout.workoutType)}</strong>
+              {workout.description && workout.workoutType !== 'rest' && <span>{workout.description}</span>}
+              {workout.prescription && (
+                <PrescriptionSummary
+                  prescription={workout.prescription}
+                  plannedDurationMinutes={workout.plannedDurationMinutes}
+                />
+              )}
+              {workout.paceTarget && <span>Pace target: {workout.paceTarget}</span>}
+              {workout.actual && (
+                <div>
+                  <span style={styles.expandedLabel}>Outcome: </span>{outcomeLabel(workout)}
+                  {workout.outcome !== 'skipped' && (
+                    <div>
+                      {workout.actual.distanceKm !== null && `${workout.actual.distanceKm} km · `}
+                      {workout.actual.durationMinutes} min
+                      {workout.checkIn.perceivedEffort !== null && ` · RPE ${workout.checkIn.perceivedEffort}/10`}
+                      {workout.checkIn.soreness !== null && ` · Soreness ${workout.checkIn.soreness}/10`}
+                    </div>
+                  )}
+                  {workout.actual.notes && <div>{workout.actual.notes}</div>}
                 </div>
               )}
-              <a
-                href={`/log/${w.id}`}
-                style={{ color: 'var(--color-primary)', fontSize: '11px' }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.location.href = `/log/${w.id}`;
-                }}
-              >
-                View Details →
-              </a>
             </div>
           ))}
           {freeFormLogs.map((log) => (
             <div key={log.id}>
-              <div style={{ color: 'var(--color-green)' }}>
-                Free-form: {log.distanceKm} km / {log.durationMinutes} min
-              </div>
+              <strong>Free-form:</strong> {log.distanceKm} km · {log.durationMinutes} min
+              {log.notes ? ` · ${log.notes}` : ''}
             </div>
           ))}
-          <a
-            href={`/log?date=${dateStr}`}
-            style={{
-              color: 'var(--color-primary)',
-              fontSize: '11px',
-              fontWeight: 600,
-            }}
-            onClick={(e) => {
-              e.preventDefault();
-              window.location.href = `/log?date=${dateStr}`;
-            }}
-          >
-            + Log Workout
-          </a>
+          <Link to={`/log?date=${date}`} style={styles.freeFormLink}>
+            Log a free-form workout
+          </Link>
         </div>
       )}
     </div>

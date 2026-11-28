@@ -1,79 +1,135 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { format, startOfWeek } from 'date-fns';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { WorkoutForm, type WorkoutFormData } from '../components/WorkoutForm';
+import {
+  BeginnerWorkoutForm,
+  type BeginnerWorkoutFormData,
+} from '../components/BeginnerWorkoutForm';
+import type { ScheduledWorkout, WorkoutPrescription } from '../types/training';
+import {
+  addUtcDays,
+  formatCalendarDate,
+  getErrorMessage,
+  getUtcDateString,
+  getUtcWeekStartForDate,
+  isValidUtcDateString,
+} from '../utils/training';
 
-interface WeeklyWorkout {
-  id: string;
-  dayIndex: number;
-  workoutType: string;
-  description: string;
-  distanceKm: string | null;
-  durationMinutes: number | null;
-  paceTarget: string | null;
-  status: 'planned' | 'logged';
+interface PlannedWorkoutValues {
+  planWorkoutId: string | null;
+  date: string;
+  distanceKm?: number | null;
+  durationMinutes?: number | null;
+  perceivedEffort?: number | null;
+  notes?: string | null;
+  description?: string;
+  prescription?: WorkoutPrescription | null;
+  plannedDurationMinutes?: number | null;
 }
 
-interface WeeklyData {
-  weekStart: string;
-  days: WeeklyWorkout[];
+interface WeeklyLookup {
+  days: ScheduledWorkout[];
 }
 
-const pageStyle: Record<string, React.CSSProperties> = {
+const pageStyle: Record<string, CSSProperties> = {
   container: {
-    maxWidth: '520px',
+    maxWidth: '640px',
     margin: '0 auto',
   },
   title: {
-    fontSize: '20px',
+    fontSize: '22px',
+    lineHeight: 1.3,
     fontWeight: 700,
+    letterSpacing: '-0.01em',
     color: 'var(--color-gray-900)',
+    marginBottom: '6px',
+  },
+  subtitle: {
+    color: 'var(--color-gray-600)',
+    fontSize: '13px',
+    lineHeight: 1.5,
     marginBottom: '20px',
   },
   loading: {
-    textAlign: 'center' as const,
-    padding: '48px',
-    color: 'var(--color-gray-600)',
+    padding: '24px',
+    border: '1px solid var(--color-gray-200)',
+    borderRadius: 'var(--radius-lg)',
+    background: 'var(--color-white)',
+  },
+  skeleton: {
+    display: 'block',
+    height: '14px',
+    borderRadius: 'var(--radius-sm)',
+    background: 'var(--color-gray-200)',
+    animation: 'cadence-operate-pulse 1.4s ease-in-out infinite',
   },
   error: {
-    padding: '12px 16px',
-    background: '#fef2f2',
-    color: '#dc2626',
+    padding: '12px 14px',
+    background: 'var(--color-red-light)',
+    color: 'var(--color-red)',
+    border: '1px solid var(--color-border-red)',
     borderRadius: 'var(--radius-md)',
-    fontSize: '14px',
+    fontSize: '13px',
+    lineHeight: 1.5,
     marginBottom: '16px',
   },
   searchError: {
-    padding: '12px 16px',
-    background: '#fef2f2',
-    color: '#dc2626',
+    padding: '14px 16px',
+    background: 'var(--color-red-light)',
+    color: 'var(--color-red)',
+    border: '1px solid var(--color-border-red)',
     borderRadius: 'var(--radius-md)',
-    fontSize: '14px',
+    fontSize: '13px',
+    lineHeight: 1.5,
+  },
+  retry: {
+    minHeight: '36px',
+    marginTop: '12px',
+    padding: '7px 12px',
+    border: '1px solid var(--color-red)',
+    borderRadius: 'var(--radius-md)',
+    background: 'var(--color-white)',
+    color: 'var(--color-red)',
+    fontSize: '13px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  freeFormLink: {
+    display: 'inline-block',
+    marginTop: '12px',
+    color: 'var(--color-primary)',
+    fontSize: '13px',
+    fontWeight: 600,
+    textUnderlineOffset: '3px',
   },
 };
 
 export default function LogWorkout() {
   const { planWorkoutId } = useParams<{ planWorkoutId?: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const requestedDate = searchParams.get('date');
+  const contextDate = requestedDate && isValidUtcDateString(requestedDate)
+    ? requestedDate
+    : getUtcDateString();
 
-  const [initialValues, setInitialValues] = useState<{
-    planWorkoutId?: string | null;
-    date?: string;
-    distanceKm?: number | null;
-    durationMinutes?: number | null;
-    perceivedEffort?: number | null;
-    notes?: string | null;
-    description?: string;
-  } | null>(planWorkoutId ? null : { planWorkoutId: null });
-
-  const [loadingPlan, setLoadingPlan] = useState(!!planWorkoutId);
+  const [initialValues, setInitialValues] = useState<PlannedWorkoutValues | null>(
+    planWorkoutId ? null : { planWorkoutId: null, date: contextDate },
+  );
+  const [loadingPlan, setLoadingPlan] = useState(Boolean(planWorkoutId));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Fetch planned workout details when planWorkoutId is present
   useEffect(() => {
-    if (!planWorkoutId) return;
+    const targetWorkoutId = planWorkoutId ?? '';
+    if (!targetWorkoutId) {
+      setInitialValues({ planWorkoutId: null, date: contextDate });
+      setLoadingPlan(false);
+      setLoadError(null);
+      return;
+    }
 
     let cancelled = false;
 
@@ -81,74 +137,63 @@ export default function LogWorkout() {
       setLoadingPlan(true);
       setLoadError(null);
       try {
-        const today = new Date();
-        const weekStart = startOfWeek(today, { weekStartsOn: 0 });
-        const dateStr = format(weekStart, 'yyyy-MM-dd');
+        const requestedWeekStart = getUtcWeekStartForDate(contextDate);
+        const candidateWeeks = [
+          requestedWeekStart,
+          addUtcDays(requestedWeekStart, -7),
+          addUtcDays(requestedWeekStart, 7),
+        ];
+        let planned: ScheduledWorkout | undefined;
+        let matchedWeekStart = requestedWeekStart;
 
-        // Fetch weekly data to find the planned workout
-        const response = await api.get<WeeklyData>(`/workouts/weekly?date=${dateStr}`);
+        for (const weekStart of candidateWeeks) {
+          const response = await api.get<WeeklyLookup>(`/workouts/weekly?date=${weekStart}`);
+          planned = response.data.days.find((workout) => workout.id === targetWorkoutId);
+          if (planned) {
+            matchedWeekStart = weekStart;
+            break;
+          }
+          if (cancelled) return;
+        }
 
         if (cancelled) return;
-
-        const allDays = response.data.days || [];
-        const planned = allDays.find((w) => w.id === planWorkoutId);
-
-        if (planned) {
-          // Compute the date from weekStart + dayIndex
-          const workoutDate = new Date(weekStart);
-          workoutDate.setDate(workoutDate.getDate() + planned.dayIndex);
-
-          setInitialValues({
-            planWorkoutId,
-            date: format(workoutDate, 'yyyy-MM-dd'),
-            distanceKm: planned.distanceKm ? Number(planned.distanceKm) : null,
-            durationMinutes: planned.durationMinutes,
-            description: `${planned.workoutType}: ${planned.description}`,
-          });
-        } else {
-          // Try previous/next weeks to find the workout
-          // For now, just set date to today with no prefilled values
-          setInitialValues({
-            planWorkoutId,
-            date: format(today, 'yyyy-MM-dd'),
-            description: 'Planned workout',
-          });
+        if (!planned) {
+          throw new Error('This planned workout could not be found in the surrounding weeks.');
         }
-      } catch (err: unknown) {
+
+        const scheduledDate = planned.scheduledDate ?? addUtcDays(matchedWeekStart, planned.dayIndex);
+        setInitialValues({
+          planWorkoutId: targetWorkoutId,
+          date: scheduledDate,
+          distanceKm: planned.distanceKm ? Number(planned.distanceKm) : null,
+          durationMinutes: planned.durationMinutes,
+          description: `${planned.workoutType}: ${planned.description ?? ''}`.trim(),
+          prescription: planned.prescription,
+          plannedDurationMinutes: planned.plannedDurationMinutes,
+        });
+      } catch (error: unknown) {
         if (!cancelled) {
-          const msg =
-            err && typeof err === 'object' && 'message' in err
-              ? (err as { message: string }).message
-              : 'Failed to load planned workout';
-          setLoadError(msg);
-          setInitialValues({ planWorkoutId, date: format(new Date(), 'yyyy-MM-dd') });
+          setLoadError(getErrorMessage(error, 'The planned workout could not be loaded.'));
+          setInitialValues(null);
         }
       } finally {
         if (!cancelled) setLoadingPlan(false);
       }
     }
 
-    fetchPlannedWorkout();
-
+    void fetchPlannedWorkout();
     return () => {
       cancelled = true;
     };
-  }, [planWorkoutId]);
+  }, [planWorkoutId, contextDate, reloadKey]);
 
-  async function handleSubmit(data: WorkoutFormData) {
+  async function handleSubmit(data: WorkoutFormData | BeginnerWorkoutFormData) {
     setSubmitError(null);
     try {
-      await api.post('/api/workouts', {
-        ...data,
-        planWorkoutId: planWorkoutId || null,
-      });
+      await api.post('/workouts', data);
       navigate('/week');
-    } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : 'Failed to save workout';
-      setSubmitError(msg);
+    } catch (error: unknown) {
+      setSubmitError(getErrorMessage(error, 'The workout could not be saved. Try again.'));
     }
   }
 
@@ -156,26 +201,39 @@ export default function LogWorkout() {
     navigate('/week');
   }
 
-  // Loading state while fetching planned workout
   if (loadingPlan) {
     return (
       <div style={pageStyle.container}>
-        <h1 style={pageStyle.title}>Log Workout</h1>
-        <div style={pageStyle.loading}>Loading planned workout...</div>
+        <h1 style={pageStyle.title}>Log planned workout</h1>
+        <p style={pageStyle.subtitle}>Loading the scheduled session and its prescription.</p>
+        <div style={pageStyle.loading} aria-busy="true" role="status">
+          <span className="cadence-operate-skeleton" style={{ ...pageStyle.skeleton, width: '60%', height: '20px', marginBottom: '20px' }} />
+          <span className="cadence-operate-skeleton" style={{ ...pageStyle.skeleton, width: '100%', height: '42px', marginBottom: '14px' }} />
+          <span className="cadence-operate-skeleton" style={{ ...pageStyle.skeleton, width: '80%', height: '42px' }} />
+        </div>
       </div>
     );
   }
 
-  // Error fetching planned workout
   if (loadError && !initialValues) {
     return (
       <div style={pageStyle.container}>
-        <h1 style={pageStyle.title}>Log Workout</h1>
-        <div style={pageStyle.loading}>
-          <div style={pageStyle.searchError}>{loadError}</div>
-          <p style={{ marginTop: '12px', color: 'var(--color-gray-600)' }}>
-            Could not load planned workout details. Try logging as a free-form workout instead.
-          </p>
+        <h1 style={pageStyle.title}>Log planned workout</h1>
+        <div style={pageStyle.searchError} role="alert">
+          {loadError} Try again, or log this run as a free-form workout.
+          <div>
+            <button
+              type="button"
+              className="cadence-operate-focus"
+              style={pageStyle.retry}
+              onClick={() => setReloadKey((current) => current + 1)}
+            >
+              Try again
+            </button>
+          </div>
+          <Link to={`/log?date=${contextDate}`} style={pageStyle.freeFormLink}>
+            Log a free-form workout instead
+          </Link>
         </div>
       </div>
     );
@@ -184,17 +242,33 @@ export default function LogWorkout() {
   return (
     <div style={pageStyle.container}>
       <h1 style={pageStyle.title}>
-        {planWorkoutId ? 'Log Planned Workout' : 'Log Workout'}
+        {planWorkoutId ? 'Log planned workout' : 'Log workout'}
       </h1>
+      <p style={pageStyle.subtitle}>
+        {initialValues?.prescription
+          ? `Record the outcome for ${formatCalendarDate(initialValues.date)}. Your check-in guides the next recommendation.`
+          : 'Record distance, duration, and any details you want to keep.'}
+      </p>
 
-      {submitError && <div style={pageStyle.error}>{submitError}</div>}
+      {submitError && <div style={pageStyle.error} role="alert">{submitError}</div>}
 
-      {initialValues && (
+      {initialValues?.prescription && planWorkoutId && (
+        <BeginnerWorkoutForm
+          planWorkoutId={planWorkoutId}
+          date={initialValues.date}
+          prescription={initialValues.prescription}
+          plannedDurationMinutes={initialValues.plannedDurationMinutes}
+          onSubmit={handleSubmit}
+          onCancel={handleCancel}
+        />
+      )}
+
+      {initialValues && !initialValues.prescription && (
         <WorkoutForm
           initialValues={initialValues}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
-          submitLabel={planWorkoutId ? 'Log Planned Workout' : 'Save Workout'}
+          submitLabel={planWorkoutId ? 'Log planned workout' : 'Save workout'}
         />
       )}
     </div>
