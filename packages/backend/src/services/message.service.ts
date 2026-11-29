@@ -1,53 +1,66 @@
-import { eq, and, or, desc, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { messages } from '../db/schema/messages';
+import { users } from '../db/schema/users';
 import { AppError } from '../middleware/error.middleware';
 import type { SendMessageInput } from '../config/schemas';
 
 export class MessageService {
   static async getConversations(userId: string) {
-    // Get all distinct conversation partners with last message time
     const conversationRows = await db.select({
-      partnerId: sql<string>`CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END`,
-      lastMessageAt: sql<string>`MAX(created_at)`,
-      lastMessageBody: sql<string>`,
-        (SELECT body FROM messages m2
-         WHERE (m2.sender_id = messages.sender_id AND m2.receiver_id = messages.receiver_id)
-            OR (m2.sender_id = messages.receiver_id AND m2.receiver_id = messages.sender_id)
-         ORDER BY m2.created_at DESC LIMIT 1
-        )
-      `,
-      unreadCount: sql<number>`COUNT(*) FILTER (WHERE receiver_id = ${userId} AND read_at IS NULL)`,
+      partnerId: sql<string>`partner_id`,
+      lastMessageAt: sql<string>`last_message_at`,
+      lastMessageBody: sql<string>`last_message_body`,
     })
-      .from(messages)
-      .where(
-        or(eq(messages.senderId, userId), eq(messages.receiverId, userId)),
-      )
-      .groupBy(sql`CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END`)
-      .orderBy(desc(sql`MAX(created_at)`)) as any;
+      .from(sql`
+        (SELECT DISTINCT ON (partner_id) partner_id, created_at AS last_message_at, body AS last_message_body
+         FROM (
+           SELECT CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END AS partner_id,
+                  created_at, body
+           FROM messages
+           WHERE sender_id = ${userId} OR receiver_id = ${userId}
+         ) AS user_messages
+         ORDER BY partner_id, created_at DESC
+        ) AS latest_messages
+      `)
+      .orderBy(desc(sql`last_message_at`));
 
-    // Enrich with user info
-    const enriched = await Promise.all(
-      conversationRows.map(async (row: any) => {
-        const [user] = await db.select({
-          id: sql`id`,
-          name: sql`name`,
-          email: sql`email`,
-        })
-          .from(sql`users`)
-          .where(sql`id = ${row.partnerId}`)
-          .limit(1) as any;
+    if (conversationRows.length === 0) return [];
 
-        return {
-          partner: user,
-          lastMessageAt: row.lastMessageAt,
-          lastMessageBody: row.lastMessageBody,
-          unreadCount: Number(row.unreadCount),
-        };
-      }),
+    const [unreadRows, partners] = await Promise.all([
+      db.select({
+        partnerId: sql<string>`partner_id`,
+        unreadCount: sql<number>`COUNT(*)`,
+      })
+        .from(sql`
+          (SELECT sender_id AS partner_id
+           FROM messages
+           WHERE receiver_id = ${userId} AND read_at IS NULL
+          ) AS unread_messages
+        `)
+        .groupBy(sql`partner_id`),
+      db.select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+      })
+        .from(users)
+        .where(inArray(users.id, conversationRows.map((row) => row.partnerId))),
+    ]);
+
+    const unreadByPartner = new Map(
+      unreadRows.map((row) => [row.partnerId, Number(row.unreadCount)]),
     );
+    const partnerById = new Map(partners.map((partner) => [partner.id, partner]));
 
-    return enriched;
+    return conversationRows
+      .map((row) => ({
+        partner: partnerById.get(row.partnerId)!,
+        lastMessageAt: new Date(row.lastMessageAt),
+        lastMessageBody: row.lastMessageBody,
+        unreadCount: unreadByPartner.get(row.partnerId) ?? 0,
+      }))
+      .sort((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
   }
 
   static async getThread(userId: string, otherUserId: string) {
