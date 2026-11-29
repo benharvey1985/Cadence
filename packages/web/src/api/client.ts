@@ -12,16 +12,58 @@ function getToken(): string | null {
 
 async function request<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
-  });
-  const body = await res.json();
-  if (!res.ok) throw { ...body.error, status: res.status };
+  let res: Response;
+
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options?.headers,
+      },
+    });
+  } catch {
+    throw {
+      code: 'NETWORK_ERROR',
+      message: 'Unable to reach Cadence. Check that the backend server is running.',
+    };
+  }
+
+  const responseText = await res.text();
+  let body: ApiResponse<T> | null = null;
+
+  if (responseText.trim()) {
+    try {
+      body = JSON.parse(responseText) as ApiResponse<T>;
+    } catch {
+      throw {
+        code: 'INVALID_JSON_RESPONSE',
+        message: `Cadence returned an unreadable response (HTTP ${res.status}). Try again.`,
+        status: res.status,
+      };
+    }
+  }
+
+  if (!res.ok) {
+    throw {
+      ...(body?.error ?? {
+        code: 'HTTP_ERROR',
+        message: body
+          ? `Request failed (HTTP ${res.status}).`
+          : `Cadence returned an empty response (HTTP ${res.status}). Check that the backend server is running.`,
+      }),
+      status: res.status,
+    };
+  }
+
+  if (!body) {
+    throw {
+      code: 'EMPTY_RESPONSE',
+      message: 'Cadence returned an empty response. Try again.',
+    };
+  }
+
   return body;
 }
 
