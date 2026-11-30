@@ -5,6 +5,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1-7 (shipped 2026-07-18)
+- 🚧 **v1.1 Hardening & Depth** — Phases 8-12 (in progress)
 
 ## Phases
 
@@ -21,7 +22,80 @@
 
 </details>
 
+### 🚧 v1.1 Hardening & Depth (In Progress)
+
+**Milestone Goal:** Harden deployment and test infrastructure, deepen the plan engine, add runner-facing goals/sharing, and improve self-hoster operations.
+
+- [ ] **Phase 8: Test & CI Foundation** - Make the full suite reliable and add missing HTTP coverage plus verification reports
+- [ ] **Phase 9: Plan Engine v2** - Advanced templates, injury/missed-workout-aware adaptation, and race-day pacing
+- [ ] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations
+- [ ] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating
+- [ ] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs
+
+## Phase Details
+
+### Phase 8: Test & CI Foundation
+**Goal**: The test suite is trustworthy enough to build the rest of the milestone on — it completes locally and in CI, covers the plan duplicate endpoint at HTTP level, and every phase leaves a verification report.
+**Depends on**: Nothing (first v1.1 phase; builds on v1.0 codebase)
+**Requirements**: HARD-03, HARD-04, HARD-05
+**Success Criteria** (what must be TRUE):
+  1. The full backend test suite runs to completion locally and in CI without timing out or hanging.
+  2. The plan duplicate endpoint has HTTP-level integration tests covering success, unauthenticated access, and non-owner access.
+  3. Each completed phase directory contains a verification report produced by the standard workflow.
+  4. CI fails visibly and blocks merge when the suite or a verification check fails.
+**Plans**: TBD
+
+### Phase 9: Plan Engine v2
+**Goal**: Runners get deeper, more realistic plans — intermediate/advanced options, adaptation that respects missed workouts and injury signals, and race-day pacing guidance.
+**Depends on**: Phase 8 (reliable tests for engine changes)
+**Requirements**: ENG-01, ENG-02, ENG-03
+**Success Criteria** (what must be TRUE):
+  1. User can choose intermediate and advanced plan templates in addition to the existing beginner templates, and generated plans reflect the selected level.
+  2. Missed workouts and reported injury/pain signals adjust the upcoming schedule without auto-advancing progression.
+  3. Generated plans include race-day pacing guidance derived from the plan's target pace.
+  4. Existing beginner 5K generation and safety-lock behavior still pass their regression tests.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 10: Runner Depth
+**Goal**: Runners can aim at a concrete race time, share plans with each other, and get visible recognition when they hit personal records or streak milestones.
+**Depends on**: Phase 9 (pacing/target pace foundation and adapted schedules)
+**Requirements**: RUN-01, RUN-02, RUN-03
+**Success Criteria** (what must be TRUE):
+  1. User can set a target race time and see projected finish time compared with that target.
+  2. User can share a training plan with another user, producing an independent copy owned by the recipient.
+  3. User sees an in-app celebration when a personal record or running-streak milestone is reached.
+  4. Sharing a plan never mutates the source plan, and a milestone celebration fires once per milestone.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 11: Deployment Hardening
+**Goal**: Self-hosters get production images containing only production dependencies and a Compose stack whose health checks gate dependent startup.
+**Depends on**: Phase 8 (CI can validate image and compose behavior)
+**Requirements**: HARD-01, HARD-02
+**Success Criteria** (what must be TRUE):
+  1. Production images are built from multi-stage Alpine stages and contain only production dependencies.
+  2. Docker Compose health checks gate dependent service startup, so backend/web do not start against an unhealthy database.
+  3. An unhealthy service is surfaced as unhealthy rather than silently running.
+  4. The production container runs as a non-root user and its health endpoint responds.
+**Plans**: TBD
+
+### Phase 12: Ops & Observability
+**Goal**: Self-hosters can recover from backups, upgrade between releases safely, and monitor the running system without external services.
+**Depends on**: Phase 11 (deployment surfaces and health checks in place)
+**Requirements**: OPS-01, OPS-02, OPS-03
+**Success Criteria** (what must be TRUE):
+  1. Admin can restore the database from a selected backup, and the app serves restored data afterward.
+  2. The upgrade/migration path between releases is documented and automated, covering fresh, legacy, adoption, and no-op runs.
+  3. Self-hosters can read a health/metrics endpoint exposing database, process, and request signals, with structured logs.
+  4. Restore rejects a missing or invalid backup with a clear error and leaves the current database untouched.
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -32,7 +106,12 @@
 | 5 — Offline Sync | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 6 — Social Features | v1.0 | 2/2 | Complete | 2026-07-18 |
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
+| 8 — Test & CI Foundation | v1.1 | 0/? | Not started | - |
+| 9 — Plan Engine v2 | v1.1 | 0/? | Not started | - |
+| 10 — Runner Depth | v1.1 | 0/? | Not started | - |
+| 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
+| 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
 ---
 
-*Roadmap updated: 2026-07-18 after v1.0 milestone*
+*Roadmap updated: 2026-11-30 for v1.1 milestone*

@@ -6,7 +6,7 @@ status: planning
 last_updated: "2026-11-30T21:12:17.412Z"
 last_activity: 2026-11-30
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -16,15 +16,14 @@ progress:
 # STATE: Cadence
 
 **Last updated:** 2026-11-30
-**Current state:** v1.1 milestone — defining requirements
+**Current state:** v1.1 milestone — roadmap created, ready to plan Phase 8
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — in planning
-**License:** MIT
+**Milestone:** v1.1 Hardening & Depth — in planning (roadmap ready) · MIT license
 
 ### Key Constraints
 
@@ -37,21 +36,22 @@ progress:
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-30 — Milestone v1.1 started
+Phase: 8 of 12 (Test & CI Foundation)
+Plan: — (not planned)
+Status: Ready to plan
+Last activity: 2026-11-30 — v1.1 roadmap created (Phases 8-12)
+
+Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
-| **Requirements shipped** | 31/31 |
-| **Phases completed** | 7/7 |
-| **Plans completed** | 14/14 |
-| **Tests passing** | 229 |
+| **v1.1 requirements** | 14/14 mapped to phases |
+| **v1.1 phases completed** | 0/5 |
+| **Plans completed (v1.1)** | 0 |
+| **Tests passing (v1.0 baseline)** | 229 |
 | **Source files** | 166 |
-| **Git commits** | 72 |
 
 ---
 
@@ -59,11 +59,7 @@ Last activity: 2026-11-30 — Milestone v1.1 started
 
 ### Active Decisions
 
-All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisions with ✓ Good outcomes).
-
-### Open Decisions
-
-None — v1.1 scope confirmed (hardening, runner features, plan engine v2, ops).
+All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisions with ✓ Good outcomes). No open decisions — v1.1 scope confirmed (hardening, runner features, plan engine v2, ops).
 
 ### Blockers
 
@@ -73,9 +69,11 @@ None.
 
 | Item | Source | Severity | Phase to Address |
 |------|--------|----------|------------------|
-| Docker multi-stage alpine build details | DOCKER-02 | Low | v1.1 |
+| Docker multi-stage alpine build details | DOCKER-02 | Low | Phase 11 |
 | Mobile timer/stopwatch not implemented | MOB-02 (scope drift) | Low | v1.2 |
-| Verification reports not generated | Workflow gap | Medium | v1.1 |
+| Verification reports not generated | Workflow gap | Medium | Phase 8 |
+| Compose backend/web health gating incomplete | DOCKER health checks | Medium | Phase 11 |
+| Backup restore path not implemented | ADMIN-03 follow-on | Medium | Phase 12 |
 
 ---
 
@@ -83,20 +81,19 @@ None.
 
 ### Current Focus
 
-Defining v1.1 requirements and roadmap.
+v1.1 roadmap created; Phase 8 ready to plan.
 
 ### Next Actions
 
-1. Write v1.1 REQUIREMENTS.md
-2. Generate v1.1 roadmap (continues phase numbering from 7 → phase 8)
-3. Run `/gsd-discuss-phase 8`
+1. Run `/gsd-discuss-phase 8` (or `/gsd-plan-phase 8`)
+2. Execute Phase 8: Test & CI Foundation
+3. Continue phases 9 → 12 in order
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/Desktop - Ben’s Mac mini/CodeProjects/Testing/Cadence`
 - Date: 2026-11-30
-- Model: deepseek-v4.1-flash-free
 
 ---
 
-*State captured: 2026-11-30 — v1.1 milestone started*
+*State captured: 2026-11-30 — v1.1 roadmap created*

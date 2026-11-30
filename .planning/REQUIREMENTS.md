@@ -68,26 +68,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HARD-01 | TBD | Pending |
-| HARD-02 | TBD | Pending |
-| HARD-03 | TBD | Pending |
-| HARD-04 | TBD | Pending |
-| HARD-05 | TBD | Pending |
-| RUN-01 | TBD | Pending |
-| RUN-02 | TBD | Pending |
-| RUN-03 | TBD | Pending |
-| ENG-01 | TBD | Pending |
-| ENG-02 | TBD | Pending |
-| ENG-03 | TBD | Pending |
-| OPS-01 | TBD | Pending |
-| OPS-02 | TBD | Pending |
-| OPS-03 | TBD | Pending |
+| HARD-01 | Phase 11 | Pending |
+| HARD-02 | Phase 11 | Pending |
+| HARD-03 | Phase 8 | Pending |
+| HARD-04 | Phase 8 | Pending |
+| HARD-05 | Phase 8 | Pending |
+| RUN-01 | Phase 10 | Pending |
+| RUN-02 | Phase 10 | Pending |
+| RUN-03 | Phase 10 | Pending |
+| ENG-01 | Phase 9 | Pending |
+| ENG-02 | Phase 9 | Pending |
+| ENG-03 | Phase 9 | Pending |
+| OPS-01 | Phase 12 | Pending |
+| OPS-02 | Phase 12 | Pending |
+| OPS-03 | Phase 12 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 14 total
-- Mapped to phases: 0
-- Unmapped: 14 ⚠️ (pending roadmap)
+- Mapped to phases: 14
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-30*
-*Last updated: 2026-11-30 after initial definition*
+*Last updated: 2026-11-30 after v1.1 roadmap creation*
