@@ -13,5 +13,6 @@ router.get('/:id/progress', PlanController.progress);
 router.get('/:id', PlanController.getById);
 router.put('/:id', validate(updatePlanSchema), PlanController.update);
 router.delete('/:id', PlanController.remove);
+router.post('/:id/duplicate', PlanController.duplicate);
 
 export default router;

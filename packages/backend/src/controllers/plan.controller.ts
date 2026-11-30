@@ -31,4 +31,9 @@ export class PlanController {
     await PlanService.delete(req.params.id as string, req.user!.id);
     res.json({ data: { message: 'Plan deleted' }, error: null });
   }
+
+  static async duplicate(req: Request, res: Response) {
+    const newPlanId = await PlanService.duplicate(req.params.id as string, req.user!.id);
+    res.json({ data: { newPlanId }, error: null });
+  }
 }

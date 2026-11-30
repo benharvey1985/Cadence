@@ -1,7 +1,8 @@
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, ne, inArray, gt } from 'drizzle-orm';
 import { db } from '../db';
 import { plans } from '../db/schema/plans';
 import { planTemplates } from '../db/schema/plan-templates';
+import { planRevisions } from '../db/schema/plan-revisions';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { planWorkouts } from '../db/schema/plan-workouts';
 import { workoutLogs } from '../db/schema/workout-logs';
@@ -33,6 +34,12 @@ function isDeletionConstraintError(error: unknown): boolean {
   if (code === '23503' || code === '23514') return true;
   const cause = (error as { cause?: unknown }).cause;
   return cause !== error && isDeletionConstraintError(cause);
+}
+
+function addDaysUtc(dateStr: string, days: number): string {
+  const date = new Date(`${dateStr}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 function isPlanBusyError(error: unknown): boolean {
@@ -132,27 +139,118 @@ export class PlanService {
   }
 
   static async update(planId: string, userId: string, input: UpdatePlanInput) {
-    const [plan] = await db.update(plans)
-      .set({
-        ...(input.name !== undefined && { name: input.name }),
-        ...(input.status !== undefined && { status: input.status }),
-        ...(input.raceDate !== undefined && { raceDate: input.raceDate }),
-        ...(input.startDate !== undefined && { startDate: input.startDate }),
-        ...(input.daysPerWeek !== undefined && { daysPerWeek: input.daysPerWeek }),
-        ...(input.durationWeeks !== undefined && { durationWeeks: input.durationWeeks }),
-        ...(input.preferredLongRunDay !== undefined && { preferredLongRunDay: input.preferredLongRunDay }),
-        ...(input.targetRacePace !== undefined && { targetRacePace: input.targetRacePace }),
-        ...(input.experienceLevel !== undefined && { experienceLevel: input.experienceLevel }),
-        ...((input.name !== undefined || input.status !== undefined || input.raceDate !== undefined || input.startDate !== undefined || input.daysPerWeek !== undefined || input.durationWeeks !== undefined || input.preferredLongRunDay !== undefined || input.targetRacePace !== undefined || input.experienceLevel !== undefined) && { updatedAt: new Date() }),
-      })
-      .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
-      .returning();
+    const row = await db.query.plans.findFirst({
+      where: and(eq(plans.id, planId), eq(plans.userId, userId)),
+    });
 
-    if (!plan) {
+    if (!row) {
       throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
     }
 
-    return plan;
+    if (isSupportedBeginnerPlan(row) && input.daysPerWeek !== undefined && input.daysPerWeek !== 3) {
+      throw new AppError(400, 'INVALID_BEGINNER_FREQUENCY', 'Beginner 5K plans require exactly three sessions per week');
+    }
+
+    return db.transaction(async (tx) => {
+      // Single-active plan enforcement: when setting status to 'active',
+      // archive all other active plans for the same user.
+      if (input.status === 'active') {
+        const otherActivePlans = await tx.select()
+          .from(plans)
+          .where(
+            and(
+              eq(plans.userId, userId),
+              ne(plans.id, planId),
+              eq(plans.status, 'active'),
+            ),
+          )
+          .limit(1000)
+          .for('update');
+
+        if (otherActivePlans.length > 0) {
+          for (const other of otherActivePlans) {
+            await tx.update(plans)
+              .set({ status: 'archived' })
+              .where(eq(plans.id, other.id));
+          }
+        }
+      }
+
+      // Fields to update — keep existing values when input fields are undefined
+      const fieldsToUpdate: Record<string, unknown> = {};
+      if (input.name !== undefined) fieldsToUpdate.name = input.name;
+      if (input.status !== undefined) fieldsToUpdate.status = input.status;
+      if (input.raceDate !== undefined) fieldsToUpdate.raceDate = input.raceDate;
+      if (input.startDate !== undefined) fieldsToUpdate.startDate = input.startDate;
+      if (input.daysPerWeek !== undefined) fieldsToUpdate.daysPerWeek = input.daysPerWeek;
+      if (input.durationWeeks !== undefined) fieldsToUpdate.durationWeeks = input.durationWeeks;
+      if (input.preferredLongRunDay !== undefined) fieldsToUpdate.preferredLongRunDay = input.preferredLongRunDay;
+      if (input.targetRacePace !== undefined) fieldsToUpdate.targetRacePace = input.targetRacePace;
+      if (input.experienceLevel !== undefined) fieldsToUpdate.experienceLevel = input.experienceLevel;
+      if (input.timeZone !== undefined) fieldsToUpdate.timeZone = input.timeZone;
+
+      if (Object.keys(fieldsToUpdate).length === 0) {
+        return row;
+      }
+
+      fieldsToUpdate.updatedAt = new Date();
+
+      // Bump schedule version when schedule-relevant fields changed
+      const scheduleRelevantChanged =
+        (input.raceDate !== undefined && input.raceDate !== row.raceDate) ||
+        (input.startDate !== undefined && input.startDate !== row.startDate) ||
+        (input.daysPerWeek !== undefined && input.daysPerWeek !== row.daysPerWeek) ||
+        (input.durationWeeks !== undefined && input.durationWeeks !== row.durationWeeks) ||
+        (input.preferredLongRunDay !== undefined && input.preferredLongRunDay !== row.preferredLongRunDay);
+
+      const newScheduleVersion = scheduleRelevantChanged
+        ? Number(row.scheduleVersion) + 1
+        : Number(row.scheduleVersion);
+
+      if (scheduleRelevantChanged) {
+        fieldsToUpdate.scheduleVersion = newScheduleVersion;
+        await tx.insert(planRevisions).values({
+          planId: row.id,
+          actorUserId: userId,
+          fromScheduleVersion: Number(row.scheduleVersion),
+          toScheduleVersion: newScheduleVersion,
+          generatorVersion: row.generatorVersion,
+          rulesVersion: '1',
+          action: 'schedule_edit',
+          reasonCodes: ['schedule_edit'],
+          asOfDate: new Date().toISOString().slice(0, 10),
+          currentStageBefore: row.currentStage,
+          currentStageAfter: row.currentStage,
+          sourceWorkoutIds: [],
+          sourceLogIds: [],
+          previewFingerprint: '',
+          evidenceFingerprint: '',
+          changes: { ...fieldsToUpdate },
+          idempotencyKey: `plan-${planId}-schedule-edit-${newScheduleVersion}`,
+          requestHash: '',
+        } as any);
+      }
+
+      // Update the plan first so regeneration uses the new schedule parameters
+      const [updatedPlan] = await tx.update(plans)
+        .set(fieldsToUpdate as any)
+        .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
+        .returning();
+
+      // Regenerate future weeks if schedule-relevant fields changed
+      if (scheduleRelevantChanged) {
+        const effectiveStartDate = input.startDate ?? row.startDate;
+        const todayUtc = new Date().toISOString().slice(0, 10);
+        const startDate = new Date(effectiveStartDate);
+        const todayDate = new Date(todayUtc);
+        const diffMs = todayDate.getTime() - startDate.getTime();
+        const daysDiff = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const currentWeek = Math.max(0, Math.floor(daysDiff / 7) + 1);
+        await this.regenerateFutureSchedule(tx, planId, currentWeek);
+      }
+
+      return updatedPlan ?? row;
+    });
   }
 
   static async delete(planId: string, userId: string) {
@@ -207,6 +305,82 @@ export class PlanService {
       }
       throw error;
     }
+  }
+
+  static async duplicate(planId: string, userId: string): Promise<string> {
+    return db.transaction(async (tx) => {
+      const [source] = await tx.select().from(plans).where(and(eq(plans.id, planId), eq(plans.userId, userId))).limit(1);
+      if (!source) {
+        throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+      }
+
+      const nextStartDate = getDefaultBeginnerStartDate();
+      const nextRaceDate = addDaysUtc(nextStartDate, source.durationWeeks * 7 - 1);
+
+      const [newPlan] = await tx.insert(plans).values({
+        userId,
+        templateId: source.templateId,
+        name: `${source.name} (Copy)`,
+        raceDate: nextRaceDate,
+        startDate: nextStartDate,
+        daysPerWeek: source.daysPerWeek,
+        durationWeeks: source.durationWeeks,
+        experienceLevel: source.experienceLevel,
+        preferredLongRunDay: source.preferredLongRunDay,
+        targetRacePace: source.targetRacePace,
+        status: 'active',
+        scheduleVersion: 1,
+        generatorVersion: source.generatorVersion,
+        rulesSnapshot: source.rulesSnapshot,
+        currentStage: isBeginnerPlanConfig(source.rulesSnapshot)
+          ? source.rulesSnapshot.initialStage
+          : source.currentStage,
+        timeZone: source.timeZone,
+      }).returning();
+
+      // Duplicate weeks and workouts
+      const sourceWeeks = await tx.select().from(planWeeks).where(eq(planWeeks.planId, planId)).orderBy(planWeeks.weekNumber);
+      const weekIdMap = new Map<string, string>();
+
+      for (const srcWeek of sourceWeeks) {
+        const [newWeek] = await tx.insert(planWeeks).values({
+          planId: newPlan.id,
+          weekNumber: srcWeek.weekNumber,
+          phase: srcWeek.phase,
+          totalMileage: srcWeek.totalMileage,
+          isRecoveryWeek: srcWeek.isRecoveryWeek,
+        }).returning();
+        weekIdMap.set(srcWeek.id, newWeek.id);
+      }
+
+      const sourceWorkouts = await tx.select().from(planWorkouts).where(inArray(planWorkouts.planWeekId, sourceWeeks.map(w => w.id)));
+      for (const srcWorkout of sourceWorkouts) {
+        const newWeekId = weekIdMap.get(srcWorkout.planWeekId);
+        if (newWeekId) {
+          await tx.insert(planWorkouts).values({
+            planWeekId: newWeekId,
+            dayIndex: srcWorkout.dayIndex,
+            workoutType: srcWorkout.workoutType,
+            description: srcWorkout.description,
+            distanceKm: srcWorkout.distanceKm,
+            durationMinutes: srcWorkout.durationMinutes,
+            plannedDurationMinutes: srcWorkout.plannedDurationMinutes,
+            paceTarget: srcWorkout.paceTarget,
+            prescription: srcWorkout.prescription,
+          });
+        }
+      }
+
+      // Single-active enforcement for the new active plan
+      const otherActive = await tx.select().from(plans)
+        .where(and(eq(plans.userId, userId), eq(plans.status, 'active'), ne(plans.id, newPlan.id)))
+        .limit(1000);
+      for (const other of otherActive) {
+        await tx.update(plans).set({ status: 'archived' }).where(eq(plans.id, other.id));
+      }
+
+      return newPlan.id;
+    });
   }
 
   static async getProgressStats(planId: string, userId: string) {
@@ -278,6 +452,199 @@ export class PlanService {
     }
 
     await this.generateLegacySchedule(tx, plan, template.config as TemplateConfig);
+  }
+
+  private static async generateLegacyScheduleFrom(
+    tx: any,
+    plan: typeof plans.$inferSelect,
+    config: TemplateConfig,
+    currentWeek: number,
+  ) {
+    // Compute phase boundaries
+    const phases = this.computePhases(plan.durationWeeks, config.phases);
+
+    // Generate week rows for all weeks so mileage progression is correct
+    const allWeekRows: Array<{
+      planId: string;
+      weekNumber: number;
+      phase: string;
+      totalMileage: string;
+      isRecoveryWeek: boolean;
+    }> = [];
+
+    let baseMileage = 10;
+
+    for (const phase of phases) {
+      const isTaper = phase.name === 'taper';
+      const phaseConfig = config.phases[phase.name as keyof typeof config.phases] as
+        | { percentage: number; weeklyMileageIncrease: number }
+        | { percentage: number; weeklyMileageDecrease: number };
+
+      for (let w = phase.weekStart; w <= phase.weekEnd; w++) {
+        const weekInPhase = w - phase.weekStart;
+        const isRecovery = w % 4 === 0;
+
+        let mileage: number;
+        if (isTaper) {
+          const taperConfig = phaseConfig as { percentage: number; weeklyMileageDecrease: number };
+          const previousMileage = allWeekRows.length > 0
+            ? Number(allWeekRows[allWeekRows.length - 1].totalMileage)
+            : baseMileage;
+          mileage = isRecovery
+            ? previousMileage * 0.75
+            : previousMileage * (1 - taperConfig.weeklyMileageDecrease);
+        } else {
+          const buildConfig = phaseConfig as { percentage: number; weeklyMileageIncrease: number };
+          const startMileage = baseMileage * (1 + buildConfig.weeklyMileageIncrease * weekInPhase);
+          mileage = isRecovery
+            ? startMileage * 0.75
+            : startMileage;
+        }
+
+        allWeekRows.push({
+          planId: plan.id,
+          weekNumber: w,
+          phase: phase.name,
+          totalMileage: String(Math.round(mileage * 100) / 100),
+          isRecoveryWeek: isRecovery,
+        });
+      }
+
+      // Set base mileage for next phase
+      if (!isTaper && allWeekRows.length > 0) {
+        baseMileage = Number(allWeekRows[allWeekRows.length - 1].totalMileage);
+      }
+    }
+
+    const weekRows = allWeekRows.filter((w) => w.weekNumber > currentWeek);
+    if (weekRows.length === 0) {
+      return;
+    }
+
+    const insertedWeeks = await tx.insert(planWeeks).values(weekRows).returning();
+
+    // Generate workout rows per week
+    const workoutRows: Array<{
+      planWeekId: string;
+      dayIndex: number;
+      workoutType: string;
+      description: string;
+      distanceKm: string | null;
+      durationMinutes: number | null;
+      plannedDurationMinutes: number | null;
+      paceTarget: string | null;
+      prescription: BeginnerPrescription | null;
+    }> = [];
+
+    for (const week of insertedWeeks) {
+      const weekPhase = week.phase;
+      const daysPerWeek = plan.daysPerWeek;
+      const longRunDay = getLongRunDay(
+        week.weekNumber,
+        plan.preferredLongRunDay ?? 6,
+      );
+      const weeklyWorkoutTypes = buildWeeklyWorkoutTypes(
+        weekPhase,
+        daysPerWeek,
+        longRunDay,
+      );
+
+      const weeklyMileage = Number(week.totalMileage);
+      const workoutDistances = distributeWeeklyMileage(
+        weeklyMileage,
+        weeklyWorkoutTypes,
+      );
+
+      const easyPace = config.intensityZones.easy.paceBufferPerKm;
+      const tempoPace = config.intensityZones.tempo.paceOffsetPerKm;
+      const intervalPace = config.intensityZones.interval.paceOffsetPerKm;
+      const longRunPace = config.intensityZones.longRun.paceBufferPerKm;
+
+      for (let day = 0; day < weeklyWorkoutTypes.length; day++) {
+        const type = weeklyWorkoutTypes[day];
+        const workoutDistance = workoutDistances[day];
+        let distance: string | null = null;
+        let pace: string | null = null;
+        let description: string;
+
+        switch (type) {
+          case 'long_run':
+            distance = String(workoutDistance);
+            pace = longRunPace;
+            description = `${workoutDistance.toFixed(1)}K long run`;
+            break;
+          case 'easy_run':
+            distance = String(workoutDistance);
+            pace = easyPace;
+            description = `${workoutDistance.toFixed(1)}K easy run`;
+            break;
+          case 'tempo':
+            distance = String(workoutDistance);
+            pace = tempoPace;
+            description = `${workoutDistance.toFixed(1)}K tempo run`;
+            break;
+          case 'interval':
+            distance = String(workoutDistance);
+            pace = intervalPace;
+            description = `${workoutDistance.toFixed(1)}K interval session`;
+            break;
+          case 'rest':
+            description = 'Rest day';
+            break;
+        }
+
+        workoutRows.push({
+          planWeekId: week.id,
+          dayIndex: day,
+          workoutType: type,
+          description,
+          distanceKm: distance,
+          durationMinutes: null,
+          plannedDurationMinutes: null,
+          paceTarget: pace,
+          prescription: null,
+        });
+      }
+    }
+
+    await tx.insert(planWorkouts).values(workoutRows);
+  }
+
+  private static async regenerateFutureSchedule(tx: any, planId: string, currentWeek: number) {
+    const futureWeeks = await tx.select({ id: planWeeks.id }).from(planWeeks)
+      .where(and(eq(planWeeks.planId, planId), gt(planWeeks.weekNumber, currentWeek)))
+      .limit(1000);
+
+    if (futureWeeks.length > 0) {
+      const futureWeekIds = futureWeeks.map((w: { id: string }) => w.id);
+      await tx.delete(planWorkouts).where(inArray(planWorkouts.planWeekId, futureWeekIds));
+      await tx.delete(planWeeks).where(inArray(planWeeks.id, futureWeekIds));
+    }
+
+    const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
+    const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.id, plan.templateId)).limit(1);
+
+    if (isSupportedBeginnerPlan(plan)) {
+      const schedule = buildBeginnerSchedule(plan.durationWeeks, plan.rulesSnapshot, plan.currentStage);
+      const futureWeeksSpec = schedule.filter((weekSpec) => weekSpec.weekNumber > currentWeek);
+      for (const weekSpec of futureWeeksSpec) {
+        const [week] = await tx.insert(planWeeks).values({
+          planId: plan.id,
+          weekNumber: weekSpec.weekNumber,
+          phase: weekSpec.phase,
+          totalMileage: weekSpec.totalMileage,
+          isRecoveryWeek: weekSpec.isRecoveryWeek,
+        }).returning();
+
+        await tx.insert(planWorkouts).values(weekSpec.workouts.map((workout) => ({
+          planWeekId: week.id,
+          ...workout,
+        })));
+      }
+      return;
+    }
+
+    await this.generateLegacyScheduleFrom(tx, plan, template.config as TemplateConfig, currentWeek);
   }
 
   private static async generateBeginnerSchedule(

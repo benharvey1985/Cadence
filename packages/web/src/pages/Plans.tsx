@@ -606,6 +606,32 @@ export default function Plans() {
   const isBeginnerTemplate = selectedTemplate?.slug === BEGINNER_TEMPLATE_SLUG
     && selectedTemplate.generatorVersion === BEGINNER_GENERATOR_VERSION;
 
+  const handlePlanAction = (planId: string, status: string) => {
+    setPlanActionLoading(true);
+    api.put<{ data: Plan; error: null }>(`/api/plans/${planId}`, { status })
+      .then(() => {
+        setPlanActionLoading(false);
+        setReloadKey((k) => k + 1);
+      })
+      .catch(() => {
+        setPlanActionLoading(false);
+        setPlanActionError(status === 'active' ? 'Failed to resume plan' : 'Failed to pause plan');
+      });
+  };
+
+  const handleDuplicatePlan = (planId: string) => {
+    setPlanActionLoading(true);
+    api.post<{ data: { newPlanId: string }; error: null }>(`/api/plans/${planId}/duplicate`, {})
+      .then(() => {
+        setPlanActionLoading(false);
+        setReloadKey((k) => k + 1);
+      })
+      .catch(() => {
+        setPlanActionLoading(false);
+        setPlanActionError('Failed to duplicate plan');
+      });
+  };
+
   useEffect(() => {
     let cancelled = false;
 
@@ -909,7 +935,25 @@ export default function Plans() {
                         Edit
                       </button>
                     ) : null}
-                    {!isActive ? (
+                    {isActive ? (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-primary-light)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-primary-light)',
+                          color: 'var(--color-blue-900)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => handlePlanAction(plan.id, 'paused')}
+                      >
+                        Pause
+                      </button>
+                    ) : null}
+                    {plan.status === 'paused' ? (
                       <button
                         style={{
                           minHeight: '32px',
@@ -922,19 +966,24 @@ export default function Plans() {
                           fontWeight: 600,
                           cursor: 'pointer',
                         }}
-                        onClick={() => {
-                          setPlanActionLoading(true);
-                          api
-                            .put<{ data: Plan; error: null }>(`/api/plans/${plan.id}`, { status: 'active' })
-                            .then(() => {
-                              setPlanActionLoading(false);
-                              setReloadKey((k) => k + 1);
-                            })
-                            .catch(() => {
-                              setPlanActionLoading(false);
-                              setPlanActionError('Failed to restore plan');
-                            });
+                        onClick={() => handlePlanAction(plan.id, 'active')}
+                      >
+                        Resume
+                      </button>
+                    ) : !isActive ? (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-primary)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-primary)',
+                          color: 'var(--color-white)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
                         }}
+                        onClick={() => handlePlanAction(plan.id, 'active')}
                       >
                         Restore
                       </button>
@@ -956,6 +1005,23 @@ export default function Plans() {
                         Archive
                       </button>
                     )}
+                    <button
+                      style={{
+                        minHeight: '32px',
+                        padding: '6px 12px',
+                        border: '1px solid var(--color-gray-300)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--color-white)',
+                        color: 'var(--color-gray-700)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => handleDuplicatePlan(plan.id)}
+                      disabled={planActionLoading}
+                    >
+                      Duplicate
+                    </button>
                     {isActive ? (
                       <button
                         style={{
