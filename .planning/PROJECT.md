@@ -8,6 +8,16 @@ An open-source, self-hosted running training platform that users deploy on their
 
 Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
 
+## Current Milestone: v1.1 Hardening & Depth
+
+**Goal:** Harden deployment and test infrastructure, deepen the plan engine, add runner-facing goals/sharing, and improve self-hoster operations.
+
+**Target features:**
+- Multi-stage alpine build, reliable Compose health checks, full test suite in CI, verification reports
+- Target race time vs. projected, plan sharing/copy, PR/streak milestones
+- Intermediate/advanced templates, missed-workout/injury-aware adaptation, race-day pacing guidance
+- Restore-from-backup, automated upgrade/migration path, health/metrics and structured logs
+
 ## Requirements
 
 ### Validated
@@ -47,7 +57,10 @@ Runners can create a training plan, log their workouts, and see their progress �
 
 ### Active
 
-- (No active requirements — next milestone to define)
+- HARD-01..05: Deployment, CI, and verification hardening
+- RUN-01..03: Target race time, plan sharing, PR/streak milestones
+- ENG-01..03: Advanced templates, adaptive/injury-aware progression, race-day pacing
+- OPS-01..03: Restore, upgrade path, observability
 
 ### Out of Scope
 
@@ -111,4 +124,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-07-18 after v1.0 milestone*
+*Last updated: 2026-11-30 at start of v1.1 milestone*

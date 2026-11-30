@@ -1,29 +1,29 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: MVP
-current_phase: "v1.0 milestone complete"
-status: archived
-last_updated: "2026-07-18T09:35:00.000Z"
+milestone: v1.1
+milestone_name: Hardening & Depth
+status: planning
+last_updated: "2026-11-30T21:12:17.412Z"
+last_activity: 2026-11-30
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 14
-  completed_plans: 14
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # STATE: Cadence
 
-**Last updated:** 2026-07-18
-**Current state:** v1.0 MVP milestone complete
+**Last updated:** 2026-11-30
+**Current state:** v1.1 milestone — defining requirements
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.0 MVP — SHIPPED
+**Milestone:** v1.1 Hardening & Depth — in planning
 **License:** MIT
 
 ### Key Constraints
@@ -37,14 +37,10 @@ progress:
 
 ## Current Position
 
-| Dimension | Value |
-|-----------|-------|
-| **Phase** | All 7 phases complete |
-| **Milestone** | v1.0 MVP — SHIPPED 2026-07-18 |
-| **Status** | ✅ Complete |
-| **Progress** | ████████████████████████ (100%) |
-
----
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-11-30 — Milestone v1.1 started
 
 ## Performance Metrics
 
@@ -67,7 +63,7 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 
 ### Open Decisions
 
-None — v1.0 milestone complete.
+None — v1.1 scope confirmed (hardening, runner features, plan engine v2, ops).
 
 ### Blockers
 
@@ -78,7 +74,7 @@ None.
 | Item | Source | Severity | Phase to Address |
 |------|--------|----------|------------------|
 | Docker multi-stage alpine build details | DOCKER-02 | Low | v1.1 |
-| Mobile timer/stopwatch not implemented | MOB-02 (scope drift) | Low | v1.1 |
+| Mobile timer/stopwatch not implemented | MOB-02 (scope drift) | Low | v1.2 |
 | Verification reports not generated | Workflow gap | Medium | v1.1 |
 
 ---
@@ -87,18 +83,20 @@ None.
 
 ### Current Focus
 
-v1.0 MVP milestone completed and archived.
+Defining v1.1 requirements and roadmap.
 
 ### Next Actions
 
-1. Start v1.1 planning: `/gsd-new-milestone`
+1. Write v1.1 REQUIREMENTS.md
+2. Generate v1.1 roadmap (continues phase numbering from 7 → phase 8)
+3. Run `/gsd-discuss-phase 8`
 
 ### Environment Notes
 
-- Working directory: `/Users/benharvey/Desktop/CodeProjects/Cadence`
-- Date: 2026-07-18
-- Model: deepseek-v4-flash-free
+- Working directory: `/Users/benharvey/Desktop/Desktop - Ben’s Mac mini/CodeProjects/Testing/Cadence`
+- Date: 2026-11-30
+- Model: deepseek-v4.1-flash-free
 
 ---
 
-*State captured: 2026-07-18 — v1.0 milestone archived*
+*State captured: 2026-11-30 — v1.1 milestone started*
