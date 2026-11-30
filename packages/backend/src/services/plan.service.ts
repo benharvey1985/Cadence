@@ -136,7 +136,14 @@ export class PlanService {
       .set({
         ...(input.name !== undefined && { name: input.name }),
         ...(input.status !== undefined && { status: input.status }),
-        ...((input.name !== undefined || input.status !== undefined) && { updatedAt: new Date() }),
+        ...(input.raceDate !== undefined && { raceDate: input.raceDate }),
+        ...(input.startDate !== undefined && { startDate: input.startDate }),
+        ...(input.daysPerWeek !== undefined && { daysPerWeek: input.daysPerWeek }),
+        ...(input.durationWeeks !== undefined && { durationWeeks: input.durationWeeks }),
+        ...(input.preferredLongRunDay !== undefined && { preferredLongRunDay: input.preferredLongRunDay }),
+        ...(input.targetRacePace !== undefined && { targetRacePace: input.targetRacePace }),
+        ...(input.experienceLevel !== undefined && { experienceLevel: input.experienceLevel }),
+        ...((input.name !== undefined || input.status !== undefined || input.raceDate !== undefined || input.startDate !== undefined || input.daysPerWeek !== undefined || input.durationWeeks !== undefined || input.preferredLongRunDay !== undefined || input.targetRacePace !== undefined || input.experienceLevel !== undefined) && { updatedAt: new Date() }),
       })
       .where(and(eq(plans.id, planId), eq(plans.userId, userId)))
       .returning();

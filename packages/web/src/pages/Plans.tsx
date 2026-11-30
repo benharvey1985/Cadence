@@ -579,6 +579,7 @@ function LoadingState() {
 export default function Plans() {
   const navigate = useNavigate();
   const [templates, setTemplates] = useState<TrainingTemplate[]>([]);
+  const [allPlans, setAllPlans] = useState<Plan[]>([]);
   const [activePlan, setActivePlan] = useState<Plan | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [name, setName] = useState('');
@@ -592,6 +593,14 @@ export default function Plans() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [reloadKey, setReloadKey] = useState(0);
+  const [editPlanId, setEditPlanId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editRaceDate, setEditRaceDate] = useState('');
+  const [editDaysPerWeek, setEditDaysPerWeek] = useState('');
+  const [editDurationWeeks, setEditDurationWeeks] = useState('');
+  const [deletePlanId, setDeletePlanId] = useState<string | null>(null);
+  const [planActionError, setPlanActionError] = useState<string | null>(null);
+  const [planActionLoading, setPlanActionLoading] = useState(false);
   const today = getUtcDateString();
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? null;
   const isBeginnerTemplate = selectedTemplate?.slug === BEGINNER_TEMPLATE_SLUG
@@ -622,6 +631,9 @@ export default function Plans() {
       setActivePlan(currentPlan);
 
       if (currentPlan) return;
+
+      const plansFromServer = plansResult.value.data ?? [];
+      setAllPlans(plansFromServer);
 
       if (templatesResult.status === 'rejected') {
         setLoadError(
@@ -847,6 +859,126 @@ export default function Plans() {
           >
             View Week
           </Link>
+        </section>
+      )}
+
+      {!loading && !loadError && allPlans.length > 0 && (
+        <section style={styles.activeCard} aria-labelledby="your-plans-heading">
+          <h2 id="your-plans-heading" style={styles.activeName}>
+            Your plans
+          </h2>
+          <div style={{ display: 'grid', gap: '16px', marginTop: '16px' }}>
+            {allPlans.map((plan) => {
+              const isActive = plan.status === 'active';
+              return (
+                <div
+                  key={plan.id}
+                  style={{
+                    padding: '16px',
+                    border: '1px solid var(--color-gray-200)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--color-white)',
+                    marginBottom: 0,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '15px', color: 'var(--color-gray-900)' }}>{plan.name}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--color-gray-600)' }}>
+                        {formatRaceDate(plan.raceDate)} · {plan.daysPerWeek} days/week · {plan.durationWeeks} weeks
+                      </div>
+                    </div>
+                    <span style={styles.status}>{plan.status}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {isActive ? (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-gray-300)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-white)',
+                          color: 'var(--color-gray-700)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => setEditPlanId(plan.id)}
+                      >
+                        Edit
+                      </button>
+                    ) : null}
+                    {!isActive ? (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-primary)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-primary)',
+                          color: 'var(--color-white)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => {
+                          setPlanActionLoading(true);
+                          api
+                            .put<{ data: Plan; error: null }>(`/api/plans/${plan.id}`, { status: 'active' })
+                            .then(() => {
+                              setPlanActionLoading(false);
+                              setReloadKey((k) => k + 1);
+                            })
+                            .catch(() => {
+                              setPlanActionLoading(false);
+                              setPlanActionError('Failed to restore plan');
+                            });
+                        }}
+                      >
+                        Restore
+                      </button>
+                    ) : (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-red-light)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-red-light)',
+                          color: 'var(--color-red)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => setDeletePlanId(plan.id)}
+                      >
+                        Archive
+                      </button>
+                    )}
+                    {isActive ? (
+                      <button
+                        style={{
+                          minHeight: '32px',
+                          padding: '6px 12px',
+                          border: '1px solid var(--color-red-light)',
+                          borderRadius: 'var(--radius-md)',
+                          background: 'var(--color-red-light)',
+                          color: 'var(--color-red)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        onClick={() => setDeletePlanId(plan.id)}
+                      >
+                        Delete
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -1141,6 +1273,190 @@ export default function Plans() {
             </button>
           </form>
         </div>
+      )}
+      {editPlanId && (
+        <section style={styles.activeCard}>
+          <h2 style={styles.activeName}>Edit plan</h2>
+          <form
+            className="cadence-plans-form"
+            style={styles.formPanel}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!editPlanId) return;
+              setPlanActionLoading(true);
+              api
+                .put<{ data: Plan; error: null }>(`/api/plans/${editPlanId}`, {
+                  name: editName || undefined,
+                  raceDate: editRaceDate || undefined,
+                  ...(editDaysPerWeek ? { daysPerWeek: Number(editDaysPerWeek) } : {}),
+                  ...(editDurationWeeks ? { durationWeeks: Number(editDurationWeeks) } : {}),
+                })
+                .then(() => {
+                  setPlanActionLoading(false);
+                  setEditPlanId(null);
+                  setReloadKey((k) => k + 1);
+                })
+                .catch((err) => {
+                  setPlanActionLoading(false);
+                  setPlanActionError(
+                    err && typeof err === 'object' && 'message' in err
+                      ? `${err.message}`
+                      : 'Failed to save changes',
+                  );
+                });
+            }}
+            aria-busy={planActionLoading}
+          >
+            <div style={styles.field}>
+              <label htmlFor="edit-plan-name" style={styles.label}>
+                Plan name <span style={styles.optional}>(optional)</span>
+              </label>
+              <input
+                id="edit-plan-name"
+                className="cadence-plans-input"
+                style={styles.input}
+                type="text"
+                value={editName}
+                onChange={(ev) => setEditName(ev.target.value)}
+                maxLength={100}
+                disabled={planActionLoading}
+                placeholder="e.g. Spring 10K"
+              />
+            </div>
+            <div style={styles.numberFields}>
+              <div style={styles.field}>
+                <label htmlFor="edit-race-date" style={styles.label}>
+                  Race date
+                </label>
+                <input
+                  id="edit-race-date"
+                  className="cadence-plans-input"
+                  style={styles.input}
+                  type="date"
+                  value={editRaceDate}
+                  onChange={(ev) => setEditRaceDate(ev.target.value)}
+                  disabled={planActionLoading}
+                />
+              </div>
+              <div style={styles.field}>
+                <label htmlFor="edit-days-per-week" style={styles.label}>
+                  Days per week
+                </label>
+                <input
+                  id="edit-days-per-week"
+                  className="cadence-plans-input"
+                  style={styles.input}
+                  type="number"
+                  min="2"
+                  max="7"
+                  value={editDaysPerWeek}
+                  onChange={(ev) => setEditDaysPerWeek(ev.target.value)}
+                  disabled={planActionLoading}
+                />
+              </div>
+              <div style={styles.field}>
+                <label htmlFor="edit-duration-weeks" style={styles.label}>
+                  Duration (weeks)
+                </label>
+                <input
+                  id="edit-duration-weeks"
+                  className="cadence-plans-input"
+                  style={styles.input}
+                  type="number"
+                  min="4"
+                  max="52"
+                  value={editDurationWeeks}
+                  onChange={(ev) => setEditDurationWeeks(ev.target.value)}
+                  disabled={planActionLoading}
+                />
+              </div>
+            </div>
+            {planActionError && (
+              <div style={styles.submitError} role="alert">
+                {planActionError}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+              <button
+                type="submit"
+                style={styles.primaryButton}
+                className="cadence-plans-link cadence-plans-button"
+                disabled={planActionLoading}
+              >
+                {planActionLoading ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                style={{
+                  ...styles.secondaryButton,
+                  marginLeft: '12px',
+                }}
+                className="cadence-plans-secondary-button"
+                onClick={() => setEditPlanId(null)}
+                disabled={planActionLoading}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+      {deletePlanId && (
+        <section style={styles.activeCard}>
+          <h2 style={styles.activeName}>Delete plan</h2>
+          <p style={{ marginBottom: '16px', color: 'var(--color-gray-700)' }}>
+            This will permanently delete the plan and all its scheduled workouts.
+            This action cannot be undone.
+          </p>
+          {planActionError && (
+            <div style={styles.submitError} role="alert">
+              {planActionError}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+            <button
+              type="button"
+              style={{
+                ...styles.primaryButton,
+                background: 'var(--color-red)',
+                borderColor: 'var(--color-red)',
+                color: 'var(--color-white)',
+              }}
+              className="cadence-plans-link cadence-plans-button"
+              onClick={() => {
+                if (!deletePlanId) return;
+                setPlanActionLoading(true);
+                api
+                  .delete<{ data: { message: string }; error: null }>(`/api/plans/${deletePlanId}`)
+                  .then(() => {
+                    setPlanActionLoading(false);
+                    setDeletePlanId(null);
+                    setReloadKey((k) => k + 1);
+                  })
+                  .catch((err) => {
+                    setPlanActionLoading(false);
+                    setPlanActionError(
+                      err && typeof err === 'object' && 'message' in err
+                        ? `${err.message}`
+                        : 'Failed to delete plan',
+                    );
+                  });
+              }}
+              disabled={planActionLoading}
+            >
+              {planActionLoading ? 'Deleting...' : 'Delete permanently'}
+            </button>
+            <button
+              type="button"
+              style={styles.secondaryButton}
+              className="cadence-plans-secondary-button"
+              onClick={() => setDeletePlanId(null)}
+              disabled={planActionLoading}
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
       )}
     </div>
   );

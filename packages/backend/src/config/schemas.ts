@@ -68,6 +68,13 @@ export const createPlanSchema = z.object({
 export const updatePlanSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   status: z.enum(['active', 'completed', 'archived']).optional(),
+  raceDate: z.string().date().optional(),
+  startDate: z.string().date().optional(),
+  daysPerWeek: z.number().int().min(2).max(7).optional(),
+  durationWeeks: z.number().int().min(4).max(52).optional(),
+  experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+  preferredLongRunDay: z.number().int().min(0).max(6).optional(),
+  targetRacePace: z.string().optional(),
 });
 
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
