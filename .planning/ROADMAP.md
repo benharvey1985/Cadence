@@ -34,7 +34,7 @@
 
 ## Phase Details
 
-### Phase 8: Test & CI Foundation
+### Phase 8: Test & CI Foundation ✅
 **Goal**: The test suite is trustworthy enough to build the rest of the milestone on — it completes locally and in CI, covers the plan duplicate endpoint at HTTP level, and every phase leaves a verification report.
 **Depends on**: Nothing (first v1.1 phase; builds on v1.0 codebase)
 **Requirements**: HARD-03, HARD-04, HARD-05
@@ -43,9 +43,10 @@
   2. The plan duplicate endpoint has HTTP-level integration tests covering success, unauthenticated access, and non-owner access.
   3. Each completed phase directory contains a verification report produced by the standard workflow.
   4. CI fails visibly and blocks merge when the suite or a verification check fails.
-**Plans**: 3 plans in 2 waves
-- **Wave 1**: 08-01 (fix test suite timeout/duplicates), 08-02 (duplicate endpoint HTTP tests)
-- **Wave 2**: 08-03 (verification reports + CI gate)
+**Plans**: 3 plans in 2 waves ✅
+- **Wave 1**: 08-01 (fix test suite timeout/duplicates) ✅, 08-02 (duplicate endpoint HTTP tests) ✅
+- **Wave 2**: 08-03 (verification reports + CI gate) ✅
+**Completed**: 2026-12-01
 
 ### Phase 9: Plan Engine v2
 **Goal**: Runners get deeper, more realistic plans — intermediate/advanced options, adaptation that respects missed workouts and injury signals, and race-day pacing guidance.
@@ -108,7 +109,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 5 — Offline Sync | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 6 — Social Features | v1.0 | 2/2 | Complete | 2026-07-18 |
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
-| 8 — Test & CI Foundation | v1.1 | 0/3 | Planned | - |
+| 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
 | 9 — Plan Engine v2 | v1.1 | 0/? | Not started | - |
 | 10 — Runner Depth | v1.1 | 0/? | Not started | - |
 | 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
@@ -116,4 +117,4 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 
 ---
 
-*Roadmap updated: 2026-11-30 — Phase 8 planned (3 plans)*
+*Roadmap updated: 2026-12-01 — Phase 8 complete (3/3 plans)*

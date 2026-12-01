@@ -3,27 +3,27 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
 status: planning
-last_updated: "2026-11-30T23:35:00.000Z"
-last_activity: 2026-11-30
+last_updated: "2026-12-01T09:40:00.000Z"
+last_activity: 2026-12-01
 progress:
   total_phases: 5
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 20
 ---
 
 # STATE: Cadence
 
-**Last updated:** 2026-11-30
-**Current state:** v1.1 milestone — roadmap created, ready to plan Phase 8
+**Last updated:** 2026-12-01
+**Current state:** v1.1 milestone — Phase 8 complete, ready to plan Phase 9
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — in planning (roadmap ready) · MIT license
+**Milestone:** v1.1 Hardening & Depth — Phase 8 complete (3/3 plans) · MIT license
 
 ### Key Constraints
 
@@ -36,21 +36,21 @@ progress:
 
 ## Current Position
 
-Phase: 8 of 12 (Test & CI Foundation)
-Plan: 3 plans in 2 waves
-Status: Ready to execute
-Last activity: 2026-11-30 — Phase 8 planned (3 plans)
+Phase: 9 of 12 (Plan Engine v2)
+Plan: — (not planned)
+Status: Ready to plan
+Last activity: 2026-12-01 — Phase 8 complete (3/3 plans)
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 20%
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
 | **v1.1 requirements** | 14/14 mapped to phases |
-| **v1.1 phases completed** | 0/5 |
+| **v1.1 phases completed** | 1/5 |
 | **v1.1 phases planned** | 1/5 |
-| **Plans completed (v1.1)** | 0 |
+| **Plans completed (v1.1)** | 3 |
 | **Plans created (v1.1)** | 3 |
 | **Tests passing (v1.0 baseline)** | 229 |
 | **Source files** | 166 |
