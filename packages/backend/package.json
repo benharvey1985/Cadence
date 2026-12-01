@@ -2,6 +2,9 @@
   "name": "@cadence/backend",
   "version": "0.1.0",
   "private": true,
+  "vitest": {
+    "root": "packages/backend"
+  },
 
   "scripts": {
     "dev": "tsx watch src/server.ts",
