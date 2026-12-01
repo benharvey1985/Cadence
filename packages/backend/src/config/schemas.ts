@@ -89,6 +89,86 @@ export const applyRecommendationSchema = z.object({
 
 export type ApplyRecommendationInput = z.infer<typeof applyRecommendationSchema>;
 
+// Template Config validation schemas
+const phaseSchema = z.object({
+  percentage: z.number().min(0).max(1),
+  weeklyMileageIncrease: z.number().optional(),
+  weeklyMileageDecrease: z.number().optional(),
+});
+
+const intensityZonesSchema = z.object({
+  easy: z.object({ paceBufferPerKm: z.string() }),
+  tempo: z.object({ paceOffsetPerKm: z.string() }),
+  interval: z.object({ paceOffsetPerKm: z.string(), repetitions: z.array(z.number()).optional() }),
+  longRun: z.object({ paceBufferPerKm: z.string() }),
+});
+
+const baseTemplateConfigSchema = z.object({
+  phases: z.object({
+    base: phaseSchema,
+    build: phaseSchema,
+    peak: phaseSchema,
+    taper: phaseSchema,
+  }),
+  intensityZones: intensityZonesSchema,
+  defaultDurationWeeks: z.number().int().positive(),
+  defaultDaysPerWeek: z.number().int().min(2).max(7),
+});
+
+export const beginnerPlanConfigSchema = baseTemplateConfigSchema.extend({
+  tier: z.literal('beginner'),
+  schemaVersion: z.literal(1),
+  generatorVersion: z.literal('beginner-5k-v1'),
+  sessionsPerWeek: z.literal(3),
+  sessionDays: z.tuple([z.literal(1), z.literal(3), z.literal(5)]),
+  warmupMinutes: z.literal(5),
+  cooldownMinutes: z.literal(5),
+  initialStage: z.literal(0),
+  targetRpe: z.object({ min: z.literal(2), max: z.literal(4) }),
+  stages: z.array(z.object({
+    index: z.number().int(),
+    label: z.string(),
+    mainWork: z.array(z.object({
+      type: z.enum(['walk', 'run']),
+      durationSeconds: z.number().int().positive(),
+    })),
+  })),
+});
+
+export const legacyTemplateConfigSchema = baseTemplateConfigSchema.extend({
+  tier: z.literal('legacy'),
+}).passthrough();
+
+export const intermediatePlanConfigSchema = baseTemplateConfigSchema.extend({
+  tier: z.literal('intermediate'),
+  qualitySessionsPerWeek: z.literal(2),
+  longRunProgression: z.enum(['moderate', 'aggressive']),
+  maxWeeklyMileage: z.number().positive().max(100),
+  cohortWindowSessions: z.literal(4),
+});
+
+export const advancedPlanConfigSchema = baseTemplateConfigSchema.extend({
+  tier: z.literal('advanced'),
+  qualitySessionsPerWeek: z.literal(3),
+  longRunProgression: z.literal('aggressive'),
+  maxWeeklyMileage: z.number().positive().max(150),
+  includesDoubleDays: z.boolean(),
+  cohortWindowSessions: z.literal(5),
+});
+
+export const tieredPlanConfigSchema = z.discriminatedUnion('tier', [
+  beginnerPlanConfigSchema,
+  intermediatePlanConfigSchema,
+  advancedPlanConfigSchema,
+  legacyTemplateConfigSchema,
+]);
+
+export type BeginnerPlanConfigInput = z.infer<typeof beginnerPlanConfigSchema>;
+export type LegacyTemplateConfigInput = z.infer<typeof legacyTemplateConfigSchema>;
+export type IntermediatePlanConfigInput = z.infer<typeof intermediatePlanConfigSchema>;
+export type AdvancedPlanConfigInput = z.infer<typeof advancedPlanConfigSchema>;
+export type TieredPlanConfigInput = z.infer<typeof tieredPlanConfigSchema>;
+
 // Workout log schemas
 export type WorkoutLogOutcome = 'completed' | 'partial' | 'skipped';
 
