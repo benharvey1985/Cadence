@@ -18,6 +18,16 @@ import {
   isSupportedBeginnerPlan,
 } from './beginner-plan';
 import {
+  INTERMEDIATE_GENERATOR_VERSION,
+  generateIntermediateSchedule,
+  isIntermediatePlanConfig,
+} from './intermediate-plan';
+import {
+  ADVANCED_GENERATOR_VERSION,
+  generateAdvancedSchedule,
+  isAdvancedPlanConfig,
+} from './advanced-plan';
+import {
   buildWeeklyWorkoutTypes,
   distributeWeeklyMileage,
   getLongRunDay,
@@ -442,11 +452,33 @@ export class PlanService {
     const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
     const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.id, plan.templateId)).limit(1);
 
-    if (isSupportedBeginnerPlan(plan)) {
+    const planRecord = plan as typeof plans.$inferSelect & { rulesSnapshot: unknown };
+
+    if (isSupportedBeginnerPlan(planRecord)) {
       await this.generateBeginnerSchedule(tx, {
-        id: plan.id,
-        durationWeeks: plan.durationWeeks,
-        currentStage: plan.currentStage,
+        id: planRecord.id,
+        durationWeeks: planRecord.durationWeeks,
+        currentStage: planRecord.currentStage,
+      }, planRecord.rulesSnapshot);
+      return;
+    }
+
+    if (isIntermediatePlanConfig(planRecord.rulesSnapshot)) {
+      await generateIntermediateSchedule(tx, {
+        id: planRecord.id,
+        durationWeeks: planRecord.durationWeeks,
+        daysPerWeek: planRecord.daysPerWeek,
+        preferredLongRunDay: planRecord.preferredLongRunDay,
+      }, planRecord.rulesSnapshot);
+      return;
+    }
+
+    if (isAdvancedPlanConfig(planRecord.rulesSnapshot)) {
+      await generateAdvancedSchedule(tx, {
+        id: planRecord.id,
+        durationWeeks: planRecord.durationWeeks,
+        daysPerWeek: planRecord.daysPerWeek,
+        preferredLongRunDay: planRecord.preferredLongRunDay,
       }, plan.rulesSnapshot);
       return;
     }
