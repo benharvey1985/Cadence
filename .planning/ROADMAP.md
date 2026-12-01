@@ -48,7 +48,7 @@
 - **Wave 2**: 08-03 (verification reports + CI gate) ✅
 **Completed**: 2026-12-01
 
-### Phase 9: Plan Engine v2
+### Phase 9: Plan Engine v2 📋
 **Goal**: Runners get deeper, more realistic plans — intermediate/advanced options, adaptation that respects missed workouts and injury signals, and race-day pacing guidance.
 **Depends on**: Phase 8 (reliable tests for engine changes)
 **Requirements**: ENG-01, ENG-02, ENG-03
@@ -57,8 +57,13 @@
   2. Missed workouts and reported injury/pain signals adjust the upcoming schedule without auto-advancing progression.
   3. Generated plans include race-day pacing guidance derived from the plan's target pace.
   4. Existing beginner 5K generation and safety-lock behavior still pass their regression tests.
-**Plans**: TBD
+**Plans**: 6 plans in 4 waves ✅
+- **Wave 1**: 09-01 (template configs, types, seed data) ✅, 09-02 (pacing service) ✅
+- **Wave 2**: 09-03 (intermediate generator + dispatch) ✅, 09-04 (advanced generator + dispatch) ✅
+- **Wave 3**: 09-05 (recommendation engine extension for all tiers) ✅
+- **Wave 4**: 09-06 (integration: pacing attachment, regeneration preservation, full regression suite) ✅
 **UI hint**: yes
+**Planned**: 2026-12-01
 
 ### Phase 10: Runner Depth
 **Goal**: Runners can aim at a concrete race time, share plans with each other, and get visible recognition when they hit personal records or streak milestones.
@@ -110,11 +115,11 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 6 — Social Features | v1.0 | 2/2 | Complete | 2026-07-18 |
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
-| 9 — Plan Engine v2 | v1.1 | 0/? | Not started | - |
+| 9 — Plan Engine v2 | v1.1 | 0/6 | Planned | - |
 | 10 — Runner Depth | v1.1 | 0/? | Not started | - |
 | 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
 ---
 
-*Roadmap updated: 2026-12-01 — Phase 8 complete (3/3 plans)*
+*Roadmap updated: 2026-12-01 — Phase 9 planned (6 plans), Phase 8 complete*
