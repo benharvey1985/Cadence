@@ -1,11 +1,12 @@
 ---
 phase: "10"
 slug: "runner-depth"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-01"
 revised: "2026-12-01"
+reviewed_at: "2026-12-01"
 ---
 
 # Phase 10 — UI Design Contract
@@ -57,15 +58,16 @@ Declared values (multiples of 4):
 
 **Elevation (inherited):** `--shadow-sm` for cards at rest · `--shadow-md` for the celebration toast (the only elevated floating surface).
 
-**Exceptions — the complete list, closed.** Three, and only three, non-scale values are permitted in Phase 10 markup:
+**Exceptions — the complete list, closed.** Four, and only four, non-scale values are permitted in Phase 10 markup:
 
 | Value | Where | Why |
 |-------|-------|-----|
 | `padding: 10px 12px` | The Share email input (§2.2) | Every input in the app already uses this (`Plans.tsx:205-221`). The Share field must be visually identical to the field above it in the same form column; re-spacing one input would make it look broken. |
 | `padding: 4px 9px` | The projection state badge (§1.4) and the `Shared` provenance badge (§2.4) | Both render immediately beside the existing plan status badge and must match its geometry exactly (`Plans.tsx:294-304`). A badge 1px narrower than the one next to it reads as a rendering bug, not a design choice. |
 | Control heights `32 / 38 / 42` | Row actions, secondary panel button, primary submit | Heights are not spacing — they are declared under **Minimum interactive target** below. |
+| `padding: 6px 12px` | The Share button in the plan action row (§2.1) | Inherited verbatim from the existing compact row action (`Plans.tsx:919-1043`). Share must be pixel-identical to the `Edit`/`Duplicate` buttons beside it; re-spacing one button in a five-button row would read as a rendering bug. |
 
-No other non-scale value is permitted in new markup. The pre-existing 2px sub-grid elsewhere in the app (`6px` label→input gap, `14px` field gap, `18px` field margin, `20px` card gap) is **inherited only**: preserve it when editing an existing component, never introduce it into a new surface.
+No other non-scale value is permitted in new markup. The pre-existing 2px sub-grid elsewhere in the app (`7px` label→input margin — `Plans.tsx:199`; `6px` help/error gap; `14px` field gap, `18px` field margin, `20px` card gap) is **inherited only**: preserve it when editing an existing component, never introduce it into a new surface.
 
 **Minimum interactive target:** 32px height for compact row actions (existing plan-row buttons, `Plans.tsx:920-1043`) · 38px for secondary panel actions (existing secondary button, `Plans.tsx:370-384`) · 42px for primary form submits · 32px for the celebration toast Dismiss control, which must not be smaller.
 
@@ -100,7 +102,7 @@ No other non-scale value is permitted in new markup. The pre-existing 2px sub-gr
 | Destructive | `--color-red` `#b91c1c` on `--color-red-light` `#fef2f2`, border `--color-border-red` `#fecaca` | Delete / archive only |
 
 **Accent (`--color-primary` #2563eb) is reserved for exactly:**
-1. Primary buttons (`Create Plan`, `Send plan`, `Save`) — background + border.
+1. Primary buttons (`Create Plan`, `Send plan`, `Save plan`) — background + border.
 2. Text links and the active nav underline.
 3. The global `:focus-visible` outline (`index.css:39-42`) — this is the app-wide focus ring and must not be overridden.
 4. The selected state of the template radio card and input focus borders.
@@ -120,7 +122,7 @@ No other non-scale value is permitted in new markup. The pre-existing 2px sub-gr
 | Info / provenance | `--color-blue-900` `#1e3a8a` | `--color-primary-light` `#93c5fd` | — | `Shared` provenance badge only. **Not** the toast accent bar — see reserved-for item 7. |
 | Danger | `--color-red` `#b91c1c` | `--color-red-light` `#fef2f2` | `--color-border-red` `#fecaca` | Share/validation errors, Delete |
 
-**New token this phase must add:** `--color-gray-700: #374151` in `index.css:2-33`. It is already referenced by three live style rules (`Plans.tsx:928`, `:1015`, `:1473`) but was never defined, so those elements currently fall back to the inherited `--color-gray-900` text. Add it alongside `--color-gray-600`/`--color-gray-800`; the Share button (§2.1) and the existing compact row actions then render the intended 12/600 gray. Contrast `#374151` on `#ffffff` ≈ 10.4:1.
+**New token this phase must add:** `--color-gray-700: #374151` in `index.css:2-33`. It is already referenced **13 times across 10 files** — `Plans.tsx:928,1015,1473`, `Login.tsx:74`, `Register.tsx:74`, `Clubs.tsx:143`, `ClubDetail.tsx:67`, `Feed.tsx:117,151`, `admin/Backups.tsx:51`, `admin/Logs.tsx:80`, `admin/Users.tsx:62,170` — but was never defined, so those elements currently fall back to the inherited `--color-gray-900` text. Adding it is therefore a **global text-color change (#111827 → #374151) in eight files this phase does not otherwise touch**, not a plan-row-local fix; the planner must carry that blast radius into the token task and re-check contrast there. Add it alongside `--color-gray-600`/`--color-gray-800`; the Share button (§2.1) and the existing compact row actions then render the intended 12/600 gray. Contrast `#374151` on `#ffffff` ≈ 10.4:1.
 
 **Known token drift (fix the in-scope files, do not propagate):** `Plans.tsx` hardcodes `#dc2626` / `#b91c1c` / `#fef2f2` / `#fecaca` / `#991b1b` and `Dashboard.tsx` hardcodes `#dc2626` / `#fef2f2` where the `--color-red*` tokens exist. `#991b1b` has no token at all — map it to `--color-red` (#b91c1c), which is the same semantic role. Full inventory in `## Known Defects Fixed In Scope`. `Layout.tsx` and `WorkoutForm.tsx` carry the same `#dc2626` drift and are **deliberately out of scope** this phase. New code uses the tokens.
 
@@ -214,7 +216,7 @@ Your goal finish time, as H:MM:SS or MM:SS.
   <p>Based on your 16.1 km run on Nov 24, 2026.</p>     <!-- 13/400, gray-600 -->
 </section>
 ```
-- Panel container: white, 1px `--color-gray-200`, `--radius-lg`, `--shadow-sm`, padding 24 (same as `activeCard`).
+- Panel container: white, 1px `--color-gray-200`, `--radius-lg`, `--shadow-sm`, padding 24 (same as `formPanel`, `Plans.tsx:182-189` — not `activeCard`, which pads 28px at `Plans.tsx:273`).
 - `dt` uses 13px/600 `--color-gray-600` for both rows.
 - **`Target` `dd` is 18px/600 `tabular-nums`.** **`Projected` `dd` is 28px/600 (Display) `tabular-nums`, `letterSpacing: '-0.02em'`** — this is the phase's focal anchor and the only Display-sized element in Phase 10. The projected value is what the user came for; the target is the reference it is measured against, so the hierarchy is intentional and must not be flattened to match.
 - Grid collapses to one column below 520px (reuse the `.cadence-plans-active-details` breakpoint); at one column the projected value still renders at 28px.
@@ -289,7 +291,7 @@ Use the email address on their Cadence account.     ← help 12/400 gray-600
 
 | Outcome | Rendering |
 |---------|-----------|
-| Success | Panel body is replaced by a `role="status"` success block (green-light bg, `--color-green` border, `--radius-md`, padding 16px): **`Plan shared with {email}.`** then `It's waiting in their plan list as a paused copy.` Buttons: `Share another` (reopens an empty form) and `Done` (closes the panel, refetches the plan list). |
+| Success | Panel body is replaced by a `role="status"` success block (green-light bg, `--color-green` border, `--radius-md`, padding 16px): **`Plan shared with {email}.`** then `It's waiting in their plan list as a paused copy.` Buttons: `Share another plan` (reopens an empty form) and `Done` (closes the panel, refetches the plan list). |
 | In flight | Inputs disabled (`--color-gray-100` bg), `aria-busy="true"` on the form, submit reads `Sending…`. |
 | `404 RECIPIENT_NOT_FOUND` | Field-level error under the input: `No Cadence account uses that email. Check the address and try again.` Keep the typed value so it can be corrected. |
 | `400 CANNOT_SHARE_WITH_SELF` | Field-level error: `That's your own email. Share with another runner instead.` |
@@ -435,12 +437,13 @@ These are not new UI, but the contract above is only satisfiable if they are fix
 - `Delete` renders for every status (today it is gated on `isActive`, so an archived plan cannot be deleted at all).
 - There is no `Archive` action. The existing `Archive`-labelled button opens the delete panel — a duplicate of `Delete` with a misleading name. Removing it removes no affordance.
 - Row is `display: flex`, `gap: 8px`, `flexWrap: 'wrap'` (`Plans.tsx:919`).
+- **Row-action failure copy (contract, replaces the current strings):** the row is the single source of truth for these actions, so its errors are contracted too — `Couldn't share this plan. Try again.` · `Couldn't pause this plan. Try again.` · `Couldn't resume this plan. Try again.` · `Couldn't restore this plan. Try again.` · `Couldn't duplicate this plan. Try again.` Each renders in the existing submit-error strip (`Plans.tsx:240-249`), `role="alert"`, and carries a next step (today `handlePlanAction` emits bare `Failed to resume plan` / `Failed to pause plan` with none, `Plans.tsx:618`).
 
 ---
 
 ## UI Considerations
 
-Applicable state considerations resolved: 15 covered, 3 backstop, 0 unresolved.
+Applicable state considerations resolved: 20 covered, 3 backstop, 0 unresolved.
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -456,8 +459,10 @@ Applicable state considerations resolved: 15 covered, 3 backstop, 0 unresolved.
 | error | celebration stack | ✅ covered | Failures render nothing and log to console — a broken celebration must not surface an error panel on the dashboard (§3.4). |
 | populated | race-goal panel | ✅ covered | Target + projected + state badge + benchmark sentence at the typical case; the projected value carries the Display treatment as the focal anchor (§1.3). |
 | populated | celebration stack | ✅ covered | 1–3 toasts with the documented header and `Dismiss all` (§3.3). |
+| populated | share panel | ✅ covered | Successful send replaces the form with the success block (`Send {plan name} to another Cadence user…` heading, `Shared by {name}` confirmation, `Share another plan` action) (§2.3). |
 | partial | race-goal panel | ✅ covered | The three sufficiency gates (`NO_RECENT_RUNS`, `INSUFFICIENT_RUNS`, `NO_LONG_ENOUGH_RUN`) each have their own heading and next-step copy (§1.5) — a missing projection is never an empty box. |
 | partial | recipient plan card | ✅ covered | `Shared by {name}` degrades to `Shared with you` when the sharer's `name` is null (§2.4). |
+| partial | celebration stack | ✅ covered | A milestone with an empty or null `detail` string renders the title and dismiss control only — no blank second line, no reserved gap (§3.2). |
 | overflow | celebration stack | ✅ covered | ≥4 pending shows the 3 newest + true total in the header; dismissing admits the next; mobile caps the stack at `60vh` with scroll (§3.3, §3.1). |
 | overflow | race-goal panel | ✅ covered | Two-column `dl` collapses to one column below 520px; no truncation. |
 | overflow | plan action row | 🧪 backstop | Up to five compact buttons (`Share`, `Edit`, `Pause`, `Duplicate`, `Delete` — the widest row, `active`) wrap via `flexWrap: 'wrap'` with `gap: 8px`; verify at 360px width that no button is clipped and all five remain tab-reachable. |
@@ -482,12 +487,12 @@ Not applicable — `Tool: none`. No shadcn initialization, no third-party regist
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS (FLAG: pre-existing generic `Save` enshrined at `:103`; relabel to `Save plan` when the panel is touched)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS (FLAG: `--color-gray-700` blast radius is 13 sites / 10 files, not plan-row-local)
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS (FLAG: name the inherited `6px 12px` row-action padding; `7px` not `6px`; `formPanel` is the 24px reference, not `activeCard` at 28px)
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-01 (revision 1; prior BLOCKs on spacing and the action-row contract resolved against source)
