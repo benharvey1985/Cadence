@@ -573,26 +573,23 @@ export const sharePlanSchema = z.object({
 | A8 | `target_race_time_seconds` as `integer` is the right storage type | Standard Stack | None significant; display formatting handles the rest. |
 | A9 | Riegel exponent 1.06 is the appropriate projection model | Pattern 1 | Over/under-predicts for very long races or very short benchmarks; the sufficiency gate limits extrapolation. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Should sharing require an accept step?**
-   - What we know: RUN-02 says "share ... as a copy", and `duplicate` already proves the copy machinery.
-   - What's unclear: whether unsolicited plans in a recipient's list are acceptable product behavior.
-   - Recommendation: ship direct copy with `status: 'paused'`; revisit if the phase's UAT finds it intrusive.
+1. **Should sharing require an accept step? — RESOLVED: No accept step in Phase 10.**
+   - Decision: `POST /plans/:id/share` creates the copy immediately as `status='paused'` owned by the recipient. Recipient can delete it. Acceptance/notification flow deferred.
+   - Rationale: satisfies RUN-02 independent-copy requirement with minimal surface area; paused prevents silent active-plan archiving.
 
-2. **Recipient identifier: email or user id or friend?**
-   - What we know: `friendships` stores `requesterId`/`addresseeId`; there is no non-admin user search endpoint.
-   - What's unclear: which identifier the UI can obtain without adding a directory/search feature.
-   - Recommendation: accept `recipientEmail` (exact, case-insensitive) and optionally `recipientUserId`; do not add a search endpoint in this phase.
+2. **Recipient identifier: email or user id or friend? — RESOLVED: exact email.**
+   - Decision: `sharePlanSchema` requires `recipientEmail` as `z.string().trim().email()` (exact, case-insensitive lookup). Unknown recipient → 404 `RECIPIENT_NOT_FOUND`; self-share → 400 `CANNOT_SHARE_WITH_SELF`. No user-search endpoint added.
+   - Rationale: no social graph in scope; deterministic and testable; generic error limits enumeration.
 
-3. **Where does the target-time input live — create form, edit form, or both?**
-   - What we know: `Plans.tsx` has create + edit; `targetRacePace` is not exposed in the web UI at all today.
-   - What's unclear: whether editing an existing plan's target should regenerate the schedule (it must not — target time is not schedule-relevant).
-   - Recommendation: expose in both create and edit; treat as non-schedule-relevant (no `scheduleVersion` bump, no `plan_revisions` row).
+3. **Where does the target-time input live — create form, edit form, or both? — RESOLVED: both create and edit, plan detail/settings.**
+   - Decision: expose target race time in both create and edit flows near target pace; changing target time is non-schedule-relevant (no `scheduleVersion` bump, no `plan_revisions` row). Projection panel renders in plan detail per `10-UI-SPEC.md` §1.
+   - Rationale: co-located with target pace; avoids surprising schedule regeneration.
 
-4. **Should projection be shown for beginner plans?**
-   - What we know: `PlanService.create` nulls `targetRacePace` for beginner templates.
-   - Recommendation: allow `targetRaceTime` for all tiers (a 5K time goal is meaningful); derive pace for pacing guidance regardless of tier.
+4. **Should projection be shown for beginner plans? — RESOLVED: yes, all tiers.**
+   - Decision: allow `targetRaceTimeSeconds` for all tiers. Derive effective pace at read time for pacing guidance regardless of tier; projection uses completed logs only and returns explicit insufficiency gates when evidence is thin.
+   - Rationale: a time goal is meaningful for beginners; insufficient-data states prevent guessing.
 
 ## Environment Availability
 
