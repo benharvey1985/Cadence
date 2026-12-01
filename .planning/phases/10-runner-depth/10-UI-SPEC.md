@@ -5,6 +5,7 @@ status: draft
 shadcn_initialized: false
 preset: none
 created: "2026-12-01"
+revised: "2026-12-01"
 ---
 
 # Phase 10 — UI Design Contract
@@ -46,8 +47,8 @@ Declared values (multiples of 4):
 |-------|-------|-------|
 | xs | 4px | Icon/label gaps, badge vertical padding |
 | sm | 8px | Compact element spacing, button gaps in an action row |
-| md | 16px | Default element spacing, field-to-field rhythm |
-| lg | 24px | Card padding, section padding, page gap |
+| md | 16px | Default element spacing, field-to-field rhythm, panel/stack padding |
+| lg | 24px | Card padding, section padding, page gap, grid gutters |
 | xl | 32px | Layout gaps, empty/error panel padding |
 | 2xl | 48px | Major section breaks |
 | 3xl | 64px | Page-level spacing, full-page loading padding |
@@ -56,10 +57,17 @@ Declared values (multiples of 4):
 
 **Elevation (inherited):** `--shadow-sm` for cards at rest · `--shadow-md` for the celebration toast (the only elevated floating surface).
 
-**Exceptions — inherited half-steps, do NOT extend them to new UI:**
-Existing components use a 2px sub-grid (`6px` label→input gap, `10px` button padding, `14px` field gap, `18px` field margin, `20px` card gap). New markup authored in Phase 10 uses only the seven declared tokens. When editing existing components, preserve their existing values rather than re-spacing them.
+**Exceptions — the complete list, closed.** Three, and only three, non-scale values are permitted in Phase 10 markup:
 
-**Minimum interactive target:** 32px height for compact row actions (existing plan-row buttons), 36px for panel actions, 42px for primary form submits. The celebration toast Dismiss control is 32px and must not be smaller.
+| Value | Where | Why |
+|-------|-------|-----|
+| `padding: 10px 12px` | The Share email input (§2.2) | Every input in the app already uses this (`Plans.tsx:205-221`). The Share field must be visually identical to the field above it in the same form column; re-spacing one input would make it look broken. |
+| `padding: 4px 9px` | The projection state badge (§1.4) and the `Shared` provenance badge (§2.4) | Both render immediately beside the existing plan status badge and must match its geometry exactly (`Plans.tsx:294-304`). A badge 1px narrower than the one next to it reads as a rendering bug, not a design choice. |
+| Control heights `32 / 38 / 42` | Row actions, secondary panel button, primary submit | Heights are not spacing — they are declared under **Minimum interactive target** below. |
+
+No other non-scale value is permitted in new markup. The pre-existing 2px sub-grid elsewhere in the app (`6px` label→input gap, `14px` field gap, `18px` field margin, `20px` card gap) is **inherited only**: preserve it when editing an existing component, never introduce it into a new surface.
+
+**Minimum interactive target:** 32px height for compact row actions (existing plan-row buttons, `Plans.tsx:920-1043`) · 38px for secondary panel actions (existing secondary button, `Plans.tsx:370-384`) · 42px for primary form submits · 32px for the celebration toast Dismiss control, which must not be smaller.
 
 ---
 
@@ -73,6 +81,8 @@ Existing components use a 2px sub-grid (`6px` label→input gap, `10px` button p
 | Display | 28px | 600 | 1.2 |
 
 **Two weights only: 400 and 600.** 400 carries body copy, help text and meta lines; 600 carries labels, headings, buttons, badges and numeric values. Where a *duration or time* is rendered (target, projected, delta, PR pace) set `fontVariantNumeric: 'tabular-nums'` — this is already the convention (`Plans.tsx:158`, `Dashboard.tsx:163`).
+
+**Display is used by exactly one Phase 10 element: the projected finish time** (§1.3). It is the answer to the question the user asked, and it is the phase's focal anchor — nothing else on the race-goal panel may compete with it. Do not use Display for headings, badges, or the target value.
 
 **Inherited exceptions (pre-existing, not restyled this phase):** 11–12px uppercase micro-labels with `letterSpacing: '0.03em'` (`WeeklyView.tsx:56-64`, `SafetyLockBanner.tsx:39-48`), 15–17px list-item titles, and 700-weight page `h1`s / 28px metric numerals. New Phase 10 markup uses only the four declared sizes and two declared weights. Do not "normalize" existing headings as part of this phase.
 
@@ -104,15 +114,17 @@ Existing components use a 2px sub-grid (`6px` label→input gap, `10px` button p
 
 | Meaning | Foreground | Background | Border | Phase 10 use |
 |---------|-----------|------------|--------|--------------|
-| Success / ahead | `--color-green` `#15803d` | `--color-green-light` `#dcfce7` | — | `ahead` projection badge, PR celebration toast accent |
+| Success / ahead | `--color-green` `#15803d` | `--color-green-light` `#dcfce7` | — | `ahead` projection badge, PR celebration toast accent bar, share success block |
 | Warning / behind | `--color-amber` `#92400e` | `--color-amber-light` `#fef3c7` | — | `behind` projection badge |
 | Neutral / on target | `--color-primary` `#2563eb` | `rgba(37,99,235,0.08)` | — | `on_target` badge (matches existing `Active` badge) |
-| Info / streak | `--color-blue-900` `#1e3a8a` | `--color-primary-light` `#93c5fd` | — | Streak celebration toast accent, `Shared` provenance badge |
+| Info / provenance | `--color-blue-900` `#1e3a8a` | `--color-primary-light` `#93c5fd` | — | `Shared` provenance badge only. **Not** the toast accent bar — see reserved-for item 7. |
 | Danger | `--color-red` `#b91c1c` | `--color-red-light` `#fef2f2` | `--color-border-red` `#fecaca` | Share/validation errors, Delete |
 
-**Known token drift (fix opportunistically, do not propagate):** `Dashboard.tsx:121` and `Plans.tsx:215,233,243,246` hardcode `#dc2626` / `#b91c1c` / `#fef2f2` / `#fecaca` where the `--color-red*` tokens exist. New code uses the tokens.
+**New token this phase must add:** `--color-gray-700: #374151` in `index.css:2-33`. It is already referenced by three live style rules (`Plans.tsx:928`, `:1015`, `:1473`) but was never defined, so those elements currently fall back to the inherited `--color-gray-900` text. Add it alongside `--color-gray-600`/`--color-gray-800`; the Share button (§2.1) and the existing compact row actions then render the intended 12/600 gray. Contrast `#374151` on `#ffffff` ≈ 10.4:1.
 
-**Contrast:** all foreground/background pairs above clear 4.5:1 (`#2563eb` on `#eef2fd` ≈ 4.8:1, `#15803d` on `#dcfce7` ≈ 5.5:1, `#92400e` on `#fef3c7` ≈ 8.5:1, `#b91c1c` on `#fef2f2` ≈ 6.4:1). Do not add a new tint without checking.
+**Known token drift (fix the in-scope files, do not propagate):** `Plans.tsx` hardcodes `#dc2626` / `#b91c1c` / `#fef2f2` / `#fecaca` / `#991b1b` and `Dashboard.tsx` hardcodes `#dc2626` / `#fef2f2` where the `--color-red*` tokens exist. `#991b1b` has no token at all — map it to `--color-red` (#b91c1c), which is the same semantic role. Full inventory in `## Known Defects Fixed In Scope`. `Layout.tsx` and `WorkoutForm.tsx` carry the same `#dc2626` drift and are **deliberately out of scope** this phase. New code uses the tokens.
+
+**Contrast:** all foreground/background pairs above clear 4.5:1 (`#2563eb` on `#eef2fd` ≈ 4.8:1, `#15803d` on `#dcfce7` ≈ 5.5:1, `#92400e` on `#fef3c7` ≈ 8.5:1, `#b91c1c` on `#fef2f2` ≈ 6.4:1, `#374151` on `#ffffff` ≈ 10.4:1). Do not add a new tint without checking.
 
 ---
 
@@ -120,7 +132,7 @@ Existing components use a 2px sub-grid (`6px` label→input gap, `10px` button p
 
 > This is **not** a design-system component inventory — Cadence has no component library (`Tool: none`). It is an enumeration of the in-repo patterns Phase 10 must extend rather than reinvent, so the executor copies the established markup instead of inventing a parallel one.
 
-Enumerated by `find packages/web/src -name '*.tsx' | wc -l` → 38 components/pages, read in full or in relevant part — `@cadence/web@0.1.0` — 2026-12-01.
+Enumerated by `find packages/web/src -name '*.tsx' | wc -l` → 35 components/pages, read in full or in relevant part — `@cadence/web@0.1.0` — 2026-12-01.
 
 | Pattern | Source (file:line) | Reach for it when |
 |---------|--------------------|-------------------|
@@ -194,17 +206,18 @@ Your goal finish time, as H:MM:SS or MM:SS.
 <section aria-labelledby="race-goal-heading" style={panel}>
   <h2 id="race-goal-heading">Race goal</h2>            <!-- 18/600 -->
   <!-- populated + sufficient -->
-  <dl>                                                  <!-- 2-col grid, gap 20 -->
+  <dl>                                                  <!-- 2-col grid, gap 24 (lg) -->
     <div><dt>Target</dt><dd>3:45:00</dd></div>          <!-- 13/600 label, 18/600 tabular-nums -->
-    <div><dt>Projected</dt><dd>3:41:20</dd></div>
+    <div><dt>Projected</dt><dd>3:41:20</dd></div>       <!-- 13/600 label, 28/600 Display tabular-nums -->
   </dl>
   <span style={badge}>Ahead by 3:40</span>              <!-- green tint -->
   <p>Based on your 16.1 km run on Nov 24, 2026.</p>     <!-- 13/400, gray-600 -->
 </section>
 ```
 - Panel container: white, 1px `--color-gray-200`, `--radius-lg`, `--shadow-sm`, padding 24 (same as `activeCard`).
-- `dd` uses 18px/600 `tabular-nums`; `dt` uses 13px/600 `--color-gray-600`.
-- Grid collapses to one column below 520px (reuse the `.cadence-plans-active-details` breakpoint).
+- `dt` uses 13px/600 `--color-gray-600` for both rows.
+- **`Target` `dd` is 18px/600 `tabular-nums`.** **`Projected` `dd` is 28px/600 (Display) `tabular-nums`, `letterSpacing: '-0.02em'`** — this is the phase's focal anchor and the only Display-sized element in Phase 10. The projected value is what the user came for; the target is the reference it is measured against, so the hierarchy is intentional and must not be flattened to match.
+- Grid collapses to one column below 520px (reuse the `.cadence-plans-active-details` breakpoint); at one column the projected value still renders at 28px.
 
 ### 1.4 Comparison states
 
@@ -246,7 +259,7 @@ The raw `reason` string **must not** appear in the DOM as user-visible text. It 
 
 ### 2.1 Entry point
 
-A `Share` button in the plan action row, styled as the existing compact secondary action (white bg, `--color-gray-300` border, `--color-gray-700` text, minHeight 32, 12/600) — the same treatment as `Edit` and `Duplicate`. Position: **first** in the action row, before `Edit`.
+A `Share` button in the plan action row, styled as the existing compact secondary action (white bg, `--color-gray-300` border, `--color-gray-700` text, minHeight 32, padding 6px 12px, 12/600) — the same treatment as `Edit` and `Duplicate`, which already use `var(--color-gray-700)` (`Plans.tsx:928`, `:1015`). That token is currently undefined; this phase adds it (§ Color). Position: **first** in the action row, before `Edit` / `Resume` / `Restore`.
 
 **Blocking prerequisite (root-cause note for the planner):** `Plans.tsx:656-662` returns early when an active plan exists, so `allPlans` — and therefore the whole action row — is never populated for a user who has an active plan. RUN-02 requires sharing your active plan. **Fix:** always populate `allPlans`, and render the same action row inside the active-plan card. Do not ship Share behind the "you must have no active plan" condition.
 
@@ -263,11 +276,11 @@ Recipient email                                     ← label 13/600
 [ runner@example.com                            ]   ← input, type=email, inputMode=email
 Use the email address on their Cadence account.     ← help 12/400 gray-600
 
-[ Send plan ]  [ Cancel ]                           ← primary 42px + secondary 38px, gap 10
+[ Send plan ]  [ Cancel ]                           ← primary 42px + secondary 38px, gap 8 (sm)
 ```
 
 - The explanatory sentence **is** the destructive confirmation — it names the side effect (a copy in someone else's account) before the submit button. No second modal.
-- Input: `type="email"`, `autoComplete="email"`, `required`, `aria-invalid` on error, `aria-describedby` → help + error ids.
+- Input: `type="email"`, `autoComplete="email"`, `required`, `aria-invalid` on error, `aria-describedby` → help + error ids. It reuses the existing input pattern verbatim, including its inherited `10px 12px` padding (§ Spacing exceptions).
 - Submit is `disabled` while in flight; label swaps to `Sending…`. Cancel is disabled while in flight.
 - Submit is also `disabled` when the field is empty (prevents a pointless round-trip); it is **not** disabled for a syntactically invalid address — let submit validation produce the message.
 - Enter submits; Escape closes the panel and returns focus to the `Share` button that opened it.
@@ -276,7 +289,7 @@ Use the email address on their Cadence account.     ← help 12/400 gray-600
 
 | Outcome | Rendering |
 |---------|-----------|
-| Success | Panel body is replaced by a `role="status"` success block (green-light bg, green border, `--radius-md`, padding 14px 16px): **`Plan shared with {email}.`** then `It's waiting in their plan list as a paused copy.` Buttons: `Share another` (reopens an empty form) and `Done` (closes the panel, refetches the plan list). |
+| Success | Panel body is replaced by a `role="status"` success block (green-light bg, `--color-green` border, `--radius-md`, padding 16px): **`Plan shared with {email}.`** then `It's waiting in their plan list as a paused copy.` Buttons: `Share another` (reopens an empty form) and `Done` (closes the panel, refetches the plan list). |
 | In flight | Inputs disabled (`--color-gray-100` bg), `aria-busy="true"` on the form, submit reads `Sending…`. |
 | `404 RECIPIENT_NOT_FOUND` | Field-level error under the input: `No Cadence account uses that email. Check the address and try again.` Keep the typed value so it can be corrected. |
 | `400 CANNOT_SHARE_WITH_SELF` | Field-level error: `That's your own email. Share with another runner instead.` |
@@ -296,14 +309,14 @@ The recipient's copy appears in their "Your plans" list like any other plan, `st
    - `Shared by {name}` when `sharedFromUser.name` is non-null.
    - `Shared with you` when `name` is null.
    - **Never render the sharer's email address.** The recipient did not need it, and it is not required to act on the plan.
-3. The copy's action row shows `Resume` (not `Pause`), plus `Share`, `Edit`, `Duplicate`, `Archive`. A paused copy must be resumable in one click.
+3. **Action row.** A received copy is an ordinary `paused` plan and gets the standard `paused` row — `Share`, `Resume`, `Duplicate`, `Delete`. A paused copy must be resumable in one click. It does **not** get `Edit` (matching every other paused plan) and it does **not** get a separate `Archive` action: no archive affordance exists anywhere in the app, and the one button currently labelled `Archive` opens the delete panel. The full per-status row is contracted once in `## Known Defects Fixed In Scope`.
 
 ### 2.5 Accessibility
 
 - Panel is a `<section aria-labelledby="share-panel-heading">`; on open, move focus to the email input.
 - Errors are announced: field error paragraphs are referenced by `aria-describedby`; the submit error strip carries `role="alert"`.
 - Success block carries `role="status"` so it is announced without stealing focus.
-- The `Share` trigger exposes `aria-expanded` and `aria-controls` pointing at the panel id.
+- The `Share` trigger exposes `aria-expanded` only. **Do not set `aria-controls`:** the panel is conditionally mounted, so a referenced id would not exist while closed. `aria-expanded` plus the focus move on open is the pattern the existing `Edit`/`Delete` panels already follow.
 
 ---
 
@@ -322,10 +335,10 @@ max-width: calc(100vw - 48px)
 z-index: 900            /* above page content; below the admin dialog at 1000 */
 display: flex
 flex-direction: column
-gap: 12px               /* newest toast is last in DOM = closest to the bottom edge */
+gap: 16px               /* md; newest toast is last in DOM = closest to the bottom edge */
 ```
 
-Below 540px: `right: 12px; left: 12px; bottom: 12px; width: auto;` — full-bleed, and the stack must not exceed `max-height: 60vh` with `overflow-y: auto`.
+Below 540px: `right: 16px; left: 16px; bottom: 16px; width: auto;` — full-bleed, and the stack must not exceed `max-height: 60vh` with `overflow-y: auto`.
 
 Rendered by a single `MilestoneCelebrationStack` mounted in `Dashboard.tsx` (not in `Layout.tsx`) — celebrations belong to the dashboard, and mounting them globally would make them appear over the weekly calendar mid-action.
 
@@ -337,12 +350,12 @@ Rendered by a single `MilestoneCelebrationStack` mounted in `Dashboard.tsx` (not
 │ 24:12 · 4:50/km                               │   detail 13/400 gray-600 · tabular-nums
 └───────────────────────────────────────────────┘
 ```
-- Container: `--color-white` background, `1px solid var(--color-gray-200)`, `--radius-md` (8px — deliberately smaller than a panel, so it reads as a notification), `--shadow-md`, padding `14px 16px`, `border-left: 4px solid {accent}`.
+- Container: `--color-white` background, `1px solid var(--color-gray-200)`, `--radius-md` (8px — deliberately smaller than a panel, so it reads as a notification), `--shadow-md`, padding 16px, `border-left: 4px solid {accent}`.
 - Title 14px/600 `--color-gray-900`; detail 13px/400 `--color-gray-600` with `fontVariantNumeric: 'tabular-nums'`.
 - Title and detail come from the API (`title`, `detail`) — the client renders them verbatim and does **not** compose copy from `metadata`. Fall back to `New personal record` / `Running streak milestone` only if a string is empty.
 - Dismiss control: a 32×32 button, top-right, `aria-label={`Dismiss: ${title}`}`, visible glyph `×` at 18px/600 `--color-gray-500`, hover `--color-gray-900`, using the global focus ring.
 
-**Accent by kind:** `personal_record` → `--color-green`; `streak` → `--color-primary`.
+**Accent by kind:** `personal_record` → `--color-green`; `streak` → `--color-primary` (reserved-for item 7). The streak toast uses no blue tint anywhere else — its title and detail are the standard gray pair, so there is exactly one blue in the surface and it is the 4px bar.
 
 ### 3.3 Stacking (zero / one / many / overflow)
 
@@ -350,7 +363,7 @@ Rendered by a single `MilestoneCelebrationStack` mounted in `Dashboard.tsx` (not
 |---------------|-----------|
 | 0 | **Nothing.** The stack component returns `null` — no container, no empty state, no reserved space. |
 | 1 | A single toast, no header row, no `Dismiss all`. |
-| 2–3 | Toasts stacked vertically, gap 12px, newest nearest the bottom. A stack header appears above them: `2 milestones` / `3 milestones` (13/600 gray-600) with a `Dismiss all` text button (13/600, `--color-gray-600`, underline on hover). |
+| 2–3 | Toasts stacked vertically, gap 16px, newest nearest the bottom. A stack header appears above them: `2 milestones` / `3 milestones` (13/600 gray-600) with a `Dismiss all` text button (13/600, `--color-gray-600`, underline on hover). |
 | ≥4 | Only the **3 newest** are rendered. Dismissing any one removes it and the next pending milestone enters the stack (client refetches after a dismiss). The header shows `{n} milestones` for the true pending total, and `Dismiss all` acknowledges **all** pending milestones. |
 
 **No auto-dismiss timer.** A milestone fires exactly once ever; a toast that disappears on a timer can be missed permanently and silently burns the acknowledgement. Every toast persists until the user dismisses it or navigates away from the dashboard.
@@ -374,7 +387,8 @@ Rendered by a single `MilestoneCelebrationStack` mounted in `Dashboard.tsx` (not
 ### 3.6 Accessibility
 
 - Stack container: `<section role="region" aria-label="Milestone celebrations" aria-live="polite" aria-atomic="false">`.
-- Each toast: `<article>` with the title as an `h3`… no — the dashboard has no `h2` above the toast, so use a `<p>` with 14/600 styling rather than injecting a heading into the document outline. **No heading elements inside the toast.**
+- **The live region must mount empty and be populated on a later commit.** A `role="region"` with `aria-live` that arrives already containing children is not reliably announced — several screen readers only announce mutations to a region that was already in the accessibility tree. So: when the dashboard mounts with pending milestones, render the region element with **zero children** in the first commit, then insert the toasts in a subsequent render (set a `regionReady` flag in an effect, or defer the toast state by one tick). When there are zero pending milestones the component still returns `null` (§3.3) — the empty-region rule applies only once the region is going to exist.
+- Each toast: `<article>` with the title as a `<p>` at 14/600 styling rather than injecting a heading into the document outline. **No heading elements inside the toast.**
 - `aria-live="polite"` (not `assertive`): a celebration must never interrupt a screen-reader user mid-sentence.
 - The dismiss button has an explicit `aria-label` including the milestone title — a bare `×` is not an accessible name.
 - Toast text must not be truncated with `ellipsis`; wrap and grow instead (`overflowWrap: 'anywhere'` for long bucket labels).
@@ -391,6 +405,8 @@ Rendered by a single `MilestoneCelebrationStack` mounted in `Dashboard.tsx` (not
 
 The PR title names the **bucket** (`5K`, `10K`, half marathon, marathon), never the exact logged distance — the ±5% tolerance bucket is what was measured.
 
+**This section wins over `10-RESEARCH.md`.** RESEARCH shows `"detail": "24:12 (4:50/km)"` (`:537`) and `"detail": "Keep it going"` (`:542`). Those are superseded: the backend must return the contracted strings — `24:12 · 4:50/km` (interpunct, no parentheses) and `Seven days in a row. Keep it going.` — and the client renders them verbatim without reformatting.
+
 ---
 
 ## Known Defects Fixed In Scope
@@ -400,9 +416,25 @@ These are not new UI, but the contract above is only satisfiable if they are fix
 | Defect | Location | Required fix |
 |--------|----------|--------------|
 | Double `/api` prefix on plan actions | `Plans.tsx:611` (`PUT /api/plans/:id`), `:624` (`POST /api/plans/:id/duplicate`), `:1354` (edit `PUT`), `:1496` (`DELETE`) | Drop the `/api` prefix — `api.get/post/put/delete` already prepend it (`api/client.ts:1,18`). New Share call uses `api.post(\`/plans/${id}/share\`, …)`. |
-| Action row unreachable for active plans | `Plans.tsx:656-662` (early `return` before `setAllPlans`) | Always populate `allPlans`; render the action row in the active-plan card too. |
-| `Restore` branch is dead code | `Plans.tsx:973-989` | `plan.status === 'paused'` already wins the ternary, so the `!isActive` Restore branch never renders. Collapse to a single paused→`Resume` action. |
-| Hardcoded error hexes | `Plans.tsx:215,233,243,246`; `Dashboard.tsx:121` | Use `--color-red` / `--color-red-light` / `--color-border-red`. |
+| Action row unreachable for active plans | `Plans.tsx:656-662` (`if (currentPlan) return;` before `setAllPlans`) | Always populate `allPlans`; render the action row in the active-plan card too. |
+| Action row renders a duplicate, mislabelled `Archive` and hides `Delete` from non-active plans | `Plans.tsx:955-1010` | See **Action row contract** below. Remove the `Archive`-labelled branch (it calls `setDeletePlanId`, duplicating the real `Delete`); render `Delete` for every status; keep `Resume` for `paused` and `Restore` for `archived`/`completed`. |
+| `status` is typed `string` on the web | `Plans.tsx:32` (`status: string`) | Narrow to `'active' \| 'completed' \| 'archived' \| 'paused'` to match the server (`config/schemas.ts:70`). Without this, TS cannot catch the mislabelled branch above. |
+| Hardcoded error hexes | `Plans.tsx:215` `#dc2626`, `:233` `#b91c1c`, `:243` `#fecaca`, `:245` `#fef2f2`, `:246` `#b91c1c`, `:352` `#fef2f2`, `:353` `#fecaca`, `:360` `#991b1b`, `:367` `#991b1b`, `:376` `#fecaca`, `:379` `#991b1b`; `Dashboard.tsx:121` `#dc2626`, `:122` `#fef2f2` | Use `--color-red` / `--color-red-light` / `--color-border-red`. `#991b1b` (error panel title, error text, secondary button — `Plans.tsx:350-388`) has no token; map it to `--color-red` (`#b91c1c`), the same semantic role. `Layout.tsx:38,45,50` and `WorkoutForm.tsx:84,234,251,270,288` carry the same `#dc2626` drift and are out of scope. |
+| `--color-gray-700` is referenced but never defined | `Plans.tsx:928`, `:1015`, `:1473`; absent from `index.css:2-33` | Add `--color-gray-700: #374151` to `:root`. The compact row actions and the new `Share` button then render the intended gray instead of inheriting `--color-gray-900`. |
+
+### Action row contract (single source of truth)
+
+`Restore` is **not** dead code. The server accepts `status ∈ {active, completed, archived, paused}` (`config/schemas.ts:70`), and `PlanService.update`/`create` auto-archive the previously active plan (`plan.service.ts:208`, `:414`) — so `archived` rows are the normal result of switching plans, and `Restore` is the only way to reactivate one. The current ternary is `paused → Resume : !isActive → Restore : Archive`, so `archived`/`completed` rows do render `Restore`.
+
+| Plan status | Action row, left to right |
+|-------------|---------------------------|
+| `active` | `Share` · `Edit` · `Pause` · `Duplicate` · `Delete` |
+| `paused` | `Share` · `Resume` · `Duplicate` · `Delete` |
+| `archived` / `completed` | `Share` · `Restore` · `Duplicate` · `Delete` |
+
+- `Delete` renders for every status (today it is gated on `isActive`, so an archived plan cannot be deleted at all).
+- There is no `Archive` action. The existing `Archive`-labelled button opens the delete panel — a duplicate of `Delete` with a misleading name. Removing it removes no affordance.
+- Row is `display: flex`, `gap: 8px`, `flexWrap: 'wrap'` (`Plans.tsx:919`).
 
 ---
 
@@ -422,13 +454,13 @@ Applicable state considerations resolved: 15 covered, 3 backstop, 0 unresolved.
 | error | race-goal panel | ✅ covered | Panel-local `Couldn't load your race projection.` + `Try again`; the page does not fail (§1.6). |
 | error | share panel | ✅ covered | Full error map with distinct field-level vs submit-level copy for 404 / 400 / 409 / network (§2.3). |
 | error | celebration stack | ✅ covered | Failures render nothing and log to console — a broken celebration must not surface an error panel on the dashboard (§3.4). |
-| populated | race-goal panel | ✅ covered | Target + projected + state badge + benchmark sentence at the typical case (§1.3). |
+| populated | race-goal panel | ✅ covered | Target + projected + state badge + benchmark sentence at the typical case; the projected value carries the Display treatment as the focal anchor (§1.3). |
 | populated | celebration stack | ✅ covered | 1–3 toasts with the documented header and `Dismiss all` (§3.3). |
 | partial | race-goal panel | ✅ covered | The three sufficiency gates (`NO_RECENT_RUNS`, `INSUFFICIENT_RUNS`, `NO_LONG_ENOUGH_RUN`) each have their own heading and next-step copy (§1.5) — a missing projection is never an empty box. |
 | partial | recipient plan card | ✅ covered | `Shared by {name}` degrades to `Shared with you` when the sharer's `name` is null (§2.4). |
 | overflow | celebration stack | ✅ covered | ≥4 pending shows the 3 newest + true total in the header; dismissing admits the next; mobile caps the stack at `60vh` with scroll (§3.3, §3.1). |
 | overflow | race-goal panel | ✅ covered | Two-column `dl` collapses to one column below 520px; no truncation. |
-| overflow | plan action row | 🧪 backstop | Five compact buttons (`Share`, `Edit`, `Pause`/`Resume`, `Duplicate`, `Delete`) wrap via `flexWrap: 'wrap'` with `gap: 8px`; verify at 360px width that no button is clipped and all five remain tab-reachable. |
+| overflow | plan action row | 🧪 backstop | Up to five compact buttons (`Share`, `Edit`, `Pause`, `Duplicate`, `Delete` — the widest row, `active`) wrap via `flexWrap: 'wrap'` with `gap: 8px`; verify at 360px width that no button is clipped and all five remain tab-reachable. |
 | zero-one-many | celebration stack | ✅ covered | Explicit 0 / 1 / 2–3 / ≥4 table (§3.3); header copy pluralizes correctly (`1 milestone` never renders because the header only appears at ≥2). |
 | long-text | celebration toast | 🧪 backstop | Title and detail wrap and grow (`overflowWrap: 'anywhere'`, no `ellipsis`, no fixed height); verify a 90-character title does not clip the dismiss button. |
 | long-text | share panel | 🧪 backstop | A 64-character plan name inside `Send {plan name} to another Cadence user…` must wrap within the panel at 360px without pushing the buttons off-screen. |
