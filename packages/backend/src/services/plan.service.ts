@@ -8,7 +8,7 @@ import { planWorkouts } from '../db/schema/plan-workouts';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { AppError } from '../middleware/error.middleware';
 import type { CreatePlanInput, UpdatePlanInput } from '../config/schemas';
-import type { TemplateConfig, BeginnerPlanConfig, BeginnerPrescription } from '../db/schema/plan-templates';
+import type { TemplateConfig, BeginnerPlanConfig, BeginnerPrescription, IntermediatePlanConfig, AdvancedPlanConfig } from '../db/schema/plan-templates';
 import {
   BEGINNER_GENERATOR_VERSION,
   buildBeginnerSchedule,
@@ -32,6 +32,7 @@ import {
   distributeWeeklyMileage,
   getLongRunDay,
 } from './plan-schedule';
+import { calculateRacePacing } from './pacing.service';
 
 export type CreatePlanServiceInput = CreatePlanInput & {
   startDate?: string;
@@ -70,8 +71,10 @@ export class PlanService {
       }
 
       const isBeginnerTemplate = template.generatorVersion === BEGINNER_GENERATOR_VERSION;
+      const isIntermediateTemplate = template.generatorVersion === INTERMEDIATE_GENERATOR_VERSION;
+      const isAdvancedTemplate = template.generatorVersion === ADVANCED_GENERATOR_VERSION;
       let generatorVersion: string = 'legacy';
-      let rulesSnapshot: BeginnerPlanConfig | null = null;
+      let rulesSnapshot: BeginnerPlanConfig | IntermediatePlanConfig | AdvancedPlanConfig | null = null;
       let currentStage: number | null = null;
       let startDate = input.startDate ?? new Date().toISOString().slice(0, 10);
 
@@ -89,6 +92,20 @@ export class PlanService {
         generatorVersion = BEGINNER_GENERATOR_VERSION;
         rulesSnapshot = template.config;
         currentStage = template.config.initialStage;
+      } else if (isIntermediateTemplate) {
+        if (!isIntermediatePlanConfig(template.config)) {
+          throw new AppError(422, 'INVALID_INTERMEDIATE_TEMPLATE', 'Intermediate template rules are invalid');
+        }
+        generatorVersion = INTERMEDIATE_GENERATOR_VERSION;
+        rulesSnapshot = template.config;
+        currentStage = null;
+      } else if (isAdvancedTemplate) {
+        if (!isAdvancedPlanConfig(template.config)) {
+          throw new AppError(422, 'INVALID_ADVANCED_TEMPLATE', 'Advanced template rules are invalid');
+        }
+        generatorVersion = ADVANCED_GENERATOR_VERSION;
+        rulesSnapshot = template.config;
+        currentStage = null;
       }
 
       const [plan] = await tx.insert(plans).values({
@@ -143,6 +160,14 @@ export class PlanService {
 
     if (!plan) {
       throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+    }
+
+    // Attach race-day pacing guidance if targetRacePace is set
+    if (plan.targetRacePace && plan.template) {
+      const distanceKm = Number(plan.template.distanceKm);
+      if (distanceKm > 0) {
+        plan.raceDayPacing = calculateRacePacing(plan.targetRacePace, distanceKm);
+      }
     }
 
     return plan;

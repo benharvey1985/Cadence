@@ -134,7 +134,7 @@ export interface RecommendationLog {
   painFlag: boolean | null;
   illnessFlag: boolean | null;
   extraWalkBreaks: number | null;
-  actualWorkoutType: string;
+  actualWorkoutType: string | null;
   distanceKm: number | string | null;
   updatedAt: Date | string;
 }
@@ -500,6 +500,7 @@ function evaluateIntermediateAdvanced(
   if (!isPositiveInteger(log.durationMinutes)
     || !isIntegerInRange(log.perceivedEffort, 1, 10)
     || !isIntegerInRange(log.soreness, 0, 10)
+    || log.actualWorkoutType === null
     || !['easy_run', 'tempo', 'interval', 'long_run', 'rest'].includes(log.actualWorkoutType)) {
     return result('unknown', ['IMPLAUSIBLE_DATA']);
   }
