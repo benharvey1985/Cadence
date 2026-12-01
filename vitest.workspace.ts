@@ -1,6 +1,10 @@
-import { defineWorkspace } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
-export default defineWorkspace([
-  'packages/backend',
-  'packages/web',
-]);
+export default defineConfig({
+  test: {
+    projects: [
+      'packages/backend',
+      'packages/web',
+    ],
+  },
+});

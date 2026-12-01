@@ -6,13 +6,14 @@ import { app } from '../app';
 // ---------------------------------------------------------------------------
 // Mock PlanService
 // ---------------------------------------------------------------------------
-const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockUpdate, mockDelete } = vi.hoisted(() => ({
+const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockUpdate, mockDelete, mockDuplicate } = vi.hoisted(() => ({
   mockCreate: vi.fn<(data: any) => any>(),
   mockListByUser: vi.fn<(data: any) => any>(),
   mockGetWithSchedule: vi.fn<(data: any) => any>(),
   mockGetProgressStats: vi.fn<(data: any) => any>(),
   mockUpdate: vi.fn<(data: any) => any>(),
   mockDelete: vi.fn<(data: any) => any>(),
+  mockDuplicate: vi.fn<(data: any) => any>(),
 }));
 
 vi.mock('../services/plan.service', () => ({
@@ -23,6 +24,7 @@ vi.mock('../services/plan.service', () => ({
     getProgressStats: mockGetProgressStats,
     update: mockUpdate,
     delete: mockDelete,
+    duplicate: mockDuplicate,
   },
 }));
 
@@ -365,6 +367,75 @@ describe('Plan Routes', () => {
       expect(res.body).toMatchObject({
         data: null,
         error: { code: 'UNAUTHORIZED' },
+      });
+    });
+  });
+
+  // --- Duplicate plan ---
+  describe('POST /:id/duplicate', () => {
+    it('duplicates plan and returns 201 with new plan ID', async () => {
+      const newPlanId = 'new-plan-uuid-123';
+      mockDuplicate.mockResolvedValueOnce(newPlanId);
+
+      const res = await api('/api/plans/plan-uuid-1/duplicate', {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({ data: { newPlanId }, error: null });
+      expect(mockDuplicate).toHaveBeenCalledWith('plan-uuid-1', 'user-1');
+    });
+
+    it('returns 401 without auth token', async () => {
+      const res = await api('/api/plans/plan-uuid-1/duplicate', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+
+      expect(res.status).toBe(401);
+      expect(res.body).toMatchObject({
+        data: null,
+        error: { code: 'UNAUTHORIZED' },
+      });
+    });
+
+    it('returns 404 when plan not found or not owned by user', async () => {
+      const { AppError } = await import('../middleware/error.middleware');
+      mockDuplicate.mockRejectedValueOnce(
+        new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found'),
+      );
+
+      const res = await api('/api/plans/nonexistent-id/duplicate', {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        data: null,
+        error: { code: 'PLAN_NOT_FOUND', message: 'Plan not found' },
+      });
+    });
+
+    it('returns 404 for non-owner access (plan owned by different user)', async () => {
+      const { AppError } = await import('../middleware/error.middleware');
+      mockDuplicate.mockRejectedValueOnce(
+        new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found'),
+      );
+
+      const res = await api('/api/plans/other-user-plan/duplicate', {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        data: null,
+        error: { code: 'PLAN_NOT_FOUND', message: 'Plan not found' },
       });
     });
   });
