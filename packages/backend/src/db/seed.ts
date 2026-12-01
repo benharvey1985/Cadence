@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { db } from './index';
 import { planTemplates } from './schema/plan-templates';
 import { BEGINNER_5K_CONFIG } from '../services/beginner-plan';
+import { createIntermediateConfig, createAdvancedConfig } from './schema/plan-templates';
 
 const fiveKConfig = {
   phases: {
@@ -154,6 +155,84 @@ const templates = [
     defaultDurationWeeks: 12,
     defaultDaysPerWeek: 3,
     config: BEGINNER_5K_CONFIG,
+  },
+  {
+    slug: '5k-intermediate',
+    version: 1,
+    generatorVersion: 'intermediate-v1',
+    name: '5K Intermediate',
+    description: 'Intermediate 5K plan with 2 quality sessions/week and moderate progression',
+    distanceKm: '5.00',
+    defaultDurationWeeks: 10,
+    defaultDaysPerWeek: 4,
+    config: createIntermediateConfig(fiveKConfig, {
+      intensityZones: {
+        easy: { paceBufferPerKm: '+65s' },
+        tempo: { paceOffsetPerKm: '-18s' },
+        interval: { paceOffsetPerKm: '-35s', repetitions: [400, 800, 1000] },
+        longRun: { paceBufferPerKm: '+55s' },
+      },
+      maxWeeklyMileage: 55,
+    }),
+  },
+  {
+    slug: '10k-intermediate',
+    version: 1,
+    generatorVersion: 'intermediate-v1',
+    name: '10K Intermediate',
+    description: 'Intermediate 10K plan with 2 quality sessions/week and moderate progression',
+    distanceKm: '10.00',
+    defaultDurationWeeks: 12,
+    defaultDaysPerWeek: 5,
+    config: createIntermediateConfig(tenKConfig, {
+      intensityZones: {
+        easy: { paceBufferPerKm: '+60s' },
+        tempo: { paceOffsetPerKm: '-15s' },
+        interval: { paceOffsetPerKm: '-30s', repetitions: [800, 1000, 1200, 1600] },
+        longRun: { paceBufferPerKm: '+50s' },
+      },
+      maxWeeklyMileage: 65,
+    }),
+  },
+  {
+    slug: 'half-marathon-advanced',
+    version: 1,
+    generatorVersion: 'advanced-v1',
+    name: 'Half Marathon Advanced',
+    description: 'Advanced half marathon plan with 3 quality sessions/week, aggressive progression, and double days',
+    distanceKm: '21.10',
+    defaultDurationWeeks: 16,
+    defaultDaysPerWeek: 6,
+    config: createAdvancedConfig(halfMarathonConfig, {
+      intensityZones: {
+        easy: { paceBufferPerKm: '+50s' },
+        tempo: { paceOffsetPerKm: '-12s' },
+        interval: { paceOffsetPerKm: '-25s', repetitions: [800, 1200, 1600, 2000] },
+        longRun: { paceBufferPerKm: '+40s' },
+      },
+      maxWeeklyMileage: 85,
+      includesDoubleDays: true,
+    }),
+  },
+  {
+    slug: 'marathon-advanced',
+    version: 1,
+    generatorVersion: 'advanced-v1',
+    name: 'Marathon Advanced',
+    description: 'Advanced marathon plan with 3 quality sessions/week, aggressive progression, and double days',
+    distanceKm: '42.20',
+    defaultDurationWeeks: 20,
+    defaultDaysPerWeek: 6,
+    config: createAdvancedConfig(marathonConfig, {
+      intensityZones: {
+        easy: { paceBufferPerKm: '+50s' },
+        tempo: { paceOffsetPerKm: '-10s' },
+        interval: { paceOffsetPerKm: '-20s', repetitions: [1600, 2000, 3200, 4000] },
+        longRun: { paceBufferPerKm: '+35s' },
+      },
+      maxWeeklyMileage: 120,
+      includesDoubleDays: true,
+    }),
   },
 ];
 
