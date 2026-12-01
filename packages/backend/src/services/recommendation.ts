@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { BeginnerPrescription } from '../db/schema/plan-templates';
+import type { BeginnerPrescription, BeginnerPlanConfig, IntermediatePlanConfig, AdvancedPlanConfig } from '../db/schema/plan-templates';
 import {
   BEGINNER_5K_CONFIG,
   BEGINNER_GENERATOR_VERSION,
@@ -9,6 +9,14 @@ import {
   isSupportedBeginnerPlan,
   type SupportedBeginnerPlan,
 } from './beginner-plan';
+import {
+  INTERMEDIATE_GENERATOR_VERSION,
+  isIntermediatePlanConfig,
+} from './intermediate-plan';
+import {
+  ADVANCED_GENERATOR_VERSION,
+  isAdvancedPlanConfig,
+} from './advanced-plan';
 
 export const RECOMMENDATION_RULES_VERSION = BEGINNER_GENERATOR_VERSION;
 
@@ -73,7 +81,31 @@ export type RecommendationPlan = SupportedBeginnerPlan & {
   status: string;
   scheduleVersion: number;
   updatedAt: Date | string;
+  generatorVersion: string;
+  rulesSnapshot: unknown;
+  experienceLevel: string | null;
 };
+
+export type SupportedPlanConfig = BeginnerPlanConfig | IntermediatePlanConfig | AdvancedPlanConfig;
+
+function getCohortWindowSessions(plan: RecommendationPlan): number {
+  const rules = plan.rulesSnapshot as SupportedPlanConfig | undefined;
+  if (!rules) return 3;
+  if (isIntermediatePlanConfig(rules)) return rules.cohortWindowSessions ?? 4;
+  if (isAdvancedPlanConfig(rules)) return rules.cohortWindowSessions ?? 5;
+  return 3;
+}
+
+export function isSupportedPlan(plan: RecommendationPlan): boolean {
+  const rules = plan.rulesSnapshot;
+  if (isSupportedBeginnerPlan(plan)) return true;
+  if (rules && typeof rules === 'object' && rules !== null) {
+    const r = rules as Record<string, unknown>;
+    if (isIntermediatePlanConfig(r)) return true;
+    if (isAdvancedPlanConfig(r)) return true;
+  }
+  return false;
+}
 
 export interface RecommendationWorkout {
   id: string;
@@ -84,6 +116,8 @@ export interface RecommendationWorkout {
   prescription: BeginnerPrescription | null;
   workoutType: string;
   description?: string | null;
+  distanceKm: string | null;
+  paceTarget: string | null;
   updatedAt?: Date | string | null;
 }
 
@@ -100,7 +134,7 @@ export interface RecommendationLog {
   painFlag: boolean | null;
   illnessFlag: boolean | null;
   extraWalkBreaks: number | null;
-  actualWorkoutType: string | null;
+  actualWorkoutType: string;
   distanceKm: number | string | null;
   updatedAt: Date | string;
 }
@@ -363,7 +397,7 @@ function evaluation(
     log.extraWalkBreaks,
     log.actualWorkoutType,
   ];
-  if (required.some((value) => value === null || value === undefined)) {
+  if (required.some((value) => value === null || value === undefined || (typeof value === 'string' && value.trim() === ''))) {
     return result('unknown', ['INCOMPLETE_CHECK_IN']);
   }
   if (!isPositiveInteger(log.durationMinutes)
@@ -396,6 +430,123 @@ function evaluation(
   return result('green', ['GREEN_SESSION']);
 }
 
+function evaluateIntermediateAdvanced(
+  workout: RecommendationWorkout,
+  log: RecommendationLog | null,
+  _currentStage: number,
+  _plan: RecommendationPlan,
+): CohortEvaluationRecord {
+  const base = {
+    workoutId: workout.id,
+    logId: log?.id ?? null,
+    scheduledDate: workout.scheduledDate,
+    weekNumber: workout.weekNumber,
+    dayIndex: workout.dayIndex,
+    plannedDurationMinutes: workout.plannedDurationMinutes,
+  };
+  const result = (kind: CohortEvaluation, reasonCodes: RecommendationReasonCode[]): CohortEvaluationRecord => ({
+    ...base,
+    evaluation: kind,
+    reasonCodes: orderedUnique(reasonCodes),
+  });
+
+  const plannedDistance = typeof workout.distanceKm === 'string' ? parseFloat(workout.distanceKm) : null;
+  const hasDistance = plannedDistance !== null && !Number.isNaN(plannedDistance);
+  const hasPaceTarget = workout.paceTarget !== null && workout.paceTarget !== undefined;
+
+  if (!log) {
+    return result('unknown', [hasDistance || hasPaceTarget ? 'IMPLAUSIBLE_DATA' : 'MISSING_WORKOUT_LOG']);
+  }
+  if (log.outcomeVersion !== 1) {
+    return result('unknown', [log.outcomeVersion === 0 ? 'LEGACY_LOG' : 'IMPLAUSIBLE_DATA']);
+  }
+
+  const medicalReasons: RecommendationReasonCode[] = [];
+  if (log.painFlag === true) medicalReasons.push('PAIN_FLAG');
+  if (log.illnessFlag === true) medicalReasons.push('ILLNESS_FLAG');
+  if (log.outcome === 'skipped' && (log.skipReason === 'injury' || log.skipReason === 'illness')) {
+    medicalReasons.push('INJURY_ILLNESS_SKIP');
+  }
+  if (medicalReasons.length > 0) return result('stop', medicalReasons);
+
+  if (typeof log.painFlag !== 'boolean' || typeof log.illnessFlag !== 'boolean') {
+    return result('unknown', ['INCOMPLETE_CHECK_IN']);
+  }
+  if (log.outcome !== 'completed' && log.outcome !== 'partial' && log.outcome !== 'skipped') {
+    return result('unknown', ['INCOMPLETE_CHECK_IN']);
+  }
+  if (!isUtcCalendarDate(log.date) || log.date !== workout.scheduledDate || !isValidDistance(log.distanceKm)) {
+    return result('unknown', ['IMPLAUSIBLE_DATA']);
+  }
+
+  if (log.outcome === 'skipped') {
+    if (log.skipReason !== 'schedule' && log.skipReason !== 'fatigue'
+      && log.skipReason !== 'weather' && log.skipReason !== 'other') {
+      return result('unknown', ['INCOMPLETE_CHECK_IN']);
+    }
+    if (log.durationMinutes !== 0) return result('unknown', ['IMPLAUSIBLE_DATA']);
+    return result('unknown', ['ORDINARY_SKIP']);
+  }
+
+  const required = [
+    log.durationMinutes,
+    log.perceivedEffort,
+    log.soreness,
+    log.actualWorkoutType,
+  ];
+  if (required.some((value) => value === null || value === undefined)) {
+    return result('unknown', ['INCOMPLETE_CHECK_IN']);
+  }
+  if (!isPositiveInteger(log.durationMinutes)
+    || !isIntegerInRange(log.perceivedEffort, 1, 10)
+    || !isIntegerInRange(log.soreness, 0, 10)
+    || !['easy_run', 'tempo', 'interval', 'long_run', 'rest'].includes(log.actualWorkoutType)) {
+    return result('unknown', ['IMPLAUSIBLE_DATA']);
+  }
+
+  // Distance/pace adherence for non-beginner plans
+  const distanceAdherence = hasDistance && log.distanceKm !== null
+    ? Number(log.distanceKm) / plannedDistance!
+    : 1.0;
+  const distanceKmValue = log.distanceKm !== null ? String(log.distanceKm) : '0';
+  const paceAdherence = hasPaceTarget && log.distanceKm !== null && log.durationMinutes
+    ? (log.durationMinutes * 60) / (Number(distanceKmValue) * 1000) // placeholder for pace check
+    : 1.0;
+
+  const redReasons: RecommendationReasonCode[] = [];
+  const amberReasons: RecommendationReasonCode[] = [];
+
+  if (distanceAdherence < 0.7) redReasons.push('WORKOUT_TYPE_MISMATCH');
+  if (log.perceivedEffort >= 8) redReasons.push('HIGH_RPE');
+  if (log.soreness >= 7) redReasons.push('HIGH_SORENESS');
+
+  if (distanceAdherence < 0.9) amberReasons.push('PARTIAL_OUTCOME');
+  if (log.perceivedEffort >= 6) amberReasons.push('AMBER_RPE');
+  if (log.soreness >= 4) amberReasons.push('AMBER_SORENESS');
+
+  if (redReasons.length > 0) return result('red', redReasons);
+  if (amberReasons.length > 0) return result('amber', amberReasons);
+
+  return result('green', ['GREEN_SESSION']);
+}
+
+function evaluationDispatch(
+  workout: RecommendationWorkout,
+  log: RecommendationLog | null,
+  currentStage: number,
+  plan: RecommendationPlan,
+): CohortEvaluationRecord {
+  const genVersion = plan.generatorVersion;
+  if (genVersion.startsWith('beginner')) {
+    return evaluation(workout, log, currentStage);
+  }
+  if (genVersion.startsWith('intermediate') || genVersion.startsWith('advanced')) {
+    return evaluateIntermediateAdvanced(workout, log, currentStage, plan);
+  }
+  // Legacy plans fall through to beginner evaluation
+  return evaluation(workout, log, currentStage);
+}
+
 function canonicalize(value: unknown): unknown {
   if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -424,7 +575,10 @@ function buildFutureWorkoutDiff(
   proposedStage: number,
   currentWeek: number,
 ): FutureWorkoutDiffEntry[] {
-  const proposedWorkouts = action === 'progress' || action === 'repeat' || action === 'reduce'
+  const genVersion = input.plan.generatorVersion;
+  const isBeginner = genVersion === BEGINNER_GENERATOR_VERSION;
+
+  const proposedWorkouts = isBeginner && (action === 'progress' || action === 'repeat' || action === 'reduce')
     ? buildBeginnerSchedule(1, input.plan.rulesSnapshot, proposedStage)[0]!.workouts
     : null;
   return input.workouts
@@ -505,10 +659,10 @@ function previewFingerprint(
 
 /** Pure, read-only decision engine. Inputs are never mutated. */
 export function buildRecommendation(input: RecommendationInput): RecommendationResult {
-  if (!isSupportedBeginnerPlan(input.plan)
+  if (!isSupportedPlan(input.plan)
     || !Number.isInteger(input.plan.scheduleVersion)
     || input.plan.scheduleVersion < 1) {
-    throw new Error('Recommendation requires a supported beginner plan and schedule version');
+    throw new Error('Recommendation requires a supported plan and schedule version');
   }
   if (!isUtcCalendarDate(input.asOfDate)) {
     throw new Error('asOfDate must be a valid UTC YYYY-MM-DD date');
@@ -523,12 +677,13 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
 
   const currentWeek = getCurrentWeek(input.plan.startDate, input.asOfDate);
   const currentStage = input.plan.currentStage;
+  const cohortWindow = getCohortWindowSessions(input.plan);
   const cohort = input.workouts
     .filter((workout) => isCurrentStageWorkout(workout, currentStage)
       && isUtcCalendarDate(workout.scheduledDate)
       && workout.scheduledDate <= input.asOfDate)
     .sort(compareWorkouts)
-    .slice(-3);
+    .slice(-cohortWindow);
 
   const logsByWorkout = new Map<string, RecommendationLog[]>();
   for (const log of input.logs) {
@@ -539,10 +694,11 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
   }
   for (const linked of logsByWorkout.values()) linked.sort(compareLogs);
 
-  const cohortEvaluations = cohort.map((workout) => evaluation(
+  const cohortEvaluations = cohort.map((workout) => evaluationDispatch(
     workout,
     logsByWorkout.get(workout.id)?.at(-1) ?? null,
     currentStage,
+    input.plan,
   ));
   const sourceWorkoutIds = cohort.map((workout) => workout.id);
   const sourceLogIds = cohortEvaluations
@@ -557,10 +713,14 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
   const redEvaluations = cohortEvaluations.filter((record) => record.evaluation === 'red');
   const amberEvaluations = cohortEvaluations.filter((record) => record.evaluation === 'amber');
   const safetyLocked = Boolean(input.activeSafetyLock) || stopEvaluations.length > 0;
+  const minCohort = getCohortWindowSessions(input.plan);
 
   let action: RecommendationAction;
   let proposedStage = currentStage;
   let reasonCodes: RecommendationReasonCode[];
+  const genVersion = input.plan.generatorVersion;
+  const isBeginner = genVersion === BEGINNER_GENERATOR_VERSION;
+  const maxStage = isBeginner ? 8 : 99; // non-beginner plans don't have a fixed goal stage
 
   if (input.activeSafetyLock || stopEvaluations.length > 0) {
     action = 'stop';
@@ -568,10 +728,10 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
       ...(input.activeSafetyLock ? ['ACTIVE_SAFETY_LOCK' as const] : []),
       ...stopEvaluations.flatMap((record) => record.reasonCodes),
     ];
-  } else if (cohortEvaluations.length < 3 || unknownEvaluations.length > 0) {
+  } else if (cohortEvaluations.length < minCohort || unknownEvaluations.length > 0) {
     action = 'hold';
     reasonCodes = [
-      ...(cohortEvaluations.length < 3 ? ['INSUFFICIENT_COHORT' as const] : []),
+      ...(cohortEvaluations.length < minCohort ? ['INSUFFICIENT_COHORT' as const] : []),
       ...unknownEvaluations.flatMap((record) => record.reasonCodes),
     ];
   } else if (redEvaluations.length > 0) {
@@ -587,7 +747,7 @@ export function buildRecommendation(input: RecommendationInput): RecommendationR
   } else if (amberEvaluations.length > 0) {
     action = 'repeat';
     reasonCodes = amberEvaluations.flatMap((record) => record.reasonCodes);
-  } else if (currentStage === 8) {
+  } else if (isBeginner && currentStage === 8) {
     action = 'hold';
     reasonCodes = ['THREE_GREEN_SESSIONS', 'GOAL_STAGE_REACHED'];
   } else {

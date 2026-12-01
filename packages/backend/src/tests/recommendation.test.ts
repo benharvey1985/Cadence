@@ -30,6 +30,7 @@ function plan(stage = 0, overrides: Partial<RecommendationPlan> = {}): Recommend
     startDate: '2026-11-01',
     scheduleVersion: 7,
     updatedAt: '2026-11-06T12:00:00.000Z',
+    experienceLevel: 'beginner',
     ...overrides,
   };
 }
@@ -52,6 +53,8 @@ function workout(
     prescription,
     workoutType: stage < 6 ? 'run_walk' : 'easy_run',
     description: scheduledWorkout.description,
+    distanceKm: null,
+    paceTarget: null,
     updatedAt: '2026-11-01T00:00:00.000Z',
     ...overrides,
   };
@@ -286,7 +289,7 @@ describe('recommendation golden session vectors', () => {
     { name: 'missing outcome', patch: { outcome: null }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
     { name: 'missing pain flag', patch: { painFlag: null }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
     { name: 'missing illness flag', patch: { illnessFlag: null }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
-    { name: 'missing actual type', patch: { actualWorkoutType: null }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
+    { name: 'missing actual type', patch: { actualWorkoutType: '' }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
     { name: 'missing extra walk count', patch: { extraWalkBreaks: null }, evaluation: 'unknown', action: 'hold', reason: 'INCOMPLETE_CHECK_IN' },
     { name: 'RPE below range', patch: { perceivedEffort: 0 }, evaluation: 'unknown', action: 'hold', reason: 'IMPLAUSIBLE_DATA' },
     { name: 'RPE above range', patch: { perceivedEffort: 11 }, evaluation: 'unknown', action: 'hold', reason: 'IMPLAUSIBLE_DATA' },

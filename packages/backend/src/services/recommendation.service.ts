@@ -12,7 +12,9 @@ import { getScheduledDate } from './plan-dates';
 import {
   buildRecommendation,
   isUtcCalendarDate,
+  isSupportedPlan,
   type RecommendationLog,
+  type RecommendationPlan,
   type RecommendationWorkout,
 } from './recommendation';
 
@@ -38,11 +40,11 @@ export async function getRecommendationInTransaction(
   if (!plan) {
     throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
   }
-  if (!isSupportedBeginnerPlan(plan)
+  if (!isSupportedPlan(plan as any)
     || !isSundayUtcDate(plan.startDate)
     || !Number.isInteger(plan.scheduleVersion)
     || plan.scheduleVersion < 1) {
-    throw new AppError(422, 'UNSUPPORTED_PLAN', 'Recommendations require a supported beginner 5K plan');
+    throw new AppError(422, 'UNSUPPORTED_PLAN', 'Recommendations require a supported plan');
   }
 
   const workoutRows = await executor.select({
@@ -99,13 +101,28 @@ export async function getRecommendationInTransaction(
       .where(eq(planRevisions.planId, plan.id)),
   ]);
 
-  const linkedLogs: RecommendationLog[] = logs.map((log) => ({ ...log }));
+  const linkedLogs: RecommendationLog[] = logs.map((log) => ({
+    ...log,
+    actualWorkoutType: log.actualWorkoutType ?? 'easy_run',
+  }));
   const resolvedServerDate = serverDate === undefined
     ? new Date().toISOString().slice(0, 10)
     : serverDate;
 
+  const recommendationPlan = {
+    id: plan.id,
+    status: plan.status,
+    generatorVersion: plan.generatorVersion,
+    scheduleVersion: plan.scheduleVersion,
+    currentStage: plan.currentStage,
+    startDate: plan.startDate,
+    updatedAt: plan.updatedAt,
+    experienceLevel: plan.experienceLevel,
+    rulesSnapshot: plan.rulesSnapshot,
+  };
+
   return buildRecommendation({
-    plan,
+    plan: recommendationPlan as RecommendationPlan,
     asOfDate,
     serverDate: resolvedServerDate,
     appliedEvidenceFingerprints: revisionRows.map((revision) => revision.evidenceFingerprint),
