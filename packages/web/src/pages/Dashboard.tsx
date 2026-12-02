@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { api } from '../api/client';
 import { DashboardMetrics } from '../components/DashboardMetrics';
 import { MileageChart } from '../components/MileageChart';
+import { MilestoneCelebrationStack } from '../components/MilestoneCelebrationStack';
 import { PaceTrendChart } from '../components/PaceTrendChart';
 import { RecentActivity } from '../components/RecentActivity';
 
@@ -118,8 +119,8 @@ const loadingStyle: React.CSSProperties = {
 const errorStyle: React.CSSProperties = {
   textAlign: 'center',
   padding: '24px',
-  color: '#dc2626',
-  background: '#fef2f2',
+  color: 'var(--color-red)',
+  background: 'var(--color-red-light)',
   borderRadius: 'var(--radius-md)',
   fontSize: '14px',
 };
@@ -289,6 +290,8 @@ export default function Dashboard() {
       <PaceTrendChart data={data.paceTrend} />
 
       <RecentActivity activities={data.recentActivity} />
+
+      <MilestoneCelebrationStack />
     </div>
   );
 }
