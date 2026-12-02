@@ -897,9 +897,9 @@ function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => v
             }}
           >
             {comparison.status === 'ahead'
-              ? `Ahead by ${formatDurationSeconds(comparison.deltaSeconds)}`
+              ? `Ahead by ${formatDurationSeconds(Math.abs(comparison.deltaSeconds))}`
               : comparison.status === 'behind'
-                ? `Behind by ${formatDurationSeconds(comparison.deltaSeconds)}`
+                ? `Behind by ${formatDurationSeconds(Math.abs(comparison.deltaSeconds))}`
                 : 'On target'}
           </span>
         )}
