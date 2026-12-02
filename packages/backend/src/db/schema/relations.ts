@@ -13,6 +13,7 @@ import { friendships } from './friendships';
 import { activityEntries } from './activity-entries';
 import { workoutComments } from './workout-comments';
 import { messages } from './messages';
+import { milestoneCelebrations } from './milestone-celebrations';
 
 export const plansRelations = relations(plans, ({ one, many }) => ({
   template: one(planTemplates, {
@@ -132,6 +133,17 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
   receiver: one(users, {
     fields: [messages.receiverId],
+    references: [users.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  milestoneCelebrations: many(milestoneCelebrations),
+}));
+
+export const milestoneCelebrationsRelations = relations(milestoneCelebrations, ({ one }) => ({
+  user: one(users, {
+    fields: [milestoneCelebrations.userId],
     references: [users.id],
   }),
 }));

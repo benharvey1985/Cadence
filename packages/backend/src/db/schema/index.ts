@@ -7,6 +7,7 @@ export * from './plan-workouts';
 export * from './plan-revisions';
 export * from './workout-logs';
 export * from './plan-safety-locks';
+export * from './milestone-celebrations';
 export * from './clubs';
 export * from './club-members';
 export * from './friendships';
