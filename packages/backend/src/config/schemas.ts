@@ -52,6 +52,12 @@ export const syncRequestSchema = z.object({
 export type SyncRequestInput = z.infer<typeof syncRequestSchema>;
 
 // Plan & Template schemas
+// Anchored and bounded so malformed input cannot backtrack or reach the services (T-10-INPUT-01).
+const RACE_TIME_REGEX = /^(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)$/; // [H:]M:SS
+const PACE_REGEX = /^\d+:[0-5]\d\/(km|mi)$/;
+const raceTimeField = z.string().trim().regex(RACE_TIME_REGEX, 'Use H:MM:SS or MM:SS');
+const racePaceField = z.string().trim().regex(PACE_REGEX, 'Use M:SS/km or M:SS/mi');
+
 export const createPlanSchema = z.object({
   templateId: z.string().uuid(),
   name: z.string().min(1).max(100).optional(),
@@ -62,7 +68,8 @@ export const createPlanSchema = z.object({
   durationWeeks: z.number().int().min(4).max(52),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
   preferredLongRunDay: z.number().int().min(0).max(6).optional(),
-  targetRacePace: z.string().optional(),
+  targetRacePace: racePaceField.optional(),
+  targetRaceTime: raceTimeField.optional(),
 });
 
 export const updatePlanSchema = z.object({
@@ -74,7 +81,8 @@ export const updatePlanSchema = z.object({
   durationWeeks: z.number().int().min(4).max(52).optional(),
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
   preferredLongRunDay: z.number().int().min(0).max(6).optional(),
-  targetRacePace: z.string().optional(),
+  targetRacePace: racePaceField.optional(),
+  targetRaceTime: raceTimeField.optional(),
   timeZone: z.string().optional(),
 });
 

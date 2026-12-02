@@ -33,6 +33,7 @@ import {
   getLongRunDay,
 } from './plan-schedule';
 import { calculateRacePacing } from './pacing.service';
+import { parseDuration } from './projection.service';
 
 export type CreatePlanServiceInput = CreatePlanInput & {
   startDate?: string;
@@ -119,6 +120,7 @@ export class PlanService {
         experienceLevel: input.experienceLevel ?? null,
         preferredLongRunDay: input.preferredLongRunDay ?? null,
         targetRacePace: isBeginnerTemplate ? null : (input.targetRacePace ?? null),
+        targetRaceTimeSeconds: input.targetRaceTime ? parseDuration(input.targetRaceTime) : null,
         scheduleVersion: 1,
         generatorVersion,
         rulesSnapshot,
@@ -221,6 +223,8 @@ export class PlanService {
       if (input.durationWeeks !== undefined) fieldsToUpdate.durationWeeks = input.durationWeeks;
       if (input.preferredLongRunDay !== undefined) fieldsToUpdate.preferredLongRunDay = input.preferredLongRunDay;
       if (input.targetRacePace !== undefined) fieldsToUpdate.targetRacePace = input.targetRacePace;
+      // Target time is not schedule-relevant: no scheduleVersion bump, no plan_revisions row.
+      if (input.targetRaceTime !== undefined) fieldsToUpdate.targetRaceTimeSeconds = parseDuration(input.targetRaceTime);
       if (input.experienceLevel !== undefined) fieldsToUpdate.experienceLevel = input.experienceLevel;
       if (input.timeZone !== undefined) fieldsToUpdate.timeZone = input.timeZone;
 
@@ -363,6 +367,7 @@ export class PlanService {
         experienceLevel: source.experienceLevel,
         preferredLongRunDay: source.preferredLongRunDay,
         targetRacePace: source.targetRacePace,
+        targetRaceTimeSeconds: source.targetRaceTimeSeconds,
         status: 'active',
         scheduleVersion: 1,
         generatorVersion: source.generatorVersion,

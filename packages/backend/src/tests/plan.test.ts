@@ -168,6 +168,50 @@ describe('Plan Routes', () => {
         error: { code: 'UNAUTHORIZED' },
       });
     });
+
+    it('accepts a valid target race time', async () => {
+      mockCreate.mockResolvedValueOnce({ id: 'plan-uuid-1' });
+      const payload = { ...validPayload, targetRaceTime: '1:45:00' };
+
+      const res = await api('/api/plans', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(201);
+      expect(mockCreate).toHaveBeenCalledWith('user-1', payload);
+    });
+
+    it('returns 400 for malformed target race time', async () => {
+      const res = await api('/api/plans', {
+        method: 'POST',
+        body: JSON.stringify({ ...validPayload, targetRaceTime: 'abc' }),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        data: null,
+        error: { code: 'VALIDATION_ERROR' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for malformed target race pace', async () => {
+      const res = await api('/api/plans', {
+        method: 'POST',
+        body: JSON.stringify({ ...validPayload, targetRacePace: '5:00 /km' }),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        data: null,
+        error: { code: 'VALIDATION_ERROR' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
   });
 
   // --- PLAN-02/04: List plans ---
@@ -322,6 +366,21 @@ describe('Plan Routes', () => {
         data: null,
         error: { code: 'VALIDATION_ERROR' },
       });
+    });
+
+    it('returns 400 for malformed target race time', async () => {
+      const res = await api('/api/plans/plan-uuid-1', {
+        method: 'PUT',
+        body: JSON.stringify({ targetRaceTime: '99:99:99' }),
+        headers: authHeader,
+      });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        data: null,
+        error: { code: 'VALIDATION_ERROR' },
+      });
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
   });
 
