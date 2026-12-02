@@ -17,14 +17,14 @@ progress:
 # STATE: Cadence
 
 **Last updated:** 2026-12-02
-**Current state:** v1.1 milestone — Phases 8-9 complete; Phase 10 executing (10-01 foundation, 10-02 projection API, 10-03 plan sharing, 10-04 celebrations, 10-05 web UI done — ready to verify)
+**Current state:** v1.1 milestone — Phases 8-10 complete (Phase 10: 5/5 plans, verification passed, UAT 3/3); Phase 11 not started
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — Phase 10 planned (5 plans), Phases 8-9 complete · MIT license
+**Milestone:** v1.1 Hardening & Depth — Phases 8-10 complete, Phase 11 next · MIT license
 
 ### Key Constraints
 
@@ -42,15 +42,15 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-02
 
-Progress: [██████████] 100%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
 | **v1.1 requirements** | 14/14 mapped to phases |
-| **v1.1 phases completed** | 2/5 |
-| **v1.1 phases planned** | 3/5 |
+| **v1.1 phases completed** | 3/5 |
+| **v1.1 phases planned** | 2/5 |
 | **Plans completed (v1.1)** | 14 |
 | **Plans created (v1.1)** | 14 |
 | **Tests passing (v1.0 baseline)** | 229 |
