@@ -1,4 +1,4 @@
-import { eq, and, sql, ne, inArray, gt } from 'drizzle-orm';
+import { eq, and, sql, ne, or, isNull, isNotNull, inArray, gt } from 'drizzle-orm';
 import { db } from '../db';
 import { plans } from '../db/schema/plans';
 import { planTemplates } from '../db/schema/plan-templates';
@@ -32,8 +32,15 @@ import {
   distributeWeeklyMileage,
   getLongRunDay,
 } from './plan-schedule';
-import { calculateRacePacing } from './pacing.service';
-import { parseDuration } from './projection.service';
+import { calculateRacePacing, formatPace } from './pacing.service';
+import {
+  compareProjection,
+  formatDuration,
+  parseDuration,
+  projectFinishTime,
+  type ProjectionLog,
+  type ProjectionResult,
+} from './projection.service';
 
 export type CreatePlanServiceInput = CreatePlanInput & {
   startDate?: string;
@@ -164,15 +171,91 @@ export class PlanService {
       throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
     }
 
-    // Attach race-day pacing guidance if targetRacePace is set
-    if (plan.targetRacePace && plan.template) {
-      const distanceKm = Number(plan.template.distanceKm);
-      if (distanceKm > 0) {
-        plan.raceDayPacing = calculateRacePacing(plan.targetRacePace, distanceKm);
+    // Race-day pacing derives from the stored pace, or from the target time when no pace is set.
+    const distanceKm = Number(plan.template?.distanceKm ?? 0);
+    const effectivePace = plan.targetRacePace
+      ?? (plan.targetRaceTimeSeconds && distanceKm > 0
+        ? formatPace(Math.round(plan.targetRaceTimeSeconds / distanceKm), 'km')
+        : null);
+
+    if (effectivePace && distanceKm > 0) {
+      try {
+        plan.raceDayPacing = calculateRacePacing(effectivePace, distanceKm);
+      } catch {
+        // Legacy malformed stored pace must not 500 the read path (T-10-INPUT-01).
+        plan.raceDayPacing = null;
       }
     }
 
+    plan.targetProjection = plan.targetRaceTimeSeconds
+      ? await this.buildProjection(plan, userId, new Date().toISOString().slice(0, 10))
+      : null;
+
     return plan;
+  }
+
+  static async getProjection(planId: string, userId: string, asOfDate?: string) {
+    const plan = await db.query.plans.findFirst({
+      where: and(eq(plans.id, planId), eq(plans.userId, userId)),
+      with: { template: true },
+    });
+
+    if (!plan) {
+      throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+    }
+
+    return this.buildProjection(plan, userId, asOfDate ?? new Date().toISOString().slice(0, 10));
+  }
+
+  private static async buildProjection(
+    plan: { id: string; template?: { distanceKm: unknown } | null; targetRaceTimeSeconds?: number | null },
+    userId: string,
+    asOfDate: string,
+  ) {
+    const targetDistanceKm = Number(plan.template?.distanceKm ?? 0);
+    const targetRaceTimeSeconds = plan.targetRaceTimeSeconds ?? null;
+
+    let projection: ProjectionResult | null = null;
+    if (targetDistanceKm > 0) {
+      const logs = await db.select({
+        id: workoutLogs.id,
+        date: workoutLogs.date,
+        distanceKm: workoutLogs.distanceKm,
+        durationMinutes: workoutLogs.durationMinutes,
+      })
+        .from(workoutLogs)
+        .where(and(
+          eq(workoutLogs.userId, userId),
+          or(isNull(workoutLogs.outcome), ne(workoutLogs.outcome, 'skipped')),
+          gt(workoutLogs.distanceKm, '0'),
+          isNotNull(workoutLogs.durationMinutes),
+        ));
+
+      const projectionLogs: ProjectionLog[] = logs
+        .filter((log): log is typeof log & { durationMinutes: number } => log.durationMinutes !== null)
+        .map((log) => ({
+          id: log.id,
+          date: log.date,
+          distanceKm: Number(log.distanceKm),
+          durationMinutes: log.durationMinutes,
+        }));
+
+      projection = projectFinishTime(projectionLogs, targetDistanceKm, asOfDate);
+    }
+
+    const comparison = projection?.sufficient && projection.projectedSeconds !== null && targetRaceTimeSeconds !== null
+      ? compareProjection(projection.projectedSeconds, targetRaceTimeSeconds)
+      : null;
+
+    return {
+      planId: plan.id,
+      asOfDate,
+      targetDistanceKm,
+      targetRaceTimeSeconds,
+      targetRaceTime: targetRaceTimeSeconds !== null ? formatDuration(targetRaceTimeSeconds) : null,
+      projection,
+      comparison,
+    };
   }
 
   static async update(planId: string, userId: string, input: UpdatePlanInput) {

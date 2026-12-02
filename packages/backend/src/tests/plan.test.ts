@@ -6,11 +6,12 @@ import { app } from '../app';
 // ---------------------------------------------------------------------------
 // Mock PlanService
 // ---------------------------------------------------------------------------
-const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockUpdate, mockDelete, mockDuplicate } = vi.hoisted(() => ({
+const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockGetProjection, mockUpdate, mockDelete, mockDuplicate } = vi.hoisted(() => ({
   mockCreate: vi.fn<(data: any) => any>(),
   mockListByUser: vi.fn<(data: any) => any>(),
   mockGetWithSchedule: vi.fn<(data: any) => any>(),
   mockGetProgressStats: vi.fn<(data: any) => any>(),
+  mockGetProjection: vi.fn<(data: any) => any>(),
   mockUpdate: vi.fn<(data: any) => any>(),
   mockDelete: vi.fn<(data: any) => any>(),
   mockDuplicate: vi.fn<(data: any) => any>(),
@@ -22,6 +23,7 @@ vi.mock('../services/plan.service', () => ({
     listByUser: mockListByUser,
     getWithSchedule: mockGetWithSchedule,
     getProgressStats: mockGetProgressStats,
+    getProjection: mockGetProjection,
     update: mockUpdate,
     delete: mockDelete,
     duplicate: mockDuplicate,
@@ -321,6 +323,88 @@ describe('Plan Routes', () => {
 
     it('returns 401 without auth', async () => {
       const res = await api('/api/plans/plan-uuid-1/progress');
+
+      expect(res.status).toBe(401);
+      expect(res.body).toMatchObject({
+        data: null,
+        error: { code: 'UNAUTHORIZED' },
+      });
+    });
+  });
+
+  // --- RUN-01: Projection endpoint ---
+  describe('GET /api/plans/:id/projection', () => {
+    const mockProjection = {
+      planId: 'plan-uuid-1',
+      asOfDate: '2026-12-02',
+      targetDistanceKm: 21.1,
+      targetRaceTimeSeconds: 6300,
+      targetRaceTime: '1:45:00',
+      projection: {
+        method: 'riegel',
+        sufficient: true,
+        reason: null,
+        projectedSeconds: 6180,
+        benchmark: { logId: 'log-1', date: '2026-11-24', distanceKm: 16.1, durationSeconds: 4560 },
+        sampleSize: 3,
+        windowDays: 56,
+      },
+      comparison: { status: 'ahead', deltaSeconds: -120, projectedSeconds: 6180, targetSeconds: 6300 },
+    };
+
+    it('returns 200 with projection and target comparison for the owner', async () => {
+      mockGetProjection.mockResolvedValueOnce(mockProjection);
+
+      const res = await api('/api/plans/plan-uuid-1/projection', { headers: authHeader });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ data: mockProjection, error: null });
+      expect(mockGetProjection).toHaveBeenCalledWith('plan-uuid-1', 'user-1');
+      expect(res.body.data.projection.sufficient).toBe(true);
+      expect(res.body.data.comparison.status).toBe('ahead');
+    });
+
+    it('returns 200 with insufficiency gate payload', async () => {
+      const insufficient = {
+        ...mockProjection,
+        projection: {
+          method: 'riegel',
+          sufficient: false,
+          reason: 'NO_RECENT_RUNS',
+          projectedSeconds: null,
+          benchmark: null,
+          sampleSize: 0,
+          windowDays: 56,
+        },
+        comparison: null,
+      };
+      mockGetProjection.mockResolvedValueOnce(insufficient);
+
+      const res = await api('/api/plans/plan-uuid-1/projection', { headers: authHeader });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.projection.reason).toBe('NO_RECENT_RUNS');
+      expect(res.body.data.projection.projectedSeconds).toBeNull();
+      expect(res.body.data.comparison).toBeNull();
+    });
+
+    it('returns 404 for a foreign or missing plan', async () => {
+      const { AppError } = await import('../middleware/error.middleware');
+      mockGetProjection.mockRejectedValueOnce(
+        new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found'),
+      );
+
+      const res = await api('/api/plans/other-user-plan/projection', { headers: authHeader });
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        data: null,
+        error: { code: 'PLAN_NOT_FOUND', message: 'Plan not found' },
+      });
+    });
+
+    it('returns 401 without auth', async () => {
+      const res = await api('/api/plans/plan-uuid-1/projection');
 
       expect(res.status).toBe(401);
       expect(res.body).toMatchObject({

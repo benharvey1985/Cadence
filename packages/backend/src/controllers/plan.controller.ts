@@ -22,6 +22,11 @@ export class PlanController {
     res.json({ data: stats, error: null });
   }
 
+  static async projection(req: Request, res: Response) {
+    const projection = await PlanService.getProjection(req.params.id as string, req.user!.id);
+    res.json({ data: projection, error: null });
+  }
+
   static async update(req: Request, res: Response) {
     const plan = await PlanService.update(req.params.id as string, req.user!.id, req.body);
     res.json({ data: plan, error: null });
