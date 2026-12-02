@@ -1,0 +1,2862 @@
+{
+  "formatVersion": 1,
+  "postgresMajor": 17,
+  "tables": {
+    "activity_entries": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "privacy",
+          "type": "text",
+          "notNull": true,
+          "default": "'private'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "workout_log_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "activity_entries_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "activity_entries_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "activity_entries_workout_log_id_workout_logs_id_fk",
+          "columns": [
+            "workout_log_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "workout_logs",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "activity_entries_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX activity_entries_pkey ON public.activity_entries USING btree (id)"
+        },
+        {
+          "name": "activity_entries_user_id_created_at_index",
+          "method": "btree",
+          "isUnique": false,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "user_id",
+            "created_at"
+          ],
+          "predicate": null,
+          "definition": "CREATE INDEX activity_entries_user_id_created_at_index ON public.activity_entries USING btree (user_id, created_at)"
+        }
+      ],
+      "triggers": []
+    },
+    "club_members": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "club_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "joined_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "notNull": true,
+          "default": "'member'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "club_members_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "club_members_club_id_user_id_unique",
+          "columns": [
+            "club_id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "club_members_club_id_clubs_id_fk",
+          "columns": [
+            "club_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "clubs",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "club_members_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "club_members_club_id_user_id_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "club_id",
+            "user_id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX club_members_club_id_user_id_unique ON public.club_members USING btree (club_id, user_id)"
+        },
+        {
+          "name": "club_members_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX club_members_pkey ON public.club_members USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "clubs": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_public",
+          "type": "boolean",
+          "notNull": true,
+          "default": "true",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "member_count",
+          "type": "integer",
+          "notNull": true,
+          "default": "0",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "clubs_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "clubs_created_by_users_id_fk",
+          "columns": [
+            "created_by"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "clubs_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX clubs_pkey ON public.clubs USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "friendships": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "addressee_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "requester_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "default": "'pending'::text",
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "friendships_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "friendships_requester_id_addressee_id_unique",
+          "columns": [
+            "requester_id",
+            "addressee_id"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "friendships_addressee_id_users_id_fk",
+          "columns": [
+            "addressee_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "friendships_requester_id_users_id_fk",
+          "columns": [
+            "requester_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "friendships_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX friendships_pkey ON public.friendships USING btree (id)"
+        },
+        {
+          "name": "friendships_requester_id_addressee_id_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "requester_id",
+            "addressee_id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX friendships_requester_id_addressee_id_unique ON public.friendships USING btree (requester_id, addressee_id)"
+        }
+      ],
+      "triggers": []
+    },
+    "messages": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "body",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp without time zone",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "receiver_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "sender_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "messages_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "messages_receiver_id_users_id_fk",
+          "columns": [
+            "receiver_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "messages_sender_id_users_id_fk",
+          "columns": [
+            "sender_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "messages_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)"
+        },
+        {
+          "name": "messages_sender_id_receiver_id_index",
+          "method": "btree",
+          "isUnique": false,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "sender_id",
+            "receiver_id"
+          ],
+          "predicate": null,
+          "definition": "CREATE INDEX messages_sender_id_receiver_id_index ON public.messages USING btree (sender_id, receiver_id)"
+        }
+      ],
+      "triggers": []
+    },
+    "milestone_celebrations": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "achieved_on",
+          "type": "date",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "notNull": true,
+          "default": "''::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "milestone_key",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamp without time zone",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "milestone_celebrations_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "milestone_celebrations_user_kind_key_unique",
+          "columns": [
+            "user_id",
+            "kind",
+            "milestone_key"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "milestone_celebrations_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "milestone_celebrations_kind_check",
+          "expression": "(kind = ANY (ARRAY['personal_record'::text, 'streak'::text]))",
+          "validated": true,
+          "noInherit": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "milestone_celebrations_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX milestone_celebrations_pkey ON public.milestone_celebrations USING btree (id)"
+        },
+        {
+          "name": "milestone_celebrations_user_kind_key_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "user_id",
+            "kind",
+            "milestone_key"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX milestone_celebrations_user_kind_key_unique ON public.milestone_celebrations USING btree (user_id, kind, milestone_key)"
+        }
+      ],
+      "triggers": []
+    },
+    "plan_revisions": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "action",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "as_of_date",
+          "type": "date",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "changes",
+          "type": "jsonb",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "current_stage_after",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "current_stage_before",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "evidence_fingerprint",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "from_schedule_version",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "generator_version",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "plan_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "preview_fingerprint",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "reason_codes",
+          "type": "jsonb",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "request_hash",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "rules_version",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "source_log_ids",
+          "type": "jsonb",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "source_workout_ids",
+          "type": "jsonb",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "to_schedule_version",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plan_revisions_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "plan_revisions_plan_id_idempotency_key_unique",
+          "columns": [
+            "plan_id",
+            "idempotency_key"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        },
+        {
+          "name": "plan_revisions_plan_id_to_schedule_version_unique",
+          "columns": [
+            "plan_id",
+            "to_schedule_version"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "plan_revisions_actor_user_id_users_id_fk",
+          "columns": [
+            "actor_user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plan_revisions_plan_id_plans_id_fk",
+          "columns": [
+            "plan_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plans",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan_revisions_action_check",
+          "expression": "(action = ANY (ARRAY['progress'::text, 'repeat'::text, 'reduce'::text]))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "plan_revisions_schedule_versions_check",
+          "expression": "((from_schedule_version >= 1) AND (to_schedule_version = (from_schedule_version + 1)))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "plan_revisions_stages_check",
+          "expression": "(((current_stage_before >= 0) AND (current_stage_before <= 8)) AND ((current_stage_after >= 0) AND (current_stage_after <= 8)) AND (((action = 'progress'::text) AND (current_stage_after = (current_stage_before + 1))) OR ((action = 'repeat'::text) AND (current_stage_after = current_stage_before)) OR ((action = 'reduce'::text) AND (current_stage_after <= current_stage_before))))",
+          "validated": true,
+          "noInherit": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "plan_revisions_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_revisions_pkey ON public.plan_revisions USING btree (id)"
+        },
+        {
+          "name": "plan_revisions_plan_id_idempotency_key_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_id",
+            "idempotency_key"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_revisions_plan_id_idempotency_key_unique ON public.plan_revisions USING btree (plan_id, idempotency_key)"
+        },
+        {
+          "name": "plan_revisions_plan_id_to_schedule_version_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_id",
+            "to_schedule_version"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_revisions_plan_id_to_schedule_version_unique ON public.plan_revisions USING btree (plan_id, to_schedule_version)"
+        }
+      ],
+      "triggers": []
+    },
+    "plan_safety_locks": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "cleared_at",
+          "type": "timestamp without time zone",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "cleared_by_user_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "plan_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "reason_code",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "source_log_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "default": "'active'::text",
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plan_safety_locks_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "plan_safety_locks_cleared_by_user_id_users_id_fk",
+          "columns": [
+            "cleared_by_user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plan_safety_locks_plan_id_plans_id_fk",
+          "columns": [
+            "plan_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plans",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plan_safety_locks_source_log_id_workout_logs_id_fk",
+          "columns": [
+            "source_log_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "workout_logs",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan_safety_locks_cleared_fields_check",
+          "expression": "(((status = 'active'::text) AND (cleared_at IS NULL) AND (cleared_by_user_id IS NULL)) OR ((status = 'cleared'::text) AND (cleared_at IS NOT NULL)))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "plan_safety_locks_status_check",
+          "expression": "(status = ANY (ARRAY['active'::text, 'cleared'::text]))",
+          "validated": true,
+          "noInherit": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "plan_safety_locks_one_active_per_plan",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_id"
+          ],
+          "predicate": "(status = 'active'::text)",
+          "definition": "CREATE UNIQUE INDEX plan_safety_locks_one_active_per_plan ON public.plan_safety_locks USING btree (plan_id) WHERE (status = 'active'::text)"
+        },
+        {
+          "name": "plan_safety_locks_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_safety_locks_pkey ON public.plan_safety_locks USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "plan_templates": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "config",
+          "type": "jsonb",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "default_days_per_week",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "default_duration_weeks",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "distance_km",
+          "type": "numeric(6,2)",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "generator_version",
+          "type": "text",
+          "notNull": true,
+          "default": "'legacy'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "notNull": true,
+          "default": "1",
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plan_templates_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "plan_templates_slug_version_unique",
+          "columns": [
+            "slug",
+            "version"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "plan_templates_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_templates_pkey ON public.plan_templates USING btree (id)"
+        },
+        {
+          "name": "plan_templates_slug_version_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "slug",
+            "version"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_templates_slug_version_unique ON public.plan_templates USING btree (slug, version)"
+        }
+      ],
+      "triggers": []
+    },
+    "plan_weeks": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "adjustment_metadata",
+          "type": "jsonb",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_adjusted",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_recovery_week",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "phase",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "plan_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "total_mileage",
+          "type": "numeric(6,2)",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "week_number",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plan_weeks_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "plan_weeks_plan_id_week_number_unique",
+          "columns": [
+            "plan_id",
+            "week_number"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "plan_weeks_plan_id_plans_id_fk",
+          "columns": [
+            "plan_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plans",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "plan_weeks_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_weeks_pkey ON public.plan_weeks USING btree (id)"
+        },
+        {
+          "name": "plan_weeks_plan_id_week_number_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_id",
+            "week_number"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_weeks_plan_id_week_number_unique ON public.plan_weeks USING btree (plan_id, week_number)"
+        }
+      ],
+      "triggers": []
+    },
+    "plan_workouts": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "day_index",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "distance_km",
+          "type": "numeric(6,2)",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "duration_minutes",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_completed",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "pace_target",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "plan_week_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "planned_duration_minutes",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "prescription",
+          "type": "jsonb",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "workout_type",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plan_workouts_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "plan_workouts_plan_week_id_day_index_unique",
+          "columns": [
+            "plan_week_id",
+            "day_index"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "plan_workouts_plan_week_id_plan_weeks_id_fk",
+          "columns": [
+            "plan_week_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plan_weeks",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan_workouts_planned_duration_positive_check",
+          "expression": "((planned_duration_minutes IS NULL) OR (planned_duration_minutes > 0))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "plan_workouts_prescription_shape_check",
+          "expression": "((prescription IS NULL) OR ((jsonb_typeof(prescription) = 'object'::text) AND (jsonb_typeof((prescription -> 'schemaVersion'::text)) = 'number'::text) AND ((prescription ->> 'schemaVersion'::text) = '1'::text) AND (jsonb_typeof((prescription -> 'stageIndex'::text)) = 'number'::text) AND ((prescription -> 'stageIndex'::text) >= '0'::jsonb) AND ((prescription -> 'stageIndex'::text) <= '8'::jsonb) AND (jsonb_typeof((prescription -> 'segments'::text)) = 'array'::text) AND (jsonb_array_length((prescription -> 'segments'::text)) > 0)))",
+          "validated": true,
+          "noInherit": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "plan_workouts_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_workouts_pkey ON public.plan_workouts USING btree (id)"
+        },
+        {
+          "name": "plan_workouts_plan_week_id_day_index_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_week_id",
+            "day_index"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plan_workouts_plan_week_id_day_index_unique ON public.plan_workouts USING btree (plan_week_id, day_index)"
+        }
+      ],
+      "triggers": []
+    },
+    "plans": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "current_stage",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "days_per_week",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "duration_weeks",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "experience_level",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "generator_version",
+          "type": "text",
+          "notNull": true,
+          "default": "'legacy'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "preferred_long_run_day",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "race_date",
+          "type": "date",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "rules_snapshot",
+          "type": "jsonb",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "schedule_version",
+          "type": "integer",
+          "notNull": true,
+          "default": "1",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "shared_from_plan_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "shared_from_user_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "notNull": true,
+          "default": "'active'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "target_race_pace",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "target_race_time_seconds",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "template_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "time_zone",
+          "type": "text",
+          "notNull": true,
+          "default": "'UTC'::text",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "plans_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "plans_shared_from_plan_id_plans_id_fk",
+          "columns": [
+            "shared_from_plan_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plans",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plans_shared_from_user_id_users_id_fk",
+          "columns": [
+            "shared_from_user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plans_template_id_plan_templates_id_fk",
+          "columns": [
+            "template_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plan_templates",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "restrict",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "plans_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "plans_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX plans_pkey ON public.plans USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "refresh_tokens": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "revoked",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "refresh_tokens_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "refresh_tokens_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "refresh_tokens_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX refresh_tokens_pkey ON public.refresh_tokens USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "users": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "notNull": true,
+          "default": "true",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "is_admin",
+          "type": "boolean",
+          "notNull": true,
+          "default": "false",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "password_hash",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "users_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [
+        {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false,
+          "deferrable": false,
+          "initiallyDeferred": false
+        }
+      ],
+      "foreignKeys": [],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "users_email_unique",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "email"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)"
+        },
+        {
+          "name": "users_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "workout_comments": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "body",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "workout_log_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "workout_comments_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "workout_comments_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "workout_comments_workout_log_id_workout_logs_id_fk",
+          "columns": [
+            "workout_log_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "workout_logs",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [],
+      "indexes": [
+        {
+          "name": "workout_comments_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX workout_comments_pkey ON public.workout_comments USING btree (id)"
+        }
+      ],
+      "triggers": []
+    },
+    "workout_logs": {
+      "kind": "table",
+      "options": [],
+      "rls": {
+        "enabled": false,
+        "forced": false
+      },
+      "policies": [],
+      "columns": [
+        {
+          "name": "actual_workout_type",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "distance_km",
+          "type": "numeric(6,2)",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "duration_minutes",
+          "type": "integer",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "elevation_gain",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "extra_walk_breaks",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "heart_rate_avg",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "heart_rate_max",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "illness_flag",
+          "type": "boolean",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "outcome_version",
+          "type": "smallint",
+          "notNull": true,
+          "default": "0",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "pain_flag",
+          "type": "boolean",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "perceived_effort",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "plan_workout_id",
+          "type": "uuid",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "route_name",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "shoes",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "skip_reason",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "soreness",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "temperature",
+          "type": "integer",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp without time zone",
+          "notNull": true,
+          "default": "now()",
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "notNull": true,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        },
+        {
+          "name": "weather_conditions",
+          "type": "text",
+          "notNull": false,
+          "default": null,
+          "identity": "",
+          "generated": ""
+        }
+      ],
+      "primaryKeys": [
+        {
+          "name": "workout_logs_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "uniques": [],
+      "foreignKeys": [
+        {
+          "name": "workout_logs_plan_workout_id_plan_workouts_id_fk",
+          "columns": [
+            "plan_workout_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "plan_workouts",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "set null",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        },
+        {
+          "name": "workout_logs_user_id_users_id_fk",
+          "columns": [
+            "user_id"
+          ],
+          "referencedSchema": "public",
+          "referencedTable": "users",
+          "referencedColumns": [
+            "id"
+          ],
+          "match": "simple",
+          "onUpdate": "no action",
+          "onDelete": "cascade",
+          "deferrable": false,
+          "initiallyDeferred": false,
+          "validated": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "workout_logs_outcome_version_range_check",
+          "expression": "(outcome_version = ANY (ARRAY[0, 1]))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v0_check_in_fields_null_check",
+          "expression": "((outcome_version <> 0) OR ((outcome IS NULL) AND (skip_reason IS NULL) AND (soreness IS NULL) AND (pain_flag IS NULL) AND (illness_flag IS NULL) AND (extra_walk_breaks IS NULL) AND (actual_workout_type IS NULL)))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v1_completed_or_partial_check",
+          "expression": "((outcome_version <> 1) OR (outcome <> ALL (ARRAY['completed'::text, 'partial'::text])) OR ((duration_minutes > 0) AND (perceived_effort IS NOT NULL) AND (soreness IS NOT NULL) AND (extra_walk_breaks IS NOT NULL) AND (actual_workout_type = ANY (ARRAY['run_walk'::text, 'easy_run'::text])) AND (skip_reason IS NULL) AND ((distance_km IS NULL) OR (distance_km >= (0)::numeric))))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v1_flags_and_ranges_check",
+          "expression": "((outcome_version <> 1) OR ((pain_flag IS NOT NULL) AND (illness_flag IS NOT NULL) AND ((perceived_effort IS NULL) OR ((perceived_effort >= 1) AND (perceived_effort <= 10))) AND ((soreness IS NULL) OR ((soreness >= 0) AND (soreness <= 10))) AND ((extra_walk_breaks IS NULL) OR ((extra_walk_breaks >= 0) AND (extra_walk_breaks <= 20)))))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v1_outcome_allowed_check",
+          "expression": "((outcome_version <> 1) OR ((outcome IS NOT NULL) AND (outcome = ANY (ARRAY['completed'::text, 'partial'::text, 'skipped'::text]))))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v1_requires_plan_workout_check",
+          "expression": "((outcome_version <> 1) OR (plan_workout_id IS NOT NULL))",
+          "validated": true,
+          "noInherit": false
+        },
+        {
+          "name": "workout_logs_v1_skipped_check",
+          "expression": "((outcome_version <> 1) OR (outcome <> 'skipped'::text) OR ((duration_minutes = 0) AND (skip_reason = ANY (ARRAY['schedule'::text, 'fatigue'::text, 'illness'::text, 'injury'::text, 'weather'::text, 'other'::text])) AND (perceived_effort IS NULL) AND (soreness IS NULL) AND (extra_walk_breaks IS NULL) AND (actual_workout_type IS NULL) AND ((distance_km IS NULL) OR (distance_km = (0)::numeric))))",
+          "validated": true,
+          "noInherit": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "workout_logs_one_log_per_plan_workout",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "plan_workout_id"
+          ],
+          "predicate": "(plan_workout_id IS NOT NULL)",
+          "definition": "CREATE UNIQUE INDEX workout_logs_one_log_per_plan_workout ON public.workout_logs USING btree (plan_workout_id) WHERE (plan_workout_id IS NOT NULL)"
+        },
+        {
+          "name": "workout_logs_pkey",
+          "method": "btree",
+          "isUnique": true,
+          "isPrimary": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "nullsNotDistinct": false,
+          "keys": [
+            "id"
+          ],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX workout_logs_pkey ON public.workout_logs USING btree (id)"
+        }
+      ],
+      "triggers": []
+    }
+  },
+  "views": {}
+}
