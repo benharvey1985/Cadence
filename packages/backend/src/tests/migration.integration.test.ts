@@ -241,7 +241,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
         const templates = await database.client.query<{ slug: string; version: number; generator_version: string }>(
           'SELECT slug, version, generator_version FROM plan_templates ORDER BY slug',
         );
-        expect(templates.rows).toHaveLength(6);
+        expect(templates.rows).toHaveLength(10);
         expect(templates.rows).toEqual(expect.arrayContaining([
           { slug: '5k-beginner-distance', version: 1, generator_version: 'legacy' },
           { slug: '10k-beginner-distance', version: 1, generator_version: 'legacy' },
