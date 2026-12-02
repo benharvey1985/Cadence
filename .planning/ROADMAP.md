@@ -74,7 +74,7 @@
   2. User can share a training plan with another user, producing an independent copy owned by the recipient.
   3. User sees an in-app celebration when a personal record or running-streak milestone is reached.
   4. Sharing a plan never mutates the source plan, and a milestone celebration fires once per milestone.
-**Plans**: 5 plans in 4 waves (in progress — 10-01, 10-02 complete)
+**Plans**: 5 plans in 4 waves (in progress — 10-01, 10-02, 10-04 complete)
 **UI hint**: yes
 
 ### Phase 11: Deployment Hardening
@@ -116,7 +116,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
-| 10 — Runner Depth | v1.1 | 2/5 | In Progress|  |
+| 10 — Runner Depth | v1.1 | 3/5 | In Progress|  |
 | 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
