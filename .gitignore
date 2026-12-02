@@ -37,3 +37,6 @@ Thumbs.db
 
 # Generated UI review captures
 packages/web/.impeccable/review/
+
+# Playwright MCP artifacts
+.playwright-mcp/
