@@ -17,9 +17,9 @@ Requirements for the Hardening & Depth milestone. Each maps to exactly one roadm
 
 ### Runner Features
 
-- [ ] **RUN-01**: User can set a target race time and see projected finish time compared with the target
-- [ ] **RUN-02**: User can share a training plan with another user as a copy
-- [ ] **RUN-03**: User sees in-app celebrations when a personal record or running streak milestone is reached
+- [x] **RUN-01**: User can set a target race time and see projected finish time compared with the target
+- [x] **RUN-02**: User can share a training plan with another user as a copy
+- [x] **RUN-03**: User sees in-app celebrations when a personal record or running streak milestone is reached
 
 ### Plan Engine v2
 
@@ -73,9 +73,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HARD-03 | Phase 8 | Pending |
 | HARD-04 | Phase 8 | Pending |
 | HARD-05 | Phase 8 | Pending |
-| RUN-01 | Phase 10 | Pending |
-| RUN-02 | Phase 10 | Pending |
-| RUN-03 | Phase 10 | Pending |
+| RUN-01 | Phase 10 | Complete |
+| RUN-02 | Phase 10 | Complete |
+| RUN-03 | Phase 10 | Complete |
 | ENG-01 | Phase 9 | Pending |
 | ENG-02 | Phase 9 | Pending |
 | ENG-03 | Phase 9 | Pending |
