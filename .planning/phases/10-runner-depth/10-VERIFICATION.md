@@ -1,8 +1,9 @@
 ---
 phase: 10-runner-depth
 verified: 2026-12-02T08:43:21Z
-status: human_needed
+status: passed
 score: 20/20 must-haves verified
+human_verification_completed: 2026-12-02 — 3/3 items passed via Playwright MCP against the local dev stack (see 10-HUMAN-UAT.md)
 overrides_applied: 0
 human_verification:
   - test: "Race goal 'Ahead by' margin (regression check for W-001, fixed in 5853afa)"
