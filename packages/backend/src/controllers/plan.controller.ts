@@ -41,4 +41,9 @@ export class PlanController {
     const newPlanId = await PlanService.duplicate(req.params.id as string, req.user!.id);
     res.status(201).json({ data: { newPlanId }, error: null });
   }
+
+  static async share(req: Request, res: Response) {
+    const newPlanId = await PlanService.share(req.params.id as string, req.user!.id, req.body);
+    res.status(201).json({ data: { newPlanId }, error: null });
+  }
 }
