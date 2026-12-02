@@ -58,7 +58,7 @@ export class DashboardService {
       .orderBy(sql`to_char(${workoutLogs.date}, 'IYYY-"W"IW')`);
   }
 
-  static async getRunningStreak(userId: string): Promise<number> {
+  static async getRunningStreak(userId: string, windowDays = 120): Promise<number> {
     // Phase 1: Gaps-and-islands SQL to find consecutive-day groups (streak islands)
     // NOTE: ROW_NUMBER uses ASC ordering for correct gaps-and-islands grouping
     const result = await db.execute<{
@@ -71,7 +71,7 @@ export class DashboardService {
         SELECT DISTINCT ${workoutLogs.date} as active_date
         FROM ${workoutLogs}
         WHERE ${eligibleActivity(userId)}
-          AND ${workoutLogs.date} >= CURRENT_DATE - INTERVAL '120 days'
+          AND ${workoutLogs.date} >= CURRENT_DATE - (${windowDays}::int * INTERVAL '1 day')
       ),
       with_gaps AS (
         SELECT
