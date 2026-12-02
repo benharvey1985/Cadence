@@ -97,6 +97,12 @@ export const applyRecommendationSchema = z.object({
 
 export type ApplyRecommendationInput = z.infer<typeof applyRecommendationSchema>;
 
+export const sharePlanSchema = z.object({
+  recipientEmail: z.string().trim().email('Invalid email address'),
+}).strict();
+
+export type SharePlanInput = z.infer<typeof sharePlanSchema>;
+
 // Template Config validation schemas
 const phaseSchema = z.object({
   percentage: z.number().min(0).max(1),

@@ -6,8 +6,9 @@ import { planRevisions } from '../db/schema/plan-revisions';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { planWorkouts } from '../db/schema/plan-workouts';
 import { workoutLogs } from '../db/schema/workout-logs';
+import { users } from '../db/schema/users';
 import { AppError } from '../middleware/error.middleware';
-import type { CreatePlanInput, UpdatePlanInput } from '../config/schemas';
+import type { CreatePlanInput, SharePlanInput, UpdatePlanInput } from '../config/schemas';
 import type { TemplateConfig, BeginnerPlanConfig, BeginnerPrescription, IntermediatePlanConfig, AdvancedPlanConfig } from '../db/schema/plan-templates';
 import {
   BEGINNER_GENERATOR_VERSION,
@@ -504,6 +505,104 @@ export class PlanService {
 
       return newPlan.id;
     });
+  }
+
+  static async share(planId: string, userId: string, input: SharePlanInput): Promise<string> {
+    try {
+      return await db.transaction(async (tx) => {
+        // Ownership lives in the WHERE clause: non-owners get the same 404 as a missing plan.
+        const [source] = await tx.select().from(plans)
+          .where(and(eq(plans.id, planId), eq(plans.userId, userId))).limit(1);
+        if (!source) {
+          throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
+        }
+
+        const [recipient] = await tx.select({ id: users.id }).from(users)
+          .where(and(sql`lower(${users.email}) = lower(${input.recipientEmail})`, eq(users.isActive, true)))
+          .limit(1);
+        if (!recipient) {
+          throw new AppError(404, 'RECIPIENT_NOT_FOUND', 'Recipient not found');
+        }
+        if (recipient.id === userId) {
+          throw new AppError(400, 'CANNOT_SHARE_WITH_SELF', 'Cannot share a plan with yourself');
+        }
+
+        const nextStartDate = getDefaultBeginnerStartDate();
+        const nextRaceDate = addDaysUtc(nextStartDate, source.durationWeeks * 7 - 1);
+
+        const [newPlan] = await tx.insert(plans).values({
+          userId: recipient.id,
+          templateId: source.templateId,
+          name: source.name,
+          raceDate: nextRaceDate,
+          startDate: nextStartDate,
+          daysPerWeek: source.daysPerWeek,
+          durationWeeks: source.durationWeeks,
+          experienceLevel: source.experienceLevel,
+          preferredLongRunDay: source.preferredLongRunDay,
+          targetRacePace: source.targetRacePace,
+          targetRaceTimeSeconds: source.targetRaceTimeSeconds,
+          status: 'paused',
+          scheduleVersion: 1,
+          generatorVersion: source.generatorVersion,
+          rulesSnapshot: source.rulesSnapshot,
+          currentStage: isBeginnerPlanConfig(source.rulesSnapshot)
+            ? source.rulesSnapshot.initialStage
+            : source.currentStage,
+          timeZone: source.timeZone,
+          sharedFromPlanId: source.id,
+          sharedFromUserId: source.userId,
+        }).returning();
+
+        // Copy structure only: no progress, adjustments, logs, revisions or safety locks.
+        const sourceWeeks = await tx.select().from(planWeeks)
+          .where(eq(planWeeks.planId, planId)).orderBy(planWeeks.weekNumber);
+        const weekIdMap = new Map<string, string>();
+
+        for (const srcWeek of sourceWeeks) {
+          const [newWeek] = await tx.insert(planWeeks).values({
+            planId: newPlan.id,
+            weekNumber: srcWeek.weekNumber,
+            phase: srcWeek.phase,
+            totalMileage: srcWeek.totalMileage,
+            isRecoveryWeek: srcWeek.isRecoveryWeek,
+          }).returning();
+          weekIdMap.set(srcWeek.id, newWeek.id);
+        }
+
+        const sourceWorkouts = await tx.select().from(planWorkouts)
+          .where(inArray(planWorkouts.planWeekId, sourceWeeks.map((w) => w.id)));
+        for (const srcWorkout of sourceWorkouts) {
+          const newWeekId = weekIdMap.get(srcWorkout.planWeekId);
+          if (newWeekId) {
+            await tx.insert(planWorkouts).values({
+              planWeekId: newWeekId,
+              dayIndex: srcWorkout.dayIndex,
+              workoutType: srcWorkout.workoutType,
+              description: srcWorkout.description,
+              distanceKm: srcWorkout.distanceKm,
+              durationMinutes: srcWorkout.durationMinutes,
+              plannedDurationMinutes: srcWorkout.plannedDurationMinutes,
+              paceTarget: srcWorkout.paceTarget,
+              prescription: srcWorkout.prescription,
+            });
+          }
+        }
+
+        // Deliberately no single-active archive: the recipient did not initiate this action.
+
+        return newPlan.id;
+      });
+    } catch (error) {
+      if (isDeletionConstraintError(error)) {
+        throw new AppError(
+          409,
+          'TEMPLATE_UNAVAILABLE',
+          "This plan's template is no longer available on this server, so it cannot be copied.",
+        );
+      }
+      throw error;
+    }
   }
 
   static async getProgressStats(planId: string, userId: string) {
