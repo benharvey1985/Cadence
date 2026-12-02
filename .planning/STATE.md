@@ -3,21 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
 status: executing
-stopped_at: Completed 10-03-PLAN.md (plan sharing); 10-05 next
-last_updated: "2026-12-02T08:30:00.000Z"
+stopped_at: Completed 10-05-PLAN.md (runner depth UI); Phase 10 ready to verify
+last_updated: "2026-12-02T08:38:00.384Z"
 last_activity: 2026-12-02
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 14
-  completed_plans: 13
-  percent: 93
+  completed_plans: 14
+  percent: 60
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-02
-**Current state:** v1.1 milestone — Phases 8-9 complete; Phase 10 executing (10-01 foundation, 10-02 projection API, 10-03 plan sharing, 10-04 celebrations done)
+**Current state:** v1.1 milestone — Phases 8-9 complete; Phase 10 executing (10-01 foundation, 10-02 projection API, 10-03 plan sharing, 10-04 celebrations, 10-05 web UI done — ready to verify)
 
 ---
 
@@ -38,11 +38,11 @@ progress:
 ## Current Position
 
 Phase: 10 (runner-depth) — EXECUTING
-Plan: 4 of 5
-Status: Ready to execute
+Plan: 5 of 5
+Status: All plans executed — ready to verify Phase 10
 Last activity: 2026-12-02
 
-Progress: [█████████░] 86%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -51,7 +51,7 @@ Progress: [█████████░] 86%
 | **v1.1 requirements** | 14/14 mapped to phases |
 | **v1.1 phases completed** | 2/5 |
 | **v1.1 phases planned** | 3/5 |
-| **Plans completed (v1.1)** | 13 |
+| **Plans completed (v1.1)** | 14 |
 | **Plans created (v1.1)** | 14 |
 | **Tests passing (v1.0 baseline)** | 229 |
 | **Source files** | 166 |
@@ -59,6 +59,7 @@ Progress: [█████████░] 86%
 | Phase 10 P02 | 12min | 2 tasks | 5 files |
 | Phase 10 P03 | 9min | 2 tasks | 6 files |
 | Phase 10 P04 | 6min | 2 tasks | 7 files |
+| Phase 10 P05 | 35min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -72,6 +73,9 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 10]: PR celebrations are improvement-only and keyed pr:<bucket>:<winningLogId>; the unique (user_id,kind,milestone_key) constraint plus onConflictDoNothing is the exactly-once arbiter
 - [Phase 10]: Streak milestones call getRunningStreak(userId, 400) with stable streak:<threshold> keys; the dashboard keeps its 120-day default
 - [Phase 10]: Sharing creates an independent paused copy (scheduleVersion 1, reset progress) owned by the recipient with shared_from provenance; the source is read-only and the recipient's active plan is not archived
+- [Phase 10]: Race goal panel fetches GET /plans/:id/projection and refetches when targetRaceTimeSeconds changes, so target edits refresh without a reload
+- [Phase 10]: Celebration live region mounts empty and fills on the next frame; optimistic dismiss never restores on ack failure so the backend ledger stays the source of truth
+- [Phase 10]: Plan list rows show `Shared with you` because GET /plans returns raw plan rows without the sharer relation — a `Shared by {name}` join is a Phase 11 follow-up
 
 ### Blockers
 
@@ -91,18 +95,18 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-02T08:30:00.000Z
-**Stopped at:** Completed 10-03-PLAN.md (plan sharing); 10-05 next
-**Resume file:** .planning/phases/10-runner-depth/10-05-PLAN.md
+**Last session:** 2026-12-02T08:37:38.838Z
+**Stopped at:** Completed 10-05-PLAN.md (runner depth UI); Phase 10 ready to verify
+**Resume file:** None
 
 ### Current Focus
 
-Phase 10 executing — 10-01 (migration 0004 + projection service), 10-02 (target time + projection API), 10-03 (plan sharing), and 10-04 (milestone celebrations) are complete; 10-05 (UI/integration) is next.
+Phase 10 executing — 10-01 (migration 0004 + projection service), 10-02 (target time + projection API), 10-03 (plan sharing), 10-04 (milestone celebrations) and 10-05 (web UI) are complete.
 
 ### Next Actions
 
-1. Execute 10-05 (UI/integration)
-2. Verify Phase 10, then plan Phase 11 (Deployment Hardening)
+1. Verify Phase 10 (UI backstops: 360px action row, long toast title, long share plan name)
+2. Plan Phase 11 (Deployment Hardening)
 
 ### Environment Notes
 
