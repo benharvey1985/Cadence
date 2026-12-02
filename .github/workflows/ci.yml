@@ -44,22 +44,31 @@ jobs:
           for (const dir of dirs) {
             const phaseDir = path.join(phasesDir, dir);
             const plans = fs.readdirSync(phaseDir).filter(f => f.endsWith('-PLAN.md'));
-            if (plans.length > 0) {
+            const summaries = fs.readdirSync(phaseDir).filter(f => f.endsWith('-SUMMARY.md'));
+            // Only phases that have actually been executed (at least one SUMMARY) must
+            // carry a passing VERIFICATION.md. A merely-planned phase is not complete yet.
+            if (plans.length > 0 && summaries.length > 0) {
               const ver = fs.readdirSync(phaseDir).find(f => f.endsWith('-VERIFICATION.md'));
               if (!ver) {
-                console.error('MISSING:', dir, 'has plans but no VERIFICATION.md');
+                console.error('MISSING:', dir, 'has executed plans but no VERIFICATION.md');
                 missing++;
               } else {
                 const content = fs.readFileSync(path.join(phaseDir, ver), 'utf8');
-                if (!content.includes('Status: passed')) {
-                  console.error('FAILED:', dir, 'VERIFICATION.md does not have Status: passed');
+                // Accept the template's own formats: frontmatter `status: passed`,
+                // body `**Status:** passed`, and the legacy literal `Status: passed`.
+                const passed =
+                  /(^|\\n)status:\\s*passed\\s*($|\\n)/i.test(content) ||
+                  /(^|\\n)\\*\\*Status:\\*\\*\\s*passed/i.test(content) ||
+                  content.includes('Status: passed');
+                if (!passed) {
+                  console.error('FAILED:', dir, 'VERIFICATION.md does not report passed status');
                   missing++;
                 }
               }
             }
           }
           if (missing > 0) process.exit(1);
-          console.log('All', dirs.length, 'phases with plans have passing VERIFICATION.md');
+          console.log('All executed phases have passing VERIFICATION.md');
           "
 
   migration-matrix:

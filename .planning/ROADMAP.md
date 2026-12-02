@@ -26,9 +26,9 @@
 
 **Milestone Goal:** Harden deployment and test infrastructure, deepen the plan engine, add runner-facing goals/sharing, and improve self-hoster operations.
 
-- [ ] **Phase 8: Test & CI Foundation** - Make the full suite reliable and add missing HTTP coverage plus verification reports
-- [ ] **Phase 9: Plan Engine v2** - Advanced templates, injury/missed-workout-aware adaptation, and race-day pacing
-- [ ] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations
+- [x] **Phase 8: Test & CI Foundation** - Make the full suite reliable and add missing HTTP coverage plus verification reports (3/3 plans) — completed 2026-12-01
+- [x] **Phase 9: Plan Engine v2** - Advanced templates, injury/missed-workout-aware adaptation, and race-day pacing (6/6 plans) — completed 2026-12-01
+- [ ] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations (5 plans, 4 waves — planned, not executed)
 - [ ] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating
 - [ ] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs
 
@@ -74,7 +74,7 @@
   2. User can share a training plan with another user, producing an independent copy owned by the recipient.
   3. User sees an in-app celebration when a personal record or running-streak milestone is reached.
   4. Sharing a plan never mutates the source plan, and a milestone celebration fires once per milestone.
-**Plans**: TBD
+**Plans**: 5 plans in 4 waves (planned 2026-12-02 — not yet executed)
 **UI hint**: yes
 
 ### Phase 11: Deployment Hardening
@@ -116,7 +116,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
-| 10 — Runner Depth | v1.1 | 0/? | Not started | - |
+| 10 — Runner Depth | v1.1 | 0/5 | Planned | - |
 | 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
