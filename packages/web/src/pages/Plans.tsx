@@ -791,7 +791,7 @@ function LoadingState() {
   );
 }
 
-export function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => void }) {
+function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => void }) {
   const [data, setData] = useState<PlanProjection | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -1402,6 +1402,7 @@ export default function Plans() {
       )}
 
       {!loading && !loadError && activePlan && (
+        <>
         <section style={styles.activeCard} aria-labelledby="active-plan-name">
           <div style={styles.activeHeadingRow}>
             <div>
@@ -1438,6 +1439,16 @@ export default function Plans() {
             {renderPlanActions(activePlan)}
           </div>
         </section>
+        <RaceGoalPanel
+          plan={activePlan}
+          onSetTarget={() => {
+            openEditPanel(activePlan);
+            window.requestAnimationFrame(() => {
+              document.getElementById('edit-target-race-time')?.focus();
+            });
+          }}
+        />
+        </>
       )}
 
       {!loading && !loadError && planActionError && !editPlanId && !deletePlanId && (
@@ -1473,8 +1484,20 @@ export default function Plans() {
                           ? ` · Goal ${formatDurationSeconds(plan.targetRaceTimeSeconds)}`
                           : ''}
                       </div>
+                      {(plan.sharedFromPlanId || plan.sharedFromUserId) && (
+                        <p style={styles.provenance}>
+                          {plan.sharedFromUser?.name
+                            ? `Shared by ${plan.sharedFromUser.name}`
+                            : 'Shared with you'}
+                        </p>
+                      )}
                     </div>
-                    <span style={styles.status}>{plan.status}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      {(plan.sharedFromPlanId || plan.sharedFromUserId) && (
+                        <span style={styles.shareBadge}>Shared</span>
+                      )}
+                      <span style={styles.status}>{plan.status}</span>
+                    </div>
                   </div>
                   {renderPlanActions(plan)}
                 </div>
