@@ -99,9 +99,9 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci --frozen-lockfile
-      # This integration file contains the fresh, managed legacy, unmanaged
-      # adoption, drift rejection, and second-run no-op scenario matrix.
-      - run: RUN_DB_TESTS=1 DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test cd packages/backend && npx vitest run src/tests/migration.integration.test.ts
+      # migration.integration covers fresh/legacy/adoption/drift/no-op;
+      # restore.integration runs the exact restore SQL against the same PG17.
+      - run: RUN_DB_TESTS=1 DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test cd packages/backend && npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts
 
   production-image-smoke:
     name: Production image migration smoke
@@ -224,3 +224,96 @@ jobs:
             exit 1
           fi
           echo "default services ok"
+
+  upgrade-from-fixture:
+    name: Upgrade from previous-release fixture
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cadence_test
+          POSTGRES_PASSWORD: cadence_test
+          POSTGRES_DB: cadence_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cadence_test -d cadence_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --tag cadence-backend:ci .
+      # D-12: prove the shipped image can take an old database forward, not just
+      # that the migrator exits 0. psql runs from the built image so the client
+      # version always matches the server contract.
+      - name: Seed the previous release
+        run: |
+          set -euo pipefail
+          docker run --rm --network host -i --entrypoint psql cadence-backend:ci \
+            -v ON_ERROR_STOP=1 \
+            -d postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
+            -f - < ci/fixtures/previous-release.sql
+          test "$(docker run --rm --network host --entrypoint psql cadence-backend:ci \
+            -d postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
+            -tAc 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "2"
+      - name: Migrate with the new image
+        run: >-
+          docker run --rm --network host
+          --env DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test
+          cadence-backend:ci
+          npm run db:migrate:prod -w packages/backend
+      - name: Ledger advanced and seeded data survived
+        run: |
+          set -euo pipefail
+          psql_query() {
+            docker run --rm --network host --entrypoint psql cadence-backend:ci \
+              -d postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
+              -tAc "$1"
+          }
+          test "$(psql_query 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "5"
+          # 0004 adds target_race_time_seconds; the seeded plan must still be
+          # there with the column null — data preserved, not just the ledger.
+          test "$(psql_query 'SELECT count(*) FROM plans WHERE target_race_time_seconds IS NULL')" = "1"
+      - name: Boot and assert health + SPA
+        run: |
+          set -euo pipefail
+          docker run -d --name cadence-upgrade --network host \
+            -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=3000 \
+            -e DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            cadence-backend:ci
+          trap 'docker logs cadence-upgrade || :; docker rm -f cadence-upgrade || :' EXIT
+          code=000
+          for _ in $(seq 1 60); do
+            if ! code=$(curl -s -o /tmp/upgrade-health.json -w '%{http_code}' http://localhost:3000/api/health); then
+              code=000
+            fi
+            if [ "$code" = "200" ]; then break; fi
+            sleep 1
+          done
+          cat /tmp/upgrade-health.json 2>/dev/null || :
+          test "$code" = "200"
+          grep -q '"db":"connected"' /tmp/upgrade-health.json
+          curl -fsS http://localhost:3000/ | grep -q 'id="root"'
+      # A1: scripts/restore.sh and scripts/upgrade.sh assume a one-off
+      # `compose run` inherits the cadence_backups volume. Prove it here; a
+      # failure means the plan must switch the restore apply to stdin (-f -).
+      - name: One-off container can write BACKUP_DIR (A1)
+        run: |
+          set -euo pipefail
+          export DB_PASSWORD=cadence_test
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          docker compose build backend
+          if ! probe_out=$(docker compose run --rm --no-deps -T --entrypoint sh backend \
+            -c 'touch "$BACKUP_DIR/probe" && test -w "$BACKUP_DIR"' 2>&1); then
+            printf '%s\n' "$probe_out" >&2
+            echo "A1 FAILED: a one-off compose container cannot write BACKUP_DIR;" >&2
+            echo "the restore plan must switch to stdin (-f -)." >&2
+            exit 1
+          fi
+          echo "one-off container writes BACKUP_DIR"
