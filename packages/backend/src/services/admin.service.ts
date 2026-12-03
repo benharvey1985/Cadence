@@ -7,7 +7,7 @@ import { db, pool } from '../db';
 import { env } from '../config/env';
 import { AppError } from '../middleware/error.middleware';
 
-const BACKUP_DIR = '/var/backups/cadence';
+const BACKUP_DIR = env.BACKUP_DIR;
 const LOG_DIR = process.env.LOG_DIR || '.';
 
 interface BackupFile {
