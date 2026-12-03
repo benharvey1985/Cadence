@@ -102,7 +102,12 @@ Plans:
   2. Docker Compose health checks gate dependent service startup, so backend/web do not start against an unhealthy database.
   3. An unhealthy service is surfaced as unhealthy rather than silently running.
   4. The production container runs as a non-root user and its health endpoint responds.
-**Plans**: TBD
+**Plans:** 4 plans in 3 waves
+Plans:
+- [ ] 11-01-PLAN.md — readiness 200/503 contract and pool error survival (HARD-02)
+- [ ] 11-02-PLAN.md — four-stage image with SPA, prod-only deps, pg_dump, BACKUP_DIR (HARD-01)
+- [ ] 11-03-PLAN.md — compose dev profile, backup volume, operator docs (HARD-02)
+- [ ] 11-04-PLAN.md — CI image boot, readiness, and compose contract (HARD-01, HARD-02)
 
 ### Phase 12: Ops & Observability
 **Goal**: Self-hosters can recover from backups, upgrade between releases safely, and monitor the running system without external services.
