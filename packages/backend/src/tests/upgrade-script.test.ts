@@ -1,0 +1,227 @@
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { defaultMigrationsFolder } from '../db/migration-files';
+
+// packages/backend/migrations -> repo root, independent of the test runner's cwd.
+const REPO_ROOT = resolve(dirname(defaultMigrationsFolder()), '..', '..');
+const SCRIPT = resolve(REPO_ROOT, 'scripts/upgrade.sh');
+const PORT = '3998';
+const DIGEST = 'sha256:0123456789abcdef';
+
+// Fake `docker`: every call is logged so the tests can assert ordering, and each
+// phase is recognised by content. Real docker consumes inherited stdin, so the
+// fake drains it too — the script must pass /dev/null to every one-off call.
+const FAKE_DOCKER = `#!/bin/sh
+printf '%s\\n' "$*" >> "$ARGV_LOG"
+cat >/dev/null 2>&1 || true
+last=""
+for arg in "$@"; do last="$arg"; done
+case "$*" in
+  *db:migrate:prod*)
+    if [ "\${FAKE_MIGRATE_EXIT:-0}" != "0" ]; then
+      printf 'drizzle-kit: error: migration failed against postgres://fake:secret@db:5432/cadence\\n' >&2
+    fi
+    exit "\${FAKE_MIGRATE_EXIT:-0}"
+    ;;
+  *pg_dump*)
+    : > "$BACKUP_DIR/$last"
+    if [ "\${FAKE_DUMP_EMPTY:-0}" != "1" ]; then
+      printf -- '--\\n-- PostgreSQL database dump\\n--\\n\\n' > "$BACKUP_DIR/$last"
+      printf 'SELECT 1;\\n--\\n-- PostgreSQL database dump complete\\n--\\n\\n' >> "$BACKUP_DIR/$last"
+    fi
+    exit "\${FAKE_DUMP_EXIT:-0}"
+    ;;
+  *"test -s"*)
+    [ -s "$BACKUP_DIR/$last" ] && exit 0
+    exit 1
+    ;;
+  *"image inspect"*)
+    printf '%s\\n' "${DIGEST}"
+    exit "\${FAKE_INSPECT_EXIT:-0}"
+    ;;
+  *"config --images"*)
+    printf 'cadence-backend:local\\n'
+    exit 0
+    ;;
+  *"up -d --no-deps"*)
+    exit "\${FAKE_UP_EXIT:-0}"
+    ;;
+esac
+exit 0
+`;
+
+// The health probe is a host-side curl, so the fake docker cannot cover it.
+const FAKE_CURL = `#!/bin/sh
+printf '%s\\n' "$*" >> "$HEALTH_LOG"
+exit "\${FAKE_HEALTH_EXIT:-0}"
+`;
+
+interface RunResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  argv: string;
+  health: string;
+  stateFile: string;
+}
+
+interface Harness {
+  backupDir: string;
+  stateFile: string;
+  run(env?: Record<string, string>): Promise<RunResult>;
+}
+
+async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Promise<T> {
+  const root = await mkdtemp(join(tmpdir(), 'cadence-upgrade-'));
+  const bin = join(root, 'bin');
+  const backupDir = join(root, 'backups');
+  const argvLog = join(root, 'argv.log');
+  const healthLog = join(root, 'health.log');
+  const stateFile = join(root, '.upgrade-state.json');
+  await mkdir(bin);
+  await mkdir(backupDir);
+  await writeFile(join(bin, 'docker'), FAKE_DOCKER, { mode: 0o755 });
+  await writeFile(join(bin, 'curl'), FAKE_CURL, { mode: 0o755 });
+
+  const readIfPresent = async (path: string): Promise<string> => {
+    try {
+      return await readFile(path, 'utf8');
+    } catch {
+      return '';
+    }
+  };
+
+  const run: Harness['run'] = (env = {}) =>
+    new Promise<RunResult>((resolvePromise, reject) => {
+      const child = spawn('bash', [SCRIPT], {
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH ?? ''}`,
+          BACKUP_DIR: backupDir,
+          UPGRADE_STATE_FILE: stateFile,
+          PORT,
+          HEALTH_ATTEMPTS: '2',
+          HEALTH_INTERVAL: '0',
+          ARGV_LOG: argvLog,
+          HEALTH_LOG: healthLog,
+          ...env,
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += String(chunk);
+      });
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderr += String(chunk);
+      });
+      child.once('error', reject);
+      child.once('close', (code) => {
+        void Promise.all([
+          readIfPresent(argvLog),
+          readIfPresent(healthLog),
+          readIfPresent(stateFile),
+        ]).then(
+          ([argv, health, stateFileContent]) =>
+            resolvePromise({ code, stdout, stderr, argv, health, stateFile: stateFileContent }),
+          reject,
+        );
+      });
+    });
+
+  try {
+    return await operation({ backupDir, stateFile, run });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+describe('scripts/upgrade.sh', () => {
+  it('backs up before migrating, recreates the backend, and writes the state file', async () => {
+    await withHarness(async ({ backupDir, run }) => {
+      const result = await run();
+
+      expect(result.stderr).toBe('');
+      expect(result.code).toBe(0);
+
+      const lines = result.argv.trim().split('\n');
+      const dumpIndex = lines.findIndex((line) => line.includes('pg_dump'));
+      const migrateIndex = lines.findIndex((line) => line.includes('db:migrate:prod'));
+      const upIndex = lines.findIndex((line) => line.includes('up -d --no-deps'));
+      expect(dumpIndex).toBeGreaterThanOrEqual(0);
+      expect(migrateIndex).toBeGreaterThan(dumpIndex);
+      expect(upIndex).toBeGreaterThan(migrateIndex);
+
+      // D-10: never build or pull.
+      expect(result.argv).not.toMatch(/(^|\s)build(\s|$)/);
+      expect(result.argv).not.toContain('git pull');
+
+      const backups = await readdir(backupDir);
+      expect(backups).toHaveLength(1);
+      expect(backups[0]).toMatch(/^cadence-backup-preupgrade-\d{8}T\d{6}Z\.sql$/);
+
+      expect(result.health).toContain(`http://localhost:${PORT}/api/health`);
+
+      const state = JSON.parse(result.stateFile) as Record<string, string>;
+      expect(Object.keys(state).sort()).toEqual(['image', 'preUpgradeBackup', 'timestamp']);
+      expect(state.image).toBe(DIGEST);
+      expect(state.preUpgradeBackup).toBe(backups[0]);
+      expect(state.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+
+      // D-11: rollback steps name the backup and the restore script.
+      expect(result.stdout).toContain('./scripts/restore.sh');
+      expect(result.stdout).toContain(backups[0]);
+    });
+  });
+
+  it('exits 4 before migrating when the backup dump fails', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run({ FAKE_DUMP_EXIT: '1' });
+
+      expect(result.code).toBe(4);
+      expect(result.argv).toContain('pg_dump');
+      expect(result.argv).not.toContain('db:migrate:prod');
+      expect(result.stderr).toContain('cadence-backup-preupgrade-');
+      expect(result.stderr).not.toContain('postgres://');
+      expect(result.stateFile).toBe('');
+    });
+  });
+
+  it('exits 4 before migrating when the backup is empty', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run({ FAKE_DUMP_EMPTY: '1' });
+
+      expect(result.code).toBe(4);
+      expect(result.argv).toContain('pg_dump');
+      expect(result.argv).not.toContain('db:migrate:prod');
+      expect(result.stderr).toContain('empty');
+    });
+  });
+
+  it('exits non-zero and names the backup when migration fails', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run({ FAKE_MIGRATE_EXIT: '1' });
+
+      expect(result.code).toBe(5);
+      expect(result.argv).not.toContain('up -d --no-deps');
+      expect(result.stderr).toContain('cadence-backup-preupgrade-');
+      expect(result.stderr).not.toContain('postgres://');
+      expect(result.stateFile).toBe('');
+    });
+  });
+
+  it('exits non-zero and names the backup when health never turns 200', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run({ FAKE_HEALTH_EXIT: '22' });
+
+      expect(result.code).toBe(7);
+      expect(result.stderr).toContain('cadence-backup-preupgrade-');
+      expect(result.stderr).toContain('last health body');
+      expect(result.stateFile).toBe('');
+    });
+  });
+});

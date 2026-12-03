@@ -22,6 +22,9 @@ logs/
 # Test coverage
 coverage/
 
+# Upgrade breadcrumb written by scripts/upgrade.sh (D-11)
+.upgrade-state.json
+
 # OS files
 .DS_Store
 Thumbs.db
