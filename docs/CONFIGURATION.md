@@ -5,7 +5,7 @@ Cadence is configured primarily through environment variables. A validation laye
 
 ## Environment Variables
 
-All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template.
+All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template — its `DB_PASSWORD` and `JWT_SECRET` are intentionally empty, so generate them before the first start (`openssl rand -hex 24` for the database password, `openssl rand -hex 64` for the JWT secret).
 
 ### Backend environment variables
 
@@ -21,7 +21,7 @@ All environment variables are read from the process environment at startup. A `.
 | `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
 | `LOG_DIR` | No | `.` (current directory) | Directory where the log viewer reads `cadence.log`. Only used by the admin log viewer feature; does not affect pino output destination. |
-| `BACKUP_DIR` | No | `/var/backups/cadence` | Directory where admin `pg_dump` backups are written. Must be writable by UID 1001 inside the container. Docker Compose mounts the `cadence_backups` named volume at this path. |
+| `BACKUP_DIR` | No | `/var/backups/cadence` | Absolute directory path where admin `pg_dump` backups are written. Must be writable by UID 1001 inside the container. A relative or empty value fails startup validation. Docker Compose mounts the `cadence_backups` named volume at this path. |
 
 ### Web environment variables
 
@@ -64,7 +64,7 @@ The project includes a `docker-compose.yml` at the project root for local develo
 
 **`db`** — PostgreSQL 17 Alpine:
 - Image: `postgres:17-alpine`
-- Port: `5432` (host mapped to container)
+- Port: host loopback `127.0.0.1:5432` mapped to container `5432` (the backend uses the Compose network, so the host mapping is only for local inspection)
 - Volume: `postgres_data` mounted at `/var/lib/postgresql/data`
 - Health check: `pg_isready` against the configured database
 - User/database configured via `DB_USER`, `DB_PASSWORD`, `DB_NAME` environment variables
@@ -118,11 +118,13 @@ const pool = new Pool({
   connectionString: env.DATABASE_URL,
   max: 20,
   idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
 });
 ```
 
 - **Pool size**: Maximum 20 concurrent connections.
 - **Idle timeout**: Idle connections are closed after 30 seconds.
+- **Connection timeout**: Acquiring a connection fails after 5 seconds, so a hung or blackholed database makes `/api/health` return 503 instead of hanging.
 - **Connection string format**: `postgres://user:password@host:5432/dbname`
 
 ### SSL
@@ -229,13 +231,16 @@ Backups are written to the directory named by `BACKUP_DIR` (default `/var/backup
 The backup endpoint (`POST /api/admin/backup`) triggers an on-demand database backup using `pg_dump`:
 
 ```bash
-pg_dump "${DATABASE_URL}" > "${BACKUP_DIR}/cadence-backup-{timestamp}.sql"
+pg_dump --no-password "$DATABASE_URL" > "$BACKUP_DIR/cadence-backup-{timestamp}.sql.tmp"
+# on exit code 0: rename to cadence-backup-{timestamp}.sql
+# on failure: delete the temp file and return 500 BACKUP_FAILED
 ```
 
-- The `pg_dump` command runs synchronously via `execSync` with a 5-minute (300,000 ms) timeout. It blocks the backend event loop for the duration of the dump, so a long backup can briefly make the health check time out and mark the container unhealthy.
+- `pg_dump` is started with `spawn` and the connection string is an argv element, never a shell string. Shell metacharacters in the password (`$`, `"`, `$(...)`) are neither expanded nor executed.
+- The dump runs asynchronously with a 5-minute (300,000 ms) timeout. The request waits for completion, but the event loop stays free, so `/api/health` keeps answering during a long dump.
+- The dump is written to `<filename>.tmp` and renamed to the final name only when `pg_dump` exits 0. A failed dump is deleted, so it never appears in the backup list.
+- Failures return `500` with `code: BACKUP_FAILED` and the captured `pg_dump` stderr (with `DATABASE_URL` redacted).
 - Backup filenames follow the pattern `cadence-backup-{ISO-timestamp}.sql` with colons and periods replaced by hyphens.
-- The command's stdout and stderr are discarded — errors result in an empty or partial backup file.
-- Backup runs as a fire-and-forget operation from the admin API perspective; the endpoint returns a `jobId` immediately but the dump executes in the same process.
 
 ### Listing backups
 
