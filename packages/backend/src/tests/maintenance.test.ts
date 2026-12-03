@@ -99,9 +99,23 @@ describe('maintenance guard', () => {
     expect(metrics.status).toBe(404);
   });
 
+  it('exempts the credential endpoints so reads survive token expiry (WR-05)', async () => {
+    setMaintenance(true);
+
+    for (const path of ['/api/auth/login', '/api/auth/refresh']) {
+      const res = await fetch(url(path), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      // Bad credentials are fine; a 503 is not.
+      expect(res.status, path).not.toBe(503);
+    }
+  });
+
   it('restores normal behaviour when the flag is cleared', async () => {
     setMaintenance(true);
-    expect((await fetch(url('/api/auth/login'), { method: 'POST' })).status).toBe(503);
+    expect((await fetch(url('/api/plans'), { method: 'POST' })).status).toBe(503);
 
     setMaintenance(false);
 

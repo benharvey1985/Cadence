@@ -13,8 +13,15 @@ export function setMaintenance(on: boolean): void {
 }
 
 // Health and metrics stay reachable because an operator (and Docker) must be
-// able to see what the instance is doing during a restore.
-const ALWAYS_ALLOWED = new Set(['/api/health', '/api/metrics']);
+// able to see what the instance is doing during a restore. Login and refresh
+// only issue/rotate credentials: without them every access token expires 15
+// minutes into a prepared restore and reads stop working (WR-05).
+const ALWAYS_ALLOWED = new Set([
+  '/api/health',
+  '/api/metrics',
+  '/api/auth/login',
+  '/api/auth/refresh',
+]);
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function maintenanceGuard(req: Request, res: Response, next: NextFunction): void {
