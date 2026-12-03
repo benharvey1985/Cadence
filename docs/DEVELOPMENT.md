@@ -84,10 +84,10 @@ VITE_API_PROXY_TARGET=http://localhost:3001 npm run dev -w packages/web
 
 ### Running the Web SPA in Docker
 
-A dedicated `Dockerfile.web` builds a container for running the Vite dev server:
+A dedicated `Dockerfile.web` builds a container for running the Vite dev server. It is behind the `dev` Compose profile, so request it explicitly:
 
 ```bash
-docker compose up web
+docker compose --profile dev up web
 ```
 
 This starts the web service on port `5173` with `VITE_API_PROXY_TARGET` set to `http://backend:3000` for service discovery within the Docker network.

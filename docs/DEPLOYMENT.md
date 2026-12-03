@@ -95,9 +95,10 @@ Optional variables:
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Host port mapped to the backend container. |
-| `WEB_PORT` | `5173` | Host port mapped to the web dev container (if running). |
+| `WEB_PORT` | `5173` | Host port mapped to the web dev container (if running with the `dev` profile). |
 | `DB_USER` | `cadence` | PostgreSQL user name (docker-compose only). |
 | `DB_NAME` | `cadence` | PostgreSQL database name (docker-compose only). |
+| `BACKUP_DIR` | `/var/backups/cadence` | Directory for `pg_dump` backups inside the container. Compose also uses it as the `cadence_backups` volume target, so both move together. Must be writable by UID 1001. |
 | `LOG_LEVEL` | `info` | Logging verbosity. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | `*` | Allowed CORS origin. Set to the frontend URL in production (e.g., `https://cadence.example.com`). |
 | `JWT_ACCESS_EXPIRES_IN` | `15m` | Access token lifetime. |
@@ -130,27 +131,30 @@ The backend will be reachable on port 8080. The container-internal port remains 
 
 ### Docker Compose services
 
-The `docker-compose.yml` defines three services:
+The `docker-compose.yml` defines two default services and one development-only service:
 
 **`db`** — PostgreSQL 17 Alpine database:
 - Health check via `pg_isready`
 - Persistent volume at `/var/lib/postgresql/data`
 - Configured via `DB_USER`, `DB_PASSWORD`, `DB_NAME`
 
-**`backend`** — Express API server:
-- Builds from `Dockerfile` (multi-stage production build)
+**`backend`** — Express API server and the production SPA:
+- Builds from `Dockerfile` (four-stage production build)
+- Serves the compiled React SPA from `packages/web/dist` on the same port as the API
 - Runs as non-root `cadence` user (UID 1001)
-- Container health check at `GET /api/health`
-- Waits for `db` service health check
+- Image health check at `GET /api/health`, inherited by Compose rather than duplicated
+- Waits for the `db` health check before starting
+- Persists backups in the `cadence_backups` volume mounted at `BACKUP_DIR`
 
 **`web`** — Vite dev server (development only):
+- Declared with `profiles: [dev]`, so a plain `docker compose up` does not start it
 - Builds from `Dockerfile.web` (node:22-alpine)
 - Runs as non-root `cadence` user (UID 1001)
 - Exposes port `5173`
 - Proxies `/api` requests to the backend via `VITE_API_PROXY_TARGET`
 - Runs in `development` mode with hot-reload
 
-> **Note:** The web service is intended for development workflows. In production, the backend serves the compiled SPA from `packages/web/dist`.
+Start the dev server explicitly with `docker compose --profile dev up -d web`. Production does not run a separate web or nginx container: the backend image builds the SPA and serves it itself.
 
 ## Database Setup
 
@@ -226,15 +230,15 @@ curl http://localhost:3000/api/admin/backups \
 
 ### Backup location
 
-Backup files are written to `/var/backups/cadence/` on the server filesystem (hardcoded in `packages/backend/src/services/admin.service.ts`).
+Backups are written to the directory named by `BACKUP_DIR` (default `/var/backups/cadence`). Compose mounts the `cadence_backups` named volume at `${BACKUP_DIR:-/var/backups/cadence}`, so the application path and the mount target always move together.
 
-<!-- VERIFY: The /var/backups/cadence/ directory must be created manually and be writable by the container user. This path may be a bind mount or host directory depending on deployment setup. -->
+- The default path is created and owned by UID 1001 in the image, and a fresh named volume inherits that ownership automatically.
+- A custom `BACKUP_DIR` must point at a directory that already exists and is writable by UID 1001. Docker only seeds ownership for the default path baked into the image, so create the directory and give it UID 1001 ownership on the host (bind mount) or from a one-off root container before starting the backend.
+- Changing `BACKUP_DIR` after first use mounts a new, empty volume; existing dumps stay in the previous volume.
 
-```bash
-# Create the backup directory on the host
-sudo mkdir -p /var/backups/cadence
-sudo chown 1001:1001 /var/backups/cadence  # UID/GID of the cadence user inside the container
-```
+> **Warning:** `docker compose down -v` deletes the `cadence_backups` volume along with `postgres_data`. Use `docker compose down` (without `-v`) for normal operation.
+
+`pg_dump` runs through `execSync` and blocks the backend event loop for the duration of the dump. A long backup can therefore make `GET /api/health` time out and briefly mark the container unhealthy; the process is still running and recovers when the dump finishes.
 
 ### Backup via cron (recommended)
 
@@ -367,7 +371,7 @@ Use this sequence for every schema update. It deliberately keeps the old backend
    curl --fail http://localhost:3000/api/health
    ```
 
-   Start the optional web service after the backend is healthy. Do not run old and new backend writers against the database during the schema change; blue/green application rollout happens only after the database cutover and no-op verification succeed.
+   Start the optional web dev server only if you are running the `dev` profile (`docker compose --profile dev up -d web`) after the backend is healthy. Do not run old and new backend writers against the database during the schema change; blue/green application rollout happens only after the database cutover and no-op verification succeed.
 
 ## Monitoring
 
@@ -377,7 +381,7 @@ Use this sequence for every schema update. It deliberately keeps the old backend
 GET /api/health
 ```
 
-Returns:
+Returns `200` with a readiness body when the database probe succeeds:
 
 ```json
 {
@@ -391,12 +395,30 @@ Returns:
 }
 ```
 
-The Dockerfile configures a container health check using this endpoint:
+Returns `503` with the same body shape when the database is unreachable:
+
+```json
+{
+  "data": {
+    "status": "degraded",
+    "timestamp": "2026-07-18T12:00:00.000Z",
+    "db": "error",
+    "uptime": 3600
+  },
+  "error": null
+}
+```
+
+A `503` makes the Docker `HEALTHCHECK` fail, so `docker compose ps` reports the container as `unhealthy`. The process stays up and returns to `200` automatically when PostgreSQL becomes reachable again.
+
+The Dockerfile configures the container health check using this endpoint and derives the port from `process.env.PORT`:
 
 ```
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD node -e "fetch('http://localhost:3000/api/health')..."
+  CMD node -e "fetch('http://localhost:'+(process.env.PORT||3000)+'/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 ```
+
+A backup in progress can briefly mark the container unhealthy because `pg_dump` blocks the event loop; see [Backup location](#backup-location).
 
 ### Admin health endpoint
 
@@ -450,12 +472,16 @@ Ensure `DB_USER`, `DB_PASSWORD`, and `DB_NAME` are consistent between the two se
 
 ### Permission errors for backups
 
-The backup directory `/var/backups/cadence/` must exist be writable by the container user (UID 1001, `cadence`). If backups fail silently, check:
+The backup directory named by `BACKUP_DIR` (default `/var/backups/cadence`) must be writable by the container user (UID 1001, `cadence`). For the default path the image and the `cadence_backups` named volume handle this; no host setup is needed.
+
+For a bind-mount deployment, create the host directory and give it the container user's ownership:
 
 ```bash
-ls -la /var/backups/cadence/
-sudo chown 1001:1001 /var/backups/cadence/
+sudo mkdir -p /var/backups/cadence
+sudo chown 1001:1001 /var/backups/cadence
 ```
+
+A custom `BACKUP_DIR` always needs its directory pre-created and chowned to UID 1001 before the backend starts — on the host for a bind mount, or from a one-off root container writing into the named volume. Docker only seeds ownership for the default path baked into the image.
 
 ### Migration errors
 
@@ -546,17 +572,13 @@ The `postgres_data` Docker volume persists the database. Back up the volume dire
 
 ### Frontend build
 
-The backend server serves the React SPA from `packages/web/dist` when `NODE_ENV=production`. The current `Dockerfile` builds only the backend. To deploy the full application:
+The production image builds the React SPA during `docker build` and serves it from `packages/web/dist` on the backend port, so production runs a single container. There is no separate frontend build step and no separate web server in production; the `web` Compose service is a Vite dev server behind `profiles: [dev]` for local development only.
 
-1. Build the frontend separately:
+To confirm the SPA shipped, request `/` from the running container — it returns the application HTML:
 
-   ```bash
-   npm run build -w packages/web
-   ```
-
-2. Include the `packages/web/dist` directory in the Docker build context by uncommenting or adding corresponding `COPY` steps in `Dockerfile`, or mount the pre-built directory into the container at runtime.
-
-Alternatively, deploy the frontend independently (e.g., via Vercel, Netlify, or a separate nginx container) and configure `CORS_ORIGIN` to point to that URL.
+```bash
+curl --fail http://localhost:3000/
+```
 
 ### Docker socket access
 
