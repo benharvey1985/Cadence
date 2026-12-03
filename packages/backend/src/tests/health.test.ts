@@ -12,6 +12,7 @@ vi.mock('../db', () => ({
 }));
 
 import { app } from '../app';
+import { setMaintenance } from '../lib/maintenance';
 
 let server: Server;
 let port: number;
@@ -33,6 +34,7 @@ afterAll(() => {
 describe('GET /api/health', () => {
   beforeEach(() => {
     dbExecute.mockReset();
+    setMaintenance(false);
   });
 
   it('returns 200 connected/ok when the database probe succeeds', async () => {
@@ -44,6 +46,20 @@ describe('GET /api/health', () => {
     expect(res.status).toBe(200);
     expect(body.data.db).toBe('connected');
     expect(body.data.status).toBe('ok');
+    expect(body.data.mode).toBe('normal');
+    expect(body.error).toBeNull();
+  });
+
+  it('reports mode: maintenance at 200 while maintenance is active', async () => {
+    dbExecute.mockResolvedValue({ rows: [] });
+    setMaintenance(true);
+
+    const res = await fetch(`http://localhost:${port}/api/health`);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.data.db).toBe('connected');
+    expect(body.data.mode).toBe('maintenance');
     expect(body.error).toBeNull();
   });
 

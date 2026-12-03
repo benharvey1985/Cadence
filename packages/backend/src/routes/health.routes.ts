@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
+import { isMaintenance } from '../lib/maintenance';
 
 const router = Router();
 
@@ -18,6 +19,8 @@ router.get('/', async (_req, res) => {
       timestamp: new Date().toISOString(),
       db: dbStatus,
       uptime: process.uptime(),
+      // Always present so an omitted field can never be mistaken for "normal".
+      mode: isMaintenance() ? 'maintenance' : 'normal',
     },
     error: null,
   });

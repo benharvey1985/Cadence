@@ -4,6 +4,7 @@ import cors from 'cors';
 import path from 'node:path';
 import fs from 'node:fs';
 import { httpLogger } from './lib/logger';
+import { maintenanceGuard } from './lib/maintenance';
 import { env } from './config/env';
 import routes from './routes';
 import { errorHandler } from './middleware/error.middleware';
@@ -18,6 +19,10 @@ app.use(cors({ origin: env.CORS_ORIGIN }));
 
 // Request logging
 app.use(httpLogger);
+
+// Maintenance mode: after logging so 503s are visible, before body parsing so
+// an oversized/malformed body is never read during a restore.
+app.use(maintenanceGuard);
 
 // JSON body parsing
 app.use(express.json());
