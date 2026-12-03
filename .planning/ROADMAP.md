@@ -77,6 +77,21 @@
 **Plans**: 5 plans in 4 waves (10-01 through 10-05 complete)
 **UI hint**: yes
 
+### Phase 10.1: Runner Depth Gap Closure (INSERTED)
+
+**Goal:** Close the Phase 10 review and UAT leftovers so RUN-01/02/03 behave correctly: PR milestones fire only on genuine improvement, sharing resolves the recipient deterministically without moving the race date or duplicating copies, and the target race time can be cleared.
+**Requirements**: RUN-01, RUN-02, RUN-03
+**Depends on:** Phase 10
+**Success Criteria** (what must be TRUE):
+  1. A first-ever bucket time is not celebrated; a later faster run is celebrated exactly once.
+  2. Sharing to a case-variant email reaches the intended account or fails loudly; it never silently picks a different one.
+  3. A shared copy targets the same race date as its source, and re-sharing the same plan does not create a second copy.
+  4. A target race time can be cleared, and the Plans page has no duplicate share-panel ids.
+**Plans:** 1 plan
+
+Plans:
+- [ ] 10.1-01-PLAN.md — PR semantics, share identity/date/idempotency, clearable target time, share-panel DOM ids
+
 ### Phase 11: Deployment Hardening
 **Goal**: Self-hosters get production images containing only production dependencies and a Compose stack whose health checks gate dependent startup.
 **Depends on**: Phase 8 (CI can validate image and compose behavior)
