@@ -1,16 +1,16 @@
-# Graph Report - Cadence  (2026-07-18)
+# Graph Report - Cadence  (2026-12-03)
 
 ## Corpus Check
-- 567 files · ~1,126,556 words
+- 385 files · ~1,018,598 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 4824 nodes · 4785 edges · 538 communities (480 shown, 58 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.8)
+- 4108 nodes · 5129 edges · 333 communities (291 shown, 42 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dec2d09a`
+- Built from commit: `dd1270ed`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -256,47 +256,28 @@
 - [[_COMMUNITY_Community 238|Community 238]]
 - [[_COMMUNITY_Community 239|Community 239]]
 - [[_COMMUNITY_Community 240|Community 240]]
-- [[_COMMUNITY_Community 241|Community 241]]
 - [[_COMMUNITY_Community 242|Community 242]]
 - [[_COMMUNITY_Community 243|Community 243]]
 - [[_COMMUNITY_Community 244|Community 244]]
 - [[_COMMUNITY_Community 245|Community 245]]
-- [[_COMMUNITY_Community 246|Community 246]]
-- [[_COMMUNITY_Community 247|Community 247]]
 - [[_COMMUNITY_Community 248|Community 248]]
 - [[_COMMUNITY_Community 249|Community 249]]
 - [[_COMMUNITY_Community 250|Community 250]]
-- [[_COMMUNITY_Community 251|Community 251]]
 - [[_COMMUNITY_Community 252|Community 252]]
 - [[_COMMUNITY_Community 253|Community 253]]
 - [[_COMMUNITY_Community 254|Community 254]]
 - [[_COMMUNITY_Community 255|Community 255]]
 - [[_COMMUNITY_Community 256|Community 256]]
-- [[_COMMUNITY_Community 257|Community 257]]
 - [[_COMMUNITY_Community 258|Community 258]]
 - [[_COMMUNITY_Community 259|Community 259]]
 - [[_COMMUNITY_Community 260|Community 260]]
 - [[_COMMUNITY_Community 261|Community 261]]
-- [[_COMMUNITY_Community 262|Community 262]]
-- [[_COMMUNITY_Community 263|Community 263]]
-- [[_COMMUNITY_Community 264|Community 264]]
-- [[_COMMUNITY_Community 265|Community 265]]
-- [[_COMMUNITY_Community 266|Community 266]]
-- [[_COMMUNITY_Community 267|Community 267]]
-- [[_COMMUNITY_Community 268|Community 268]]
-- [[_COMMUNITY_Community 269|Community 269]]
-- [[_COMMUNITY_Community 270|Community 270]]
-- [[_COMMUNITY_Community 271|Community 271]]
 - [[_COMMUNITY_Community 272|Community 272]]
 - [[_COMMUNITY_Community 273|Community 273]]
-- [[_COMMUNITY_Community 274|Community 274]]
-- [[_COMMUNITY_Community 275|Community 275]]
-- [[_COMMUNITY_Community 276|Community 276]]
 - [[_COMMUNITY_Community 277|Community 277]]
 - [[_COMMUNITY_Community 278|Community 278]]
 - [[_COMMUNITY_Community 279|Community 279]]
 - [[_COMMUNITY_Community 280|Community 280]]
-- [[_COMMUNITY_Community 281|Community 281]]
 - [[_COMMUNITY_Community 282|Community 282]]
 - [[_COMMUNITY_Community 283|Community 283]]
 - [[_COMMUNITY_Community 284|Community 284]]
@@ -304,38 +285,19 @@
 - [[_COMMUNITY_Community 286|Community 286]]
 - [[_COMMUNITY_Community 287|Community 287]]
 - [[_COMMUNITY_Community 288|Community 288]]
-- [[_COMMUNITY_Community 289|Community 289]]
 - [[_COMMUNITY_Community 290|Community 290]]
 - [[_COMMUNITY_Community 291|Community 291]]
 - [[_COMMUNITY_Community 292|Community 292]]
 - [[_COMMUNITY_Community 293|Community 293]]
-- [[_COMMUNITY_Community 294|Community 294]]
-- [[_COMMUNITY_Community 295|Community 295]]
-- [[_COMMUNITY_Community 296|Community 296]]
-- [[_COMMUNITY_Community 297|Community 297]]
 - [[_COMMUNITY_Community 298|Community 298]]
 - [[_COMMUNITY_Community 299|Community 299]]
-- [[_COMMUNITY_Community 301|Community 301]]
-- [[_COMMUNITY_Community 302|Community 302]]
-- [[_COMMUNITY_Community 303|Community 303]]
-- [[_COMMUNITY_Community 304|Community 304]]
-- [[_COMMUNITY_Community 305|Community 305]]
 - [[_COMMUNITY_Community 306|Community 306]]
 - [[_COMMUNITY_Community 307|Community 307]]
 - [[_COMMUNITY_Community 308|Community 308]]
-- [[_COMMUNITY_Community 309|Community 309]]
-- [[_COMMUNITY_Community 310|Community 310]]
-- [[_COMMUNITY_Community 311|Community 311]]
-- [[_COMMUNITY_Community 312|Community 312]]
-- [[_COMMUNITY_Community 313|Community 313]]
-- [[_COMMUNITY_Community 314|Community 314]]
 - [[_COMMUNITY_Community 315|Community 315]]
 - [[_COMMUNITY_Community 316|Community 316]]
 - [[_COMMUNITY_Community 317|Community 317]]
 - [[_COMMUNITY_Community 318|Community 318]]
-- [[_COMMUNITY_Community 319|Community 319]]
-- [[_COMMUNITY_Community 320|Community 320]]
-- [[_COMMUNITY_Community 321|Community 321]]
 - [[_COMMUNITY_Community 322|Community 322]]
 - [[_COMMUNITY_Community 323|Community 323]]
 - [[_COMMUNITY_Community 324|Community 324]]
@@ -345,15 +307,7 @@
 - [[_COMMUNITY_Community 328|Community 328]]
 - [[_COMMUNITY_Community 329|Community 329]]
 - [[_COMMUNITY_Community 330|Community 330]]
-- [[_COMMUNITY_Community 331|Community 331]]
-- [[_COMMUNITY_Community 332|Community 332]]
-- [[_COMMUNITY_Community 333|Community 333]]
-- [[_COMMUNITY_Community 334|Community 334]]
-- [[_COMMUNITY_Community 335|Community 335]]
-- [[_COMMUNITY_Community 336|Community 336]]
 - [[_COMMUNITY_Community 337|Community 337]]
-- [[_COMMUNITY_Community 338|Community 338]]
-- [[_COMMUNITY_Community 339|Community 339]]
 - [[_COMMUNITY_Community 340|Community 340]]
 - [[_COMMUNITY_Community 341|Community 341]]
 - [[_COMMUNITY_Community 342|Community 342]]
@@ -364,116 +318,72 @@
 - [[_COMMUNITY_Community 347|Community 347]]
 - [[_COMMUNITY_Community 348|Community 348]]
 - [[_COMMUNITY_Community 349|Community 349]]
-- [[_COMMUNITY_Community 350|Community 350]]
-- [[_COMMUNITY_Community 351|Community 351]]
 - [[_COMMUNITY_Community 352|Community 352]]
 - [[_COMMUNITY_Community 353|Community 353]]
-- [[_COMMUNITY_Community 354|Community 354]]
-- [[_COMMUNITY_Community 355|Community 355]]
-- [[_COMMUNITY_Community 356|Community 356]]
-- [[_COMMUNITY_Community 357|Community 357]]
-- [[_COMMUNITY_Community 358|Community 358]]
-- [[_COMMUNITY_Community 359|Community 359]]
-- [[_COMMUNITY_Community 360|Community 360]]
-- [[_COMMUNITY_Community 361|Community 361]]
-- [[_COMMUNITY_Community 362|Community 362]]
 - [[_COMMUNITY_Community 363|Community 363]]
-- [[_COMMUNITY_Community 364|Community 364]]
-- [[_COMMUNITY_Community 365|Community 365]]
-- [[_COMMUNITY_Community 366|Community 366]]
-- [[_COMMUNITY_Community 367|Community 367]]
 - [[_COMMUNITY_Community 368|Community 368]]
-- [[_COMMUNITY_Community 369|Community 369]]
-- [[_COMMUNITY_Community 370|Community 370]]
-- [[_COMMUNITY_Community 371|Community 371]]
-- [[_COMMUNITY_Community 373|Community 373]]
-- [[_COMMUNITY_Community 374|Community 374]]
-- [[_COMMUNITY_Community 375|Community 375]]
-- [[_COMMUNITY_Community 376|Community 376]]
-- [[_COMMUNITY_Community 377|Community 377]]
-- [[_COMMUNITY_Community 378|Community 378]]
-- [[_COMMUNITY_Community 379|Community 379]]
-- [[_COMMUNITY_Community 380|Community 380]]
-- [[_COMMUNITY_Community 381|Community 381]]
-- [[_COMMUNITY_Community 382|Community 382]]
-- [[_COMMUNITY_Community 383|Community 383]]
-- [[_COMMUNITY_Community 384|Community 384]]
-- [[_COMMUNITY_Community 385|Community 385]]
-- [[_COMMUNITY_Community 386|Community 386]]
-- [[_COMMUNITY_Community 387|Community 387]]
-- [[_COMMUNITY_Community 388|Community 388]]
-- [[_COMMUNITY_Community 389|Community 389]]
-- [[_COMMUNITY_Community 390|Community 390]]
 - [[_COMMUNITY_Community 391|Community 391]]
-- [[_COMMUNITY_Community 392|Community 392]]
-- [[_COMMUNITY_Community 393|Community 393]]
-- [[_COMMUNITY_Community 394|Community 394]]
-- [[_COMMUNITY_Community 395|Community 395]]
 - [[_COMMUNITY_Community 530|Community 530]]
 - [[_COMMUNITY_Community 531|Community 531]]
-- [[_COMMUNITY_Community 532|Community 532]]
-- [[_COMMUNITY_Community 533|Community 533]]
-- [[_COMMUNITY_Community 534|Community 534]]
 - [[_COMMUNITY_Community 535|Community 535]]
-- [[_COMMUNITY_Community 536|Community 536]]
 - [[_COMMUNITY_Community 537|Community 537]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `Communities (530 total, 58 thin omitted)` - 338 edges
-2. `Cadence: Open-Source Self-Hosted Running Platform` - 22 edges
-3. `Phase 2: Training Plan Engine - Research` - 21 edges
-4. `Pattern Assignments` - 19 edges
-5. `compilerOptions` - 18 edges
-6. `Core Workflow` - 18 edges
-7. `Phase 1: Backend Foundation + Auth - Research` - 18 edges
-8. `AppError` - 17 edges
-9. `Cadence API Reference` - 17 edges
-10. `db` - 16 edges
+1. `Communities (538 total, 58 thin omitted)` - 345 edges
+2. `AppError` - 30 edges
+3. `db` - 25 edges
+4. `PlanService` - 23 edges
+5. `Cadence: Open-Source Self-Hosted Running Platform` - 22 edges
+6. `users` - 21 edges
+7. `Phase 2: Training Plan Engine - Research` - 21 edges
+8. `Phase 9: Plan Engine v2 - Research` - 21 edges
+9. `Phase 10: Runner Depth - Research` - 20 edges
+10. `Pattern Assignments` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `DashboardScreen()` --calls--> `useOfflineStatus()`  [EXTRACTED]
-  packages/mobile/app/(tabs)/dashboard.tsx → packages/mobile/app/_layout.tsx
-- `LogWorkoutScreen()` --calls--> `useOfflineStatus()`  [EXTRACTED]
-  packages/mobile/app/(tabs)/log.tsx → packages/mobile/app/_layout.tsx
-- `WeeklyScreen()` --calls--> `useOfflineStatus()`  [EXTRACTED]
-  packages/mobile/app/(tabs)/weekly.tsx → packages/mobile/app/_layout.tsx
-- `AuthGuard()` --calls--> `useAuthStore`  [EXTRACTED]
-  packages/mobile/app/_layout.tsx → packages/mobile/src/store/auth.ts
-- `LoginScreen()` --calls--> `useAuthStore`  [EXTRACTED]
-  packages/mobile/app/login.tsx → packages/mobile/src/store/auth.ts
+- `Fixture` --references--> `users`  [EXTRACTED]
+  packages/backend/src/tests/recommendation-apply.integration.test.ts → packages/backend/src/db/schema/users.ts
+- `SafetyLockBannerProps` --references--> `SafetyLock`  [EXTRACTED]
+  packages/web/src/components/SafetyLockBanner.tsx → packages/web/src/types/training.ts
+- `WeeklyLookup` --references--> `ScheduledWorkout`  [EXTRACTED]
+  packages/web/src/pages/LogWorkout.tsx → packages/web/src/types/training.ts
+- `adoptDatabase()` --calls--> `defaultMigrationsFolder()`  [EXTRACTED]
+  packages/backend/src/db/adopt.ts → packages/backend/src/db/migration-files.ts
+- `adoptDatabase()` --calls--> `withMigrationAdvisoryLock()`  [EXTRACTED]
+  packages/backend/src/db/adopt.ts → packages/backend/src/db/migration-state.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (538 total, 58 thin omitted)
+## Communities (333 total, 42 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.09
-Nodes (34): createClubSchema, CreateCommentInput, createCommentSchema, createPlanSchema, createWorkoutLogSchema, friendRequestSchema, LoginInput, loginSchema (+26 more)
+Cohesion: 0.10
+Nodes (17): sharePlanSchema, updatePlanSchema, CelebrationController, DashboardController, RecommendationController, verifyAccessToken(), adminAuth(), authenticate() (+9 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.03
-Nodes (57): After Checkpoint, Balance Research and Reasoning, Binary Search / Divide and Conquer, Checkpoint Format, CHECKPOINT REACHED, Checkpoint Types, Combining Techniques, Comment Out Everything (+49 more)
+Cohesion: 0.05
+Nodes (69): BeginnerPrescription, BeginnerPrescriptionSegment, BeginnerStage, BEGINNER_5K_CONFIG, BEGINNER_5K_STAGES, BEGINNER_GENERATOR_VERSION, BeginnerScheduleWeek, BeginnerScheduleWorkout (+61 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.04
-Nodes (47): Anti-Patterns and Extended Examples, Authentication Gates, Building the Dependency Graph, Checkpoint Reached / Revision Complete, Checkpoint Types, Chunked Mode Returns, Context Budget for TDD, Context Budget Rules (+39 more)
+Cohesion: 0.07
+Nodes (26): ApplyRecommendationInput, idempotencyKey(), RecommendationApplyController, AdjustmentMetadataAfter, ApplyAction, ApplyPreview, canonicalApplyRequestHash(), canonicalize() (+18 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.12
-Nodes (16): Activity Feed, Architecture, Authentication (Login), Backend Architecture, Configuration, Data Flow Diagrams, Database Schema, Entity Relationship Overview (+8 more)
+Cohesion: 0.04
+Nodes (44): 10. Production Deployment via Docker, 1. Monorepo with npm Workspaces, 2. Layered Backend (Routes → Controllers → Services → Drizzle ORM), 3. Refresh Token Rotation, 4. Offline-First Mobile (WatermelonDB Sync), 5. Plan Generation from Templates, 6. Curated Activity Feed with Privacy Tiers, 7. Admin Endpoints for Self-Hosting (+36 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.05
-Nodes (37): Configuration Scope Blindness, Deprecated Features, Detect Test Infrastructure, Enhanced Web Search (Brave API), Exa Semantic Search (MCP), Firecrawl Deep Scraping (MCP), Honest Reporting, Identify Wave 0 Gaps (+29 more)
+Cohesion: 0.07
+Nodes (34): AdvancedPlanConfigInput, advancedPlanConfigSchema, baseTemplateConfigSchema, BeginnerPlanConfigInput, beginnerPlanConfigSchema, ClearSafetyLockInput, CreateCommentInput, createPlanSchema (+26 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.05
-Nodes (36): dependencies, bcrypt, cors, dotenv, drizzle-orm, express, helmet, jose (+28 more)
+Nodes (40): dependencies, bcrypt, cors, dotenv, drizzle-orm, express, helmet, jose (+32 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.05
-Nodes (37): 0. Git Branch Invariant, 10. Spawn gsd-plan-checker Agent, 11. Handle Checker Return, 11a. Filesystem Fallback (Checker), 12.5. Plan Bounce (Optional External Refinement), 12. Revision Loop (Max 3 Iterations), 13. Requirements Coverage Gate, 13a. Decision Coverage Gate (+29 more)
+Cohesion: 0.06
+Nodes (33): 1.1 Placement, 1.2 Field anatomy (create + edit), 1.3 Race goal panel anatomy, 1.4 Comparison states, 1.5 Insufficient-data states (gate copy — never show a raw code), 1.6 Interaction & accessibility, 2.1 Entry point, 2.2 Panel (inline, not a dialog) (+25 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.06
@@ -481,75 +391,75 @@ Nodes (35): Authentication, Database Access, Drizzle SQL Aggregation Pattern, Er
 
 ### Community 8 - "Community 8"
 Cohesion: 0.06
-Nodes (35): Check 8a — Automated Verify Presence, Check 8b — Feedback Latency Assessment, Check 8c — Sampling Continuity, Check 8d — Wave 0 Completeness, Check 8e — VALIDATION.md Existence (Gate), Dimension 10: AGENTS.md Compliance, Dimension 11: Research Resolution (#1602), Dimension 12: Pattern Compliance (#1861) (+27 more)
+Nodes (32): Authentication (backend, applies to every new route), Error handling (backend, applies to all services/controllers), Error message extraction (web), File Classification, Metadata, No Analog Found, `packages/backend/src/config/schemas.ts` **EDIT** (config, validation), `packages/backend/src/controllers/celebration.controller.ts` (controller, request-response) (+24 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.12
-Nodes (16): Backup scheduling, Configuration, Database persistence, Deployment, Docker socket access, Environment variables, First Admin User, Frontend build (+8 more)
+Nodes (17): Configuration, Container exits immediately, Database connection refused, Deployment, Docker Compose services, Environment variables, First Admin User, Migration errors (+9 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.06
-Nodes (35): dependencies, date-fns, expo, expo-constants, expo-linking, expo-router, expo-secure-store, expo-status-bar (+27 more)
+Cohesion: 0.05
+Nodes (37): dependencies, date-fns, expo, expo-constants, expo-linking, expo-router, expo-secure-store, expo-status-bar (+29 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.06
-Nodes (35): Additional Commands, Capturing Ideas, Notes, and Todos, Common Workflows, Configuration, Core Workflow, Debugging, Diagnostics & Maintenance, Discovery & Specification (+27 more)
+Cohesion: 0.07
+Nodes (29): assertSchemaMatches(), CheckManifest, CheckRow, ColumnManifest, ColumnRow, FK_ACTIONS, FK_MATCHES, ForeignKeyManifest (+21 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.06
-Nodes (33): 1. Context7 (highest priority) — Library Questions, 2. Official Docs via WebFetch — Authoritative Sources, 3. WebSearch — Ecosystem Discovery, ARCHITECTURE.md, COMPARISON.md (comparison mode only), Confidence Levels, Configuration Scope Blindness, Deprecated Features (+25 more)
+Cohesion: 0.15
+Nodes (18): planRevisions, planSafetyLocks, plans, getScheduledDate(), parseUtcDate(), RecommendationExecutor, InsertCall, { mockTransaction } (+10 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.06
-Nodes (33): 100% Requirement Coverage, 1. Summary Checklist (under `## Phases`), 2. Detail Sections (under `## Phase Details`), 3. Progress Table, Anti-Enterprise, Coverage is Non-Negotiable, Deriving Phase Success Criteria, Deriving Phases from Requirements (+25 more)
+Cohesion: 0.10
+Nodes (11): CreatePlanInput, SharePlanInput, calculateRacePacing(), formatPace(), parsePace(), RacePacingGuidance, isDeletionConstraintError(), PlanService (+3 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.06
-Nodes (33): 1. Communication Style, 2. Decision Speed, 3. Explanation Depth, 4. Debugging Approach, 5. UX Philosophy, 6. Vendor Philosophy, 7. Frustration Triggers, 8. Learning Style (+25 more)
+Cohesion: 0.08
+Nodes (25): Compose health gating, `docker-compose.yml` (config, orchestration), `Dockerfile` (config, container build), `Dockerfile.web` (config) — comment only, `.dockerignore` (config), `docs/CONFIGURATION.md` (docs), `docs/DEPLOYMENT.md` (docs), Env-driven directory config (+17 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.06
 Nodes (32): Authentication, Drizzle Batch Insert Pattern (Schedule Generation), Drizzle Relations Query Pattern (Plan Detail), Error Handling, Express Auth User Type, File Classification, Metadata, No Analog Found (+24 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.06
-Nodes (31): 1. System Classification, 1b. Domain Context, 2. Framework Decision, 3. Framework Quick Reference, 4. Implementation Guidance, 4b. AI Systems Best Practices, 5. Evaluation Strategy, 6. Guardrails (+23 more)
+Cohesion: 0.08
+Nodes (24): CR-01: `.env.example` ships working credentials that pass all validation (known JWT signing key), CR-02: OS command injection in `createBackup` via unescaped `DATABASE_URL`, Critical Issues, IN-01: `.dockerignore` negation is dead config and `*.ts` silently drops root `.ts` files, IN-02: `LOG_DIR` still bypasses the validated env schema, IN-03: Dead `try/catch` around `pool.totalCount`, IN-04: Readiness is not a schema check, IN-05: Health response is cacheable (+16 more)
 
 ### Community 17 - "Community 17"
 Cohesion: 0.06
 Nodes (27): Comment, commentAuthorStyle, commentBodyStyle, commentFormStyle, commentInputStyle, commentItemStyle, commentSectionStyle, containerStyle (+19 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.17
-Nodes (18): activityEntries, clubMembers, clubs, friendships, messages, activityEntriesRelations, clubMembersRelations, clubsRelations (+10 more)
+Cohesion: 0.09
+Nodes (31): db, AppError, activityEntries, clubMembers, clubs, friendships, messages, milestoneCelebrations (+23 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.07
-Nodes (27): activeBadge, adminBadge, badgeBase, btnBase, cancelBtn, ConfirmAction, confirmDeleteBtn, confirmToggleBtn (+19 more)
+Nodes (26): activeBadge, adminBadge, badgeBase, btnBase, cancelBtn, ConfirmAction, confirmDeleteBtn, confirmToggleBtn (+18 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.07
-Nodes (27): Anti-Patterns, apis.json -- API Surfaces, arch.md -- Architecture Summary, Completion Protocol, Config Gate, Context Quality Tiers, Core Principle, deps.json -- Dependency Chains (+19 more)
+Cohesion: 0.15
+Nodes (18): CalendarGridProps, DAY_NAMES, DayCell(), DayCellProps, styles, ActivePlan, BeginnerRulesSnapshot, BeginnerStage (+10 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.07
-Nodes (27): API Route Stubs, Create VERIFICATION.md, Final Artifact Status, MVP Mode Verification, Pattern: API → Database, Pattern: Component → API, Pattern: Form → Handler, Pattern: State → Render (+19 more)
+Cohesion: 0.11
+Nodes (19): LogWorkout(), formatDurationSeconds(), formatRaceDate(), FormErrors, Plan, PlanProjection, Plans(), PlanStatus (+11 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.09
-Nodes (14): envSchema, parsed, AdminController, pool, httpLogger, logger, errorHandler(), app (+6 more)
+Cohesion: 0.31
+Nodes (5): envSchema, parsed, pool, logger, server
 
 ### Community 23 - "Community 23"
-Cohesion: 0.16
-Nodes (15): db, customConfig, fiveKConfig, halfMarathonConfig, marathonConfig, tenKConfig, AppError, planTemplates (+7 more)
+Cohesion: 0.08
+Nodes (38): UpdatePlanInput, AdvancedPlanConfig, BeginnerPlanConfig, IntermediatePlanConfig, isAdvancedPlanConfig(), isIntermediatePlanConfig(), planTemplates, TemplateConfig (+30 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.07
 Nodes (26): API Response Format, Architecture Patterns, Auth Token Strategy, Backend Project Structure, Canonical References, CI Setup, Claude's Discretion, Configuration (+18 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.07
-Nodes (26): 0. Initialize Milestone Context, 1. Determine Milestone Scope, 2. Read All Phase Verifications, 3. Spawn Integration Checker, 4. Collect Results, 5.5. Nyquist Compliance Discovery, 5. Check Requirements Coverage (3-Source Cross-Reference), 5a. Parse REQUIREMENTS.md Traceability Table (+18 more)
+Cohesion: 0.11
+Nodes (8): applyRecommendationSchema, clearSafetyLockSchema, SafetyLockController, WorkoutLogController, validate(), router, router, router
 
 ### Community 26 - "Community 26"
 Cohesion: 0.08
@@ -564,8 +474,8 @@ Cohesion: 0.08
 Nodes (24): Alternatives Considered, API Architecture, Authentication & Security, Backend, Backend Framework, Charts, Core Runtime, Database (+16 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.12
-Nodes (11): AuthController, AccessTokenPayload, RefreshTokenPayload, secret, signAccessToken(), signRefreshToken(), verifyRefreshToken(), AuthResult (+3 more)
+Cohesion: 0.23
+Nodes (7): AccessTokenPayload, RefreshTokenPayload, secret, signAccessToken(), signRefreshToken(), verifyRefreshToken(), AuthService
 
 ### Community 30 - "Community 30"
 Cohesion: 0.08
@@ -576,8 +486,8 @@ Cohesion: 0.08
 Nodes (23): Architecture Approach, Confidence Assessment, Critical Pitfalls, Executive Summary, Expected Features, Gaps to Address, Implications for Roadmap, Key Findings (+15 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.09
-Nodes (22): Ambiguity Resolution, At Milestone Completion, Check Order, Cleanup, Creating Overrides, During Re-verification, Example VERIFICATION.md, Examples (+14 more)
+Cohesion: 0.10
+Nodes (20): CR-01: Case-insensitive recipient lookup can deliver a shared plan to the wrong account, IN-01: Malformed UUID path params return 500 instead of 404, IN-02: Edit-panel target time has no client validation; server 400 surfaces as a generic message, IN-03: Dead null checks left in the new code, IN-04: Recipient sees the sharer's internal user id, IN-05: `0:00` is an accepted target time but is treated as "no target", IN-06: Duration formatting and the race-time format are duplicated across the boundary, IN-07: Share maps any CHECK-constraint violation to "template unavailable" (+12 more)
 
 ### Community 33 - "Community 33"
 Cohesion: 0.09
@@ -588,8 +498,8 @@ Cohesion: 0.09
 Nodes (21): API Client, Canonical References, Deferred Ideas, Established Patterns, Existing Backend API Endpoints (consumed by mobile), Existing Code Insights, Implementation Decisions, Integration Points (+13 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.09
-Nodes (21): 6-Pillar Scoring (1-4 per pillar), Automated Screenshot Capture via Playwright-MCP (preferred when available), Output: UI-REVIEW.md, Pillar 1: Copywriting, Pillar 2: Visuals, Pillar 3: Color, Pillar 4: Typography, Pillar 5: Spacing (+13 more)
+Cohesion: 0.14
+Nodes (17): ACTION_COPY, describeDiff(), RecommendationCard(), RecommendationCardProps, styles, summarizeChanges(), FutureWorkoutDiff, BLOCKER_COPY (+9 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.29
@@ -604,32 +514,28 @@ Cohesion: 0.09
 Nodes (20): acceptButtonStyle, cardStyle, cardTitleStyle, containerStyle, emptyStyle, errorStyle, formStyle, friendEmailStyle (+12 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.09
-Nodes (21): API Route Checklist, API Routes (Next.js App Router / Express / etc.), Automated Verification Approach, Component Checklist, Custom Hooks and Utilities, Database Schema (Prisma / Drizzle / SQL), Environment Variables and Configuration, Hook/Utility Checklist (+13 more)
+Cohesion: 0.11
+Nodes (18): Application integration points, Backups in the production image, Canonical References, CI conventions, CI image validation, Deferred Ideas, Deployment contract, Established Patterns (+10 more)
 
 ### Community 40 - "Community 40"
-Cohesion: 0.09
-Nodes (21): 2a. Git History, 2b. Planning State, 2c. Phase Artifacts, 2d. Session Reports, 2e. Git Worktree State, Abandoned Work Detection, Crash/Interruption Detection, Forensics Workflow (+13 more)
+Cohesion: 0.15
+Nodes (14): ledgerRowsMatch(), ADOPTION_MIGRATIONS, createAndStampLedger(), expectCanonicalLedger(), expectFrozenLedger(), FROZEN_SCHEMA, installMigrationFiles(), makeManagedFrozenDatabase() (+6 more)
 
 ### Community 41 - "Community 41"
 Cohesion: 0.10
 Nodes (20): Club Detail (stack screen), ClubDetail, Clubs, Deviations from Plan, Feed, Feed, Friends, Known Stubs (+12 more)
 
 ### Community 42 - "Community 42"
-Cohesion: 0.10
-Nodes (16): containerStyle, DashboardData, errorStyle, loadingStyle, MonthlyMileageItem, PaceTrendItem, PersonalRecordItem, prCardStyle (+8 more)
+Cohesion: 0.07
+Nodes (21): Celebration, MilestoneCelebrationStack(), styles, containerStyle, DashboardData, errorStyle, loadingStyle, MonthlyMileageItem (+13 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.10
-Nodes (20): AI Evaluation Reference, Common Pitfalls, Core Concepts, Eval Tooling Guide, Evals in the Development Lifecycle, Evaluation Dimensions, Execute Phase (Instrument While Building), Model vs. Product Evaluation (+12 more)
-
-### Community 44 - "Community 44"
 Cohesion: 0.11
-Nodes (4): CreatePlanInput, UpdatePlanInput, PlanController, PlanService
+Nodes (18): Amber, Beginner 5K Adaptive Model v1, Default weekly pattern, Evidence, Goal feasibility, Green, Priority order, Product principles (+10 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.10
-Nodes (19): Automatable Quick Reference, ❌ BAD: Asking human to deploy / ✅ GOOD: the agent automates, ❌ BAD: Asking user to copy values between services, ❌ BAD: Asking user to run CLI commands, ❌ BAD: Asking user to start dev server, ❌ BAD: Too many checkpoints / ✅ GOOD: Single checkpoint, ❌ BAD: Vague verification / ✅ GOOD: Specific steps, checkpoint:decision (9%) (+11 more)
+Cohesion: 0.11
+Nodes (17): Accomplishments, Auto-fixed Issues, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs (+9 more)
 
 ### Community 46 - "Community 46"
 Cohesion: 0.10
@@ -645,7 +551,7 @@ Nodes (18): Accomplishments, Config, Controllers (5 new files), Decisions Made, 
 
 ### Community 49 - "Community 49"
 Cohesion: 0.11
-Nodes (18): Color, Copywriting, Output: UI-SPEC.md, Registry (only if shadcn initialized), shadcn Initialization Gate, Spacing, Step 1: Load Context, Step 2: Scout Existing UI (+10 more)
+Nodes (17): Accomplishments, Auto-fixed Issues, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs (+9 more)
 
 ### Community 50 - "Community 50"
 Cohesion: 0.15
@@ -661,23 +567,23 @@ Nodes (18): backgroundColor, adaptiveIcon, package, expo, android, icon, ios, na
 
 ### Community 53 - "Community 53"
 Cohesion: 0.11
-Nodes (18): AI Framework Decision Matrix, Anti-Patterns, AutoGen / AG2 / Microsoft Agent Framework, By Model Commitment, By System Type, By Team Size and Stage, Combination Plays (Multi-Framework Stacks), CrewAI (+10 more)
+Nodes (17): Accomplishments, Auto-fixed Issues, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs (+9 more)
 
 ### Community 54 - "Community 54"
-Cohesion: 0.11
-Nodes (18): CONTEXT.md (per-phase), Core Artifacts, DISCUSSION-LOG.md (per-phase), Extended Artifacts, GSD Artifact Types, HANDOFF.json / .continue-here.md, METHODOLOGY.md, PLAN.md (per-plan) (+10 more)
+Cohesion: 0.18
+Nodes (14): adoptCli(), adoptDatabase(), AdoptOptions, AdoptResult, databaseUrl(), parseArguments(), expectedLedgerRows(), loadAdoptionMigrations() (+6 more)
 
 ### Community 55 - "Community 55"
-Cohesion: 0.11
-Nodes (18): Anti-Patterns, Continuation Format, Core Structure, Don't: Command-only (no context), Don't: Fenced code blocks for commands, Don't: Missing /clear explanation, Don't: "Other options" language, Execute Final Plan in Phase (+10 more)
+Cohesion: 0.14
+Nodes (6): CelebrationService, eligibleActivity(), insertCelebration(), best5k, { mockSelect, mockInsert, mockUpdate, mockRunningStreak }, previous5k
 
 ### Community 56 - "Community 56"
-Cohesion: 0.11
-Nodes (18): Advanced Fields, Complete Field Reference, Core Fields, Example Configurations, Features Fields, Field Interactions, Git Fields, Hook Fields (+10 more)
+Cohesion: 0.12
+Nodes (16): Accomplishments, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs, Metrics (+8 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.13
-Nodes (13): AdminNav(), headingStyle, linkActiveStyle, linkStyle, sidebarStyle, AdminLayout(), AdminLayoutProps, containerStyle (+5 more)
+Cohesion: 0.10
+Nodes (22): AdminNav(), headingStyle, linkActiveStyle, linkStyle, sidebarStyle, AdminLayout(), AdminLayoutProps, containerStyle (+14 more)
 
 ### Community 58 - "Community 58"
 Cohesion: 0.11
@@ -696,16 +602,16 @@ Cohesion: 0.11
 Nodes (17): compilerOptions, allowImportingTsExtensions, composite, isolatedModules, lib, module, moduleDetection, moduleResolution (+9 more)
 
 ### Community 62 - "Community 62"
-Cohesion: 0.11
-Nodes (17): 5a: Deterministic verifier (binding gate, #2969), 5b: Hunk Verification Table review (advisory gate, #1999), Git-enhanced two-way merge, Option A: Pristine hash from backup-meta.json + git history (most reliable), Option B: Pristine snapshot directory, Option C: No baseline available (two-way fallback), Post-merge verification, Reapply Local Patches Workflow (+9 more)
+Cohesion: 0.12
+Nodes (16): 1. Race goal "Ahead by" margin (regression check for W-001), 2. Celebration toast appearance and one-shot acknowledgement, 3. Two-account share flow, Anti-Patterns Found, Behavioral Spot-Checks, Data-Flow Trace (Level 4), Gaps Summary, Goal Achievement (+8 more)
 
 ### Community 63 - "Community 63"
 Cohesion: 0.12
 Nodes (16): Accomplishments, Auth Integration Tests (30 tests total), Auto-fixed Issues, CI Pipeline, Deviations from Plan, Docker Deployment, Known Stubs, Next Phase Readiness (+8 more)
 
 ### Community 64 - "Community 64"
-Cohesion: 0.13
-Nodes (3): FriendRequestInput, FriendController, FriendService
+Cohesion: 0.11
+Nodes (5): FriendRequestInput, friendRequestSchema, FriendController, router, FriendService
 
 ### Community 65 - "Community 65"
 Cohesion: 0.07
@@ -721,7 +627,7 @@ Nodes (14): containerStyle, Conversation, conversationListStyle, convHeaderStyle
 
 ### Community 68 - "Community 68"
 Cohesion: 0.12
-Nodes (16): Gate Prompt Patterns, Pattern: action-routing, Pattern: approve-revise-abort, Pattern: context-handling, Pattern: depth-select, Pattern: gray-area-option, Pattern: multi-option-escalation, Pattern: multi-option-failure (+8 more)
+Nodes (16): Accomplishments, Auto-fixed Issues, Decisions Made, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs, Next Phase Readiness (+8 more)
 
 ### Community 69 - "Community 69"
 Cohesion: 0.12
@@ -732,60 +638,60 @@ Cohesion: 0.12
 Nodes (15): Agent's Discretion, Alternatives Considered, Architectural Responsibility Map, Architecture Patterns, Backend Additions (no new runtime deps needed), Deferred Ideas (OUT OF SCOPE), Frontend (new — packages/web/), Locked Decisions (+7 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.12
-Nodes (13): BackupFile, btnBase, containerStyle, createBtn, createBtnDisabled, emptyStyle, errorStyle, headerStyle (+5 more)
+Cohesion: 0.13
+Nodes (12): BackupFile, btnBase, containerStyle, createBtn, createBtnDisabled, emptyStyle, headerStyle, loadingStyle (+4 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.12
-Nodes (14): autoRefreshActive, autoRefreshInactive, btnBase, containerStyle, controlsStyle, errorStyle, headerStyle, loadingStyle (+6 more)
+Cohesion: 0.13
+Nodes (13): autoRefreshActive, autoRefreshInactive, btnBase, containerStyle, controlsStyle, headerStyle, loadingStyle, logContainerStyle (+5 more)
 
 ### Community 73 - "Community 73"
-Cohesion: 0.08
-Nodes (24): CalendarGrid(), CalendarGridProps, DAY_NAMES, FreeFormDay, FreeFormLog, gridStyle, Workout, WorkoutActual (+16 more)
+Cohesion: 0.19
+Nodes (13): CalendarGrid(), REASON_COPY, SafetyLockBanner(), SafetyLockBannerProps, styles, containerStyle, WeekPicker(), WeekPickerProps (+5 more)
 
 ### Community 74 - "Community 74"
 Cohesion: 0.12
 Nodes (14): dateStyle, distanceStyle, durationStyle, emptyStyle, itemLeftStyle, itemRightStyle, itemStyle, metaStyle (+6 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.12
-Nodes (4): CreateWorkoutLogInput, UpdateWorkoutLogInput, WorkoutLogController, WorkoutLogService
+Cohesion: 0.08
+Nodes (33): CreateWorkoutLogInput, createWorkoutLogSchema, UpdateWorkoutLogInput, updateWorkoutLogSchema, WorkoutLogOutcome, DbTransaction, SafetyLockReasonCode, assertPushAllowed() (+25 more)
 
 ### Community 76 - "Community 76"
 Cohesion: 0.22
-Nodes (9): Badges, Cadence, Documentation, Features, License, Project Structure, Quick Start, Screenshots (+1 more)
+Nodes (9): Badges, Cadence, Documentation, Features, License, Project Structure, Quick Start, Safe cutover for an existing installation (+1 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.07
-Nodes (27): Admin log viewer, Backup Configuration, Backup directory, Backup mechanism, Configuration, Configuration File Overview, Connection, CORS Configuration (+19 more)
+Cohesion: 0.13
+Nodes (15): Backend environment variables, Configuration, Configuration File Overview, Connection, CORS Configuration, Database Configuration, Environment Variables, JWT Configuration (+7 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.08
-Nodes (26): Branch naming, Build Commands, "Cannot find module" or import errors, CI pipeline, Code Quality, Commit messages, Database connection refused, Database Management (+18 more)
+Cohesion: 0.07
+Nodes (27): Branch naming, Build Commands, "Cannot find module" or import errors, CI pipeline, Code Quality, Commit messages, Database connection refused, Database Management (+19 more)
 
 ### Community 79 - "Community 79"
 Cohesion: 0.12
-Nodes (14): cacheDir, cacheFile, child, cwd, fs, globalConfigDir, globalVersionFile, homeDir (+6 more)
+Nodes (15): Current GSD Verification Mechanism, Duplicate Endpoint to Test, Ensuring Reports Are Produced, Existing Pattern (from `plan.test.ts`), HARD-03: Full Backend Suite Runs to Completion Without Timeout, HARD-04: Plan Duplicate Endpoint HTTP Integration Tests, HARD-05: Verification Reports Per Completed Phase, Phase 8: Test & CI Foundation — RESEARCH.md (+7 more)
 
 ### Community 80 - "Community 80"
 Cohesion: 0.12
 Nodes (15): Admin (Self-Hosting), Authentication, Community, Dashboard & Progress, Deployment, Mobile Apps, Out of Scope, Requirements Archive: 1.0 MVP (+7 more)
 
 ### Community 81 - "Community 81"
-Cohesion: 0.12
-Nodes (15): Commit Pattern for TDD Plans, Context Budget, End-of-Phase TDD Review Checkpoint, Error Handling, Executor Gate Validation, Fail-Fast Rules, Gate Definitions, Gate Enforcement Rules (+7 more)
+Cohesion: 0.13
+Nodes (14): Accomplishments, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Metrics, Next Phase Readiness (+6 more)
 
 ### Community 82 - "Community 82"
-Cohesion: 0.12
-Nodes (15): Check env var, Check env vars, Check env vars are set, File Template, Frontmatter Schema, Guidelines, Service-Specific Examples, Test email sending (replace with your test email) (+7 more)
+Cohesion: 0.13
+Nodes (14): Accomplishments, Decisions Made, Dependency graph, Deviations from Plan, Files Created/Modified, Issues Encountered, Metrics, Next Phase Readiness (+6 more)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.12
-Nodes (15): 10.5. Link Pending Todos to Roadmap Phases, 10. Create Roadmap, 11. Done, 1. Load Context, 2.5. Scan Planted Seeds, 2. Gather Milestone Goals, 3.5. Verify Milestone Understanding, 3. Determine Milestone Version (+7 more)
+Cohesion: 0.13
+Nodes (14): Accomplishments, Auto-fixed Issues, Decisions Made, Deviations from Plan, Files Created/Modified, Issues Encountered, Known Stubs, Next Phase Readiness (+6 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.12
-Nodes (15): 1. Setup, 2. Brownfield Offer, 2a. Auto Mode Config (auto mode only), 2b. Prior Spike/Sketch Detection, 3. Deep Questioning, 4. Write PROJECT.md, 5.1. Sub-Repo Detection, 5.5. Resolve Model Profile (+7 more)
+Cohesion: 0.13
+Nodes (15): Common Pitfalls, Pitfall 10: `--ignore-scripts` and native modules, Pitfall 11: CI networking to the service container, Pitfall 12: `docker compose down -v` now deletes backups, Pitfall 13: Sourcemaps are shipped and served, Pitfall 14: The SPA fallback swallows unknown `/api/*` paths, Pitfall 1: Health check that can never fail (HARD-02 no-op), Pitfall 2: Backend process crashes when Postgres restarts (+7 more)
 
 ### Community 85 - "Community 85"
 Cohesion: 0.13
@@ -804,16 +710,16 @@ Cohesion: 0.15
 Nodes (13): 1. Prerequisites, 2. Clone & configure, 3. Start the stack, 4. Run database migrations, 5. Seed plan templates, Docker Setup (Containerized), First User Registration, Frontend Setup (+5 more)
 
 ### Community 89 - "Community 89"
-Cohesion: 0.13
-Nodes (14): Accumulated Context, Active Decisions, Blockers, Current Focus, Current Position, Environment Notes, Key Constraints, Next Actions (+6 more)
+Cohesion: 0.14
+Nodes (13): Accumulated Context, Active Decisions, Blockers, Current Focus, Current Position, Environment Notes, Key Constraints, Next Actions (+5 more)
 
 ### Community 90 - "Community 90"
-Cohesion: 0.13
-Nodes (14): Async / Timing, Common Bug Patterns, Data Shape / API Contract, Environment / Config, Error Handling, How to Use This Checklist, Import / Module, Null / Undefined Access (+6 more)
+Cohesion: 0.14
+Nodes (13): Anti-Patterns Found, Behavioral Spot-Checks, Data-Flow Trace (Level 4), Deferred Items, Gaps Summary, Goal Achievement, Human Verification Required, Key Link Verification (+5 more)
 
 ### Community 91 - "Community 91"
-Cohesion: 0.13
-Nodes (14): Design Rationale, Dynamic Routing with Failure-Tier Escalation (#3024), Model Profiles, Per-Agent Overrides, Per-Phase-Type Model Map (#3023), Phase-type → agent mapping, Profile Definitions, Profile Philosophy (+6 more)
+Cohesion: 0.14
+Nodes (13): Anti-Patterns Found, Behavioral Spot-Checks, Data-Flow Trace (Level 4), Gaps Summary, Goal Achievement, Human Verification Required, Key Link Verification, Observable Truths (+5 more)
 
 ### Community 92 - "Community 92"
 Cohesion: 0.13
@@ -836,24 +742,24 @@ Cohesion: 0.14
 Nodes (13): API Structure, Canonical References, Data Model, Deferred Ideas, Existing Backend Patterns, Existing UI Patterns, Implementation Decisions, Leaderboards (+5 more)
 
 ### Community 97 - "Community 97"
-Cohesion: 0.14
-Nodes (13): complete, create, /gsd-workstreams, list, progress, resume, status, Step 1: Parse Subcommand (+5 more)
+Cohesion: 0.21
+Nodes (11): compareProjection(), formatDuration(), parseDuration(), projectFinishTime(), ProjectionBenchmark, ProjectionComparison, ProjectionLog, ProjectionOptions (+3 more)
 
 ### Community 98 - "Community 98"
-Cohesion: 0.14
-Nodes (13): Cadence API Reference, Dashboard, Error Codes, Feed, GET /dashboard, GET /feed, GET /templates, GET /templates/:id (+5 more)
+Cohesion: 0.18
+Nodes (10): Cadence API Reference, Dashboard, Error Codes, Feed, GET /dashboard, GET /feed, Pagination, POST /sync (+2 more)
 
 ### Community 99 - "Community 99"
-Cohesion: 0.23
-Nodes (12): composeStatusline(), formatGsdState(), fs, getConfigValue(), os, parseStateMd(), path, readGsdConfig() (+4 more)
+Cohesion: 0.15
+Nodes (12): Architectural Responsibility Map, Assumptions Log, Don't Hand-Roll, Environment Availability, Metadata, Open Questions, Package Legitimacy Audit, Phase 9: Plan Engine v2 - Research (+4 more)
 
 ### Community 100 - "Community 100"
-Cohesion: 0.14
-Nodes (13): Anti-Patterns, Context Section, Examples, File Template, Frontmatter Fields, Guidelines, Must-Haves (Goal-Backward Verification), Parallel vs Sequential (+5 more)
+Cohesion: 0.15
+Nodes (12): Architectural Responsibility Map, Assumptions Log, Don't Hand-Roll, Environment Availability, Metadata, Open Questions (RESOLVED), Package Legitimacy Audit, Phase 10: Runner Depth - Research (+4 more)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.14
-Nodes (13): 0. Initialize, 1. Detect Input State, 2. Discovery, 2a. Read Phase Artifacts, 2b. Build Requirement-to-Task Map, 2c. Detect Test Infrastructure, 2d. Cross-Reference, 3. Gap Analysis (+5 more)
+Cohesion: 0.15
+Nodes (12): Accomplishments, Decisions Made, Deviations from Plan, Files Created/Modified, Issues Encountered, Next Phase Readiness, Performance, Phase 11 Plan 01: Health readiness contract and survivable pool Summary (+4 more)
 
 ### Community 102 - "Community 102"
 Cohesion: 0.15
@@ -865,15 +771,15 @@ Nodes (12): Acceptance Criteria Verification (Task 1), Acceptance Criteria Verif
 
 ### Community 104 - "Community 104"
 Cohesion: 0.15
-Nodes (12): API.md, ARCHITECTURE.md, CONFIGURATION.md, CONTRIBUTING.md, Custom Documentation (gap-detected), DEPLOYMENT.md, DEVELOPMENT.md, Doc Tooling Adaptation (+4 more)
+Nodes (12): Accomplishments, Decisions Made, Deviations from Plan, Files Created/Modified, Issues Encountered, Next Phase Readiness, Performance, Phase 11 Plan 02: Single production image Summary (+4 more)
 
 ### Community 105 - "Community 105"
 Cohesion: 0.17
 Nodes (11): DayCard(), DayCardProps, styles, Workout, WorkoutActual, DAY_NAMES, styles, WeekGrid() (+3 more)
 
 ### Community 106 - "Community 106"
-Cohesion: 0.18
-Nodes (3): SendMessageInput, MessageController, MessageService
+Cohesion: 0.14
+Nodes (5): SendMessageInput, sendMessageSchema, MessageController, router, MessageService
 
 ### Community 107 - "Community 107"
 Cohesion: 0.15
@@ -885,11 +791,11 @@ Nodes (12): Cost Observations, Cross-Milestone Trends, Cumulative Quality, Key L
 
 ### Community 109 - "Community 109"
 Cohesion: 0.15
-Nodes (12): AGENTS.md Template, Architecture Section, Conventions Section, Fallback Behavior, Marker Format, Profile Section (Placeholder Only), Project Section, Section Ordering (+4 more)
+Nodes (12): CR-01 / WR-08: `.env.example` shipped working credentials; unencoded `DB_PASSWORD` in `DATABASE_URL`, CR-02 / WR-03 / WR-04: `createBackup` shell injection, event-loop block, failed-dump residue, Documentation alignment, Fixed Issues, Phase 11: Code Review Fix Report, Skipped Issues, Verification, WR-01: Postgres published on every host interface (+4 more)
 
 ### Community 110 - "Community 110"
 Cohesion: 0.15
-Nodes (12): Cost Observations, Cross-Milestone Trends, Cumulative Quality, Key Lessons, Milestone: v{version} — {name}, Patterns Established, Process Evolution, Project Retrospective (+4 more)
+Nodes (12): Hardening & Test Infrastructure, Mobile, Notifications, Ops & Deployment, Out of Scope, Plan Engine v2, Platform, Requirements: Cadence (+4 more)
 
 ### Community 111 - "Community 111"
 Cohesion: 0.17
@@ -903,24 +809,24 @@ Nodes (12): api(), authHeader, baseUrl(), mockClub, {
 }, mockClubDetail, mockComment, mockConversation (+4 more)
 
 ### Community 112 - "Community 112"
-Cohesion: 0.15
-Nodes (12): 10. Validate AI-SPEC Completeness, 11. Commit, 12. Display Completion, 1. Initialize, 2. Parse and Validate Phase, 3. Check Prerequisites, 4. Check Existing AI-SPEC, 5. Spawn gsd-framework-selector (+4 more)
+Cohesion: 0.21
+Nodes (6): AdminService, BackupFile, describeDumpFailure(), dumpDatabase(), formatUptime(), { mockSpawn, mockRename, mockUnlink, mockCreateWriteStream }
 
 ### Community 113 - "Community 113"
-Cohesion: 0.15
-Nodes (12): 0. Initialize, 1. Detect Input State, 2. Discovery, 2a. Read Phase Artifacts, 2b. Read Summary Threat Flags, 2c. Build Threat Register, 3. Threat Classification, 4. Present Threat Plan (+4 more)
+Cohesion: 0.17
+Nodes (11): Auto-fixed Issues, Deviations from Plan, Implementation Details, Next Steps, Overview, `packages/backend/src/services/pacing.service.ts`, `packages/backend/src/tests/pacing.test.ts`, Phase 09 Plan 02: Race-Day Pacing Service Summary (+3 more)
 
 ### Community 114 - "Community 114"
-Cohesion: 0.15
-Nodes (12): Analyze for Frontier Spikes, Analyze for Integration Spikes, Build Each Spike Sequentially, For Each Spike:, Frontier Mode — Propose What to Spike Next, Get Alignment and Execute, Load the Spike Landscape, ▶ Next Up (+4 more)
+Cohesion: 0.17
+Nodes (11): Architectural Responsibility Map, Assumptions Log, Don't Hand-Roll, Environment Availability, Metadata, Open Questions (RESOLVED), Package Legitimacy Audit, Phase 11: Deployment Hardening - Research (+3 more)
 
 ### Community 115 - "Community 115"
-Cohesion: 0.15
-Nodes (12): Auto-Group by Feature Area, Auto-Include All Spikes, Copy Source Files, Determine Output Skill Name, Gather Spike Inventory, Generate or Update CONVENTIONS.md, ▶ Next Up, Synthesize Reference Files (+4 more)
+Cohesion: 0.18
+Nodes (10): Deviations, Files Modified, Objective, Plan 08-01 Summary: Fix Test Suite Timeout & Duplicate Execution, Requirements Satisfied, Task 1: Create monorepo vitest workspace config, Task 2: Update backend vitest config, Task 3: Update CI to run tests from backend directory (+2 more)
 
 ### Community 116 - "Community 116"
-Cohesion: 0.15
-Nodes (12): 10. Present Final Status, 11. Commit (if configured), 12. Update State, 1. Initialize, 2. Parse and Validate Phase, 3. Check Prerequisites, 4. Check Existing UI-SPEC, 5. Spawn gsd-ui-researcher (+4 more)
+Cohesion: 0.18
+Nodes (10): Acceptance Thresholds, CI Integration, Coverage Mapping, Dimension 1: Test Uniqueness (No Duplicate Execution), Dimension 2: Deterministic Execution (Order Independence), Dimension 3: Integration Test Flakiness, Dimension 4: Timeout Resilience, Dimension 5: Verification Report Generation (+2 more)
 
 ### Community 117 - "Community 117"
 Cohesion: 0.17
@@ -935,56 +841,52 @@ Cohesion: 0.17
 Nodes (11): API Endpoints (RESTful), Architecture Overview, Cadence: Open-Source Self-Hosted Running Platform, Database Schema, Example Deployment, FAQ, Final Thoughts, **For a Running Club** (+3 more)
 
 ### Community 120 - "Community 120"
-Cohesion: 0.18
-Nodes (10): breakdownItemStyle, breakdownListStyle, breakdownSectionStyle, breakdownTitleStyle, MileageChartData, sectionStyle, sectionTitleStyle, formatMonth() (+2 more)
+Cohesion: 0.25
+Nodes (8): breakdownSectionStyle, breakdownTitleStyle, MileageChartData, sectionStyle, sectionTitleStyle, formatMonth(), MileageChart(), MileageChartProps
 
 ### Community 121 - "Community 121"
 Cohesion: 0.01
-Nodes (338): Communities (530 total, 58 thin omitted), Community 0 - "Community 0", Community 100 - "Community 100", Community 101 - "Community 101", Community 102 - "Community 102", Community 103 - "Community 103", Community 104 - "Community 104", Community 105 - "Community 105" (+330 more)
-
-### Community 122 - "Community 122"
-Cohesion: 0.18
-Nodes (4): UserController, ListUsersInput, ListUsersResult, UserService
+Nodes (345): Communities (538 total, 58 thin omitted), Community 0 - "Community 0", Community 100 - "Community 100", Community 101 - "Community 101", Community 102 - "Community 102", Community 103 - "Community 103", Community 104 - "Community 104", Community 105 - "Community 105" (+337 more)
 
 ### Community 123 - "Community 123"
 Cohesion: 0.41
 Nodes (6): adapter, cadenceSchema, Plan, PlanWeek, PlanWorkout, WorkoutLog
 
 ### Community 124 - "Community 124"
-Cohesion: 0.17
-Nodes (11): Calibration-Derived Gap Patterns, Example 1: Blanket pass with no per-criterion evidence, Example 1: Thorough multi-level artifact verification with real gap discovery, Example 2: Correct FAILED classification with grep evidence, Example 2: File existence check without substance or wiring verification, Example 3: Catching missing wiring (calibration-derived gap pattern), Example 4: Catching missing config schema entries (calibration-derived gap pattern), Example 5: Distinguishing planning gaps from execution failures (+3 more)
+Cohesion: 0.18
+Nodes (10): Changes Made, Commits, Deviations from Plan, Phase 09 Plan 01: Intermediate/Advanced Template Types, Seed Data, and Validation Schemas Summary, Self-Check: PASSED, Task 1: Type Definitions and Factory Functions (`plan-templates.ts`), Task 2: Seed Data (`seed.ts`), Task 3: Zod Validation Schemas (`schemas.ts`) (+2 more)
 
 ### Community 125 - "Community 125"
 Cohesion: 0.17
 Nodes (11): Phase 1: Backend Foundation + Auth, Phase 2: Training Plan Engine, Phase 3: Workout Logging + Dashboard, Phase 4: Mobile Shell, Phase 5: Offline Sync, Phase 6: Social Features, Phase 7: Admin + Polish, Phase Details (+3 more)
 
 ### Community 126 - "Community 126"
-Cohesion: 0.17
-Nodes (11): Active, Cadence, Constraints, Context, Core Value, Evolution, Key Decisions, Out of Scope (+3 more)
+Cohesion: 0.15
+Nodes (12): Active, Cadence, Constraints, Context, Core Value, Current Milestone: v1.1 Hardening & Depth, Evolution, Key Decisions (+4 more)
 
 ### Community 127 - "Community 127"
-Cohesion: 0.17
-Nodes (11): API Design, Authentication, Caching, Dashboard, Database, Deployment, Domain-Aware Probing Patterns, File Upload/Storage (+3 more)
+Cohesion: 0.18
+Nodes (10): Acceptance Thresholds, CI Integration, Coverage Mapping, Dimension 1: Template Tier Correctness (ENG-01), Dimension 2: Adaptive Progression Without Auto-Advance (ENG-02), Dimension 3: Race-Day Pacing Guidance (ENG-03), Dimension 4: Regression Preservation (REG-01, REG-02), Dimension 5: Integration & Idempotency (+2 more)
 
 ### Community 128 - "Community 128"
-Cohesion: 0.17
-Nodes (11): Auth gate handling, Bad checkpoint placement, Checkpoint Examples, Deviation Rule Examples, Edge Case Decision Guide, Executor Extended Examples, Good checkpoint placement, Rule 1 — Auto-fix bugs (+3 more)
+Cohesion: 0.18
+Nodes (10): 1. Race goal "Ahead by" margin, 2. Celebration toast appearance and one-shot acknowledgement, 3. Two-account share flow, Current Test, G-01 (product, not a code defect) — share rewrites the race date, G-02 (minor) — repeat shares create duplicate copies, Gaps, Observation — `Shared by {name}` never renders (+2 more)
 
 ### Community 129 - "Community 129"
-Cohesion: 0.17
-Nodes (11): Bad — Asking human to automate, Bad — Mixing checkpoints with implementation, Bad — Reflexive SUMMARY chaining, Bad — Too many checkpoints, Checkpoint Anti-Patterns, Context Section Anti-Patterns, Good — Selective context, Good — Single verification checkpoint (+3 more)
+Cohesion: 0.20
+Nodes (10): customConfig, fiveKConfig, halfMarathonConfig, marathonConfig, seed(), seedTemplates(), templates, tenKConfig (+2 more)
 
 ### Community 130 - "Community 130"
-Cohesion: 0.17
-Nodes (11): Anti-patterns to reject, Data, Interfaces, Paths, Reference, Rules, SPIDR Story Splitting Rules, Spike (+3 more)
+Cohesion: 0.18
+Nodes (10): Brand Commitments, Capabilities and Constraints, Evidence on Hand, Operating Context, Platform, Positioning, Product, Product Principles (+2 more)
 
 ### Community 131 - "Community 131"
-Cohesion: 0.17
-Nodes (11): Alternatives Considered, [Category 1], [Category 2], Code Examples, Discovery Template, File Template, Key Findings, Metadata (+3 more)
+Cohesion: 0.20
+Nodes (9): must_haves, Objective, Plan 08-01: Fix Test Suite Timeout & Duplicate Execution, Success Criteria (from ROADMAP), Task 1: Create monorepo vitest workspace to constrain discovery, Task 2: Update backend vitest config with timeouts and serial pool, Task 3: Update CI to use workspace-aware test command, Tasks (+1 more)
 
 ### Community 132 - "Community 132"
-Cohesion: 0.17
-Nodes (11): Communication Style, Debugging Approach, Decision Speed, Developer Profile, Explanation Depth, Frustration Triggers, Learning Style, Profile Metadata (+3 more)
+Cohesion: 0.20
+Nodes (9): Deviations (Rule 2), Files Modified, Objective, Plan 08-02 Summary: Add HTTP Integration Tests for Plan Duplicate Endpoint, Requirements Satisfied, Rule 2 Deviation: Missing Critical Functionality Implemented, Task 1: Add duplicate endpoint test suite to plan.test.ts, Tasks Completed (+1 more)
 
 ### Community 133 - "Community 133"
 Cohesion: 0.18
@@ -994,20 +896,20 @@ Nodes (11): adminAuthHeader, api(), baseUrl(), mockBackupList, mockHealthData, {
 }, mockLogs, mockUser (+3 more)
 
 ### Community 134 - "Community 134"
-Cohesion: 0.17
-Nodes (11): Configuration, First-Run Behaviour, graduation.md — LEARNINGS.md Cross-Phase Graduation Helper, No-Op Conditions (silent skip), Step 1: Guard Checks, Step 2: Collect LEARNINGS.md Files, Step 3: Cluster by Lexical Similarity, Step 4: Check graduation_backlog in STATE.md (+3 more)
+Cohesion: 0.20
+Nodes (9): Anti-Patterns Found, Gaps Summary, Goal Achievement, Human Verification Required, Key Link Verification, Observable Truths, Phase 8: Test & CI Foundation Verification Report, Required Artifacts (+1 more)
 
 ### Community 135 - "Community 135"
-Cohesion: 0.17
-Nodes (11): 1. Initialize, 2. Dashboard (Refresh Point), 4. Handle Action, 5. Background Agent Completion, 6. Exit, Compound Action (background + inline), Discuss Phase N, Execute Phase N (+3 more)
+Cohesion: 0.20
+Nodes (9): Anti-Patterns Found, Gaps Summary, Goal Achievement, Human Verification Required, Key Link Verification, Observable Truths, Phase 9: Plan Engine v2 Verification Report, Required Artifacts (+1 more)
 
 ### Community 136 - "Community 136"
-Cohesion: 0.17
-Nodes (11): 10. Offer Next Steps, 1. Load Audit Results, 2. Prioritize Gaps, 3. Group Gaps into Phases, 4. Determine Phase Numbers, 5. Present Gap Closure Plan, 6. Update ROADMAP.md, 7. Update REQUIREMENTS.md Traceability Table (REQUIRED) (+3 more)
+Cohesion: 0.20
+Nodes (10): Common Pitfalls, Pitfall 1: Migration manifest drift breaks CI's migration matrix, Pitfall 2: `loadCanonicalSchema` hard-asserts 13 tables — do not "fix" it, Pitfall 3: `targetRacePace` is unvalidated and can 500 the read path, Pitfall 4: Web API client double-prefix (`/api/api/...`), Pitfall 5: Sharing copies progress or cross-links the source, Pitfall 6: Streak milestones beyond the 120-day window are invisible, Pitfall 7: `GET` that writes (+2 more)
 
 ### Community 137 - "Community 137"
-Cohesion: 0.17
-Nodes (11): 10. Summary & Refresh Diff, 1. Initialize, 2. Consent Gate (ACTV-06), 3. Session Scan, 4a. Session Analysis Path, 4b. Questionnaire Path, 5. Split Resolution, 6. Profile Write (+3 more)
+Cohesion: 0.33
+Nodes (9): databaseUrl(), migrateCli(), MigrateOptions, MigrateResult, parseArguments(), runMigrations(), defaultMigrationsFolder(), loadMigrationFiles() (+1 more)
 
 ### Community 138 - "Community 138"
 Cohesion: 0.18
@@ -1038,52 +940,52 @@ Cohesion: 0.18
 Nodes (10): Admin Role, Database Backups, Implementation Decisions, Log Viewer, Phase 7: Admin + Polish - Context, Phase Boundary, Server Health, the agent's Discretion (+2 more)
 
 ### Community 145 - "Community 145"
-Cohesion: 0.18
-Nodes (10): Flow: Data Display, Flow: Form Submission, Flow: User Authentication, Required Context (provided by milestone auditor), Step 1: Build Export/Import Map, Step 2: Verify Export Usage, Step 3: Verify API Coverage, Step 4: Verify Auth Protection (+2 more)
+Cohesion: 0.22
+Nodes (8): must_haves, Objective, Plan 08-03: Ensure Verification Reports Per Phase and CI Gate, Success Criteria (from ROADMAP), Task 1: Add CI verification report gate, Task 2: Document verification report mechanism for future phases, Tasks, Verification
 
 ### Community 146 - "Community 146"
-Cohesion: 0.18
-Nodes (10): Step 1: Read Research Files, Step 2: Synthesize Executive Summary, Step 3: Extract Key Findings, Step 4: Derive Roadmap Implications, Step 5: Assess Confidence, Step 6: Write SUMMARY.md, Step 7: Commit All Research, Step 8: Return Summary (+2 more)
+Cohesion: 0.22
+Nodes (8): Files Modified, Objective, Plan 08-03 Summary: Ensure Verification Reports Per Phase and CI Gate, Requirements Satisfied, Task 1: Add CI verification report gate, Task 2: Document verification report mechanism, Tasks Completed, Verification Results
 
 ### Community 147 - "Community 147"
 Cohesion: 0.22
 Nodes (7): attemptTokenRefresh(), _onlineListeners, setIsOnline(), api, ApiResponse, getToken(), request()
 
 ### Community 148 - "Community 148"
-Cohesion: 0.18
-Nodes (10): Composition with model_profile, Context Budget Rules, Context Degradation Tiers, Context Degradation Warning Signs, How to toggle, MCP Tool Schema Cost (Harness Concern), Pre-Phase MCP Audit, Read Depth by Context Window (+2 more)
+Cohesion: 0.22
+Nodes (8): Objective, Plan 09-06 Summary: Integration — Pacing, Regeneration Preservation, Regression Suite, Task 1: Pacing integration, Task 2: `plan-service-generation.test.ts`, Task 3: `plan-service-update.test.ts`, Task 4: Full regression, Tasks Completed, Verification
 
 ### Community 149 - "Community 149"
-Cohesion: 0.18
-Nodes (10): 1. Pre-Mortem Analysis, 2. MECE Decomposition, 3. Constraint Analysis, 4. Reversibility Test, 5. Curse of Knowledge Counter, 6. Base Rate Neglect Counter, Conflict Resolution, Gap Closure Mode: Root-Cause Check (+2 more)
+Cohesion: 0.22
+Nodes (8): API Summary, @cadence/backend, Database, Development, Installation, Production, Testing, Usage
 
 ### Community 150 - "Community 150"
-Cohesion: 0.18
-Nodes (10): Behavioral Rules, Context Budget Rules, Error Recovery Rules, File Reading Rules, GSD-Specific Rules, iOS / Apple Platform Rules, Questioning Anti-Patterns, State Management Anti-Patterns (+2 more)
+Cohesion: 0.22
+Nodes (8): CI Gate: Verification Report Existence, Integration with GSD Workflow, Manual Trigger, Notes for Future Phases, Production Mechanism, VERIFICATION.md Format, Verification Process, Verification Reports — Reference
 
 ### Community 151 - "Community 151"
-Cohesion: 0.18
-Nodes (10): 1. User-flow walk-through (always first, always required), 2. Technical checks (only if section 1 passes), 3. Coverage check (always last, always required), Anti-patterns to reject under MVP mode, Compatibility with existing verify-work philosophy, Core rule, Generated UAT script structure under MVP mode, Output: VERIFICATION.md changes under MVP mode (+2 more)
+Cohesion: 0.25
+Nodes (7): must_haves, Objective, Plan 08-02: Add HTTP Integration Tests for Plan Duplicate Endpoint, Success Criteria (from ROADMAP), Task 1: Add duplicate endpoint test suite to plan.test.ts, Tasks, Verification
 
 ### Community 152 - "Community 152"
-Cohesion: 0.18
-Nodes (10): Milestone Summary Workflow, Step 1: Resolve Version, Step 2: Locate Artifacts, Step 3: Discover Phase Artifacts, Step 4: Gather Git Statistics, Step 5: Generate Summary Document, Step 6: Write and Commit, Step 7: Present Summary (+2 more)
+Cohesion: 0.25
+Nodes (7): Objective, Plan 09-03 Summary: Intermediate Plan Generator, Task 1: `intermediate-plan.ts`, Task 2: Dispatch from `PlanService.generateSchedule`, Task 3: Tests, Tasks Completed, Verification
 
 ### Community 153 - "Community 153"
-Cohesion: 0.18
-Nodes (10): 1. Setup, 2. Parse Arguments, 3. Select Repos, 4. Select Strategy, 5. Validate, 6. Create Workspace, 7. Write WORKSPACE.md, 8. Initialize .planning/ (+2 more)
+Cohesion: 0.25
+Nodes (7): Objective, Plan 09-04 Summary: Advanced Plan Generator, Task 1: `advanced-plan.ts`, Task 2: Dispatch from `PlanService.generateSchedule`, Task 3: Tests, Tasks Completed, Verification
 
 ### Community 154 - "Community 154"
-Cohesion: 0.18
-Nodes (10): 1.5. Config Gate (feature disabled by default), 1. Parse and Normalize Arguments, 2. Initialize, 3. Validate Phase + Pre-flight Gate, 4. Initial Planning (if no plans exist), 5. Convergence Loop, 5a. Review (Spawn Agent), 5b. Extract HIGH Count from CYCLE_SUMMARY Contract (+2 more)
+Cohesion: 0.25
+Nodes (7): Objective, Plan 09-05 Summary: Recommendation Engine for All Tiers, Task 1: `recommendation.ts`, Task 2: `recommendation.service.ts`, Task 3: Tests, Tasks Completed, Verification
 
 ### Community 155 - "Community 155"
-Cohesion: 0.18
-Nodes (10): Analyze for Consistency Sketches, Analyze for Frontier Sketches, For Each Sketch:, Frontier Mode — Propose What to Sketch Next, Get Alignment and Execute, Load Spike Context, Load the Sketch Landscape, ▶ Next Up (+2 more)
+Cohesion: 0.25
+Nodes (7): Manual-Only Verifications, Per-Task Verification Map, Phase 10 — Validation Strategy, Sampling Rate, Test Infrastructure, Validation Sign-Off, Wave 0 Requirements
 
 ### Community 156 - "Community 156"
-Cohesion: 0.18
-Nodes (10): Auto-Group by Design Area, Copy Source Files, Curate Sketches One-at-a-Time, Determine Output Skill Name, Gather Sketch Inventory, ▶ Next Up, Synthesize Reference Files, Update Project AGENTS.md (+2 more)
+Cohesion: 0.25
+Nodes (7): Backups in the production image, CI image validation, Deferred Ideas, Dev web service, Image topology, Phase 11: Deployment Hardening - Discussion Log, the agent's Discretion
 
 ### Community 157 - "Community 157"
 Cohesion: 0.20
@@ -1094,64 +996,64 @@ Cohesion: 0.20
 Nodes (9): Accomplishments, Decisions Made, Deviations from Plan, Files Created/Modified, Issues Encountered, Next Phase Readiness, Performance, Plan 02-01: Database Schema + Config + Relations + Seed Infrastructure (+1 more)
 
 ### Community 159 - "Community 159"
-Cohesion: 0.20
-Nodes (9): 3a. ROOT CAUSE FOUND, 3b. TDD CHECKPOINT, 3c. DEBUG COMPLETE, 3d. CHECKPOINT REACHED, 3e. INVESTIGATION INCONCLUSIVE, Step 1: Read Debug File, Step 2: Spawn gsd-debugger Agent, Step 3: Handle Agent Return (+1 more)
+Cohesion: 0.25
+Nodes (7): Manual-Only Verifications, Per-Task Verification Map, Phase 11 — Validation Strategy, Sampling Rate, Test Infrastructure, Validation Sign-Off, Wave 0 Requirements
 
 ### Community 160 - "Community 160"
-Cohesion: 0.20
-Nodes (9): Pattern Mapping Complete, PATTERNS.md Structure, Step 1: Receive Scope and Load Context, Step 2: Classify Files, Step 3: Find Closest Analogs, Step 4: Extract Patterns from Analogs, Step 5: Identify Shared Patterns, Step 6: Write PATTERNS.md (+1 more)
+Cohesion: 0.25
+Nodes (7): API Summary, @cadence/mobile, Development, Installation, Platform-specific, Testing, Usage
 
 ### Community 161 - "Community 161"
-Cohesion: 0.20
-Nodes (9): Dimension 1: Copywriting, Dimension 2: Visuals, Dimension 3: Color, Dimension 4: Typography, Dimension 5: Spacing, Dimension 6: Registry Safety, Issues Found, Output Format (+1 more)
+Cohesion: 0.25
+Nodes (7): API Summary, @cadence/web, Development, Installation, Production build, Testing, Usage
 
 ### Community 162 - "Community 162"
 Cohesion: 0.17
 Nodes (11): compilerOptions, declaration, declarationMap, module, moduleResolution, outDir, rootDir, sourceMap (+3 more)
 
 ### Community 163 - "Community 163"
-Cohesion: 0.20
-Nodes (9): Anti-Patterns, MVP-Mode Node Rendering, Step 0 -- Banner, Step 1 -- Config Gate, Step 2 -- Parse Argument, Step 2a -- Query, Step 2b -- Status, Step 2c -- Diff (+1 more)
+Cohesion: 0.29
+Nodes (7): Anti-Patterns to Avoid, Architecture Patterns, Pattern 1: Generator Dispatch by `generatorVersion`, Pattern 2: Cohort-Based Adaptation (extends `buildRecommendation`), Pattern 3: Race-Day Pacing Calculator (new `pacing.service.ts`), Recommended Project Structure, System Architecture Diagram
+
+### Community 164 - "Community 164"
+Cohesion: 0.18
+Nodes (4): createCommentSchema, CommentController, router, CommentService
 
 ### Community 165 - "Community 165"
-Cohesion: 0.20
-Nodes (9): Commit Routing, Configuration, Handoff (WIP), How It Works, Multi-Repo Workspace Support (sub_repos), Plan Completion (After All Tasks Done), Project Initialization (brief + roadmap together), Task Completion (During Plan Execution) (+1 more)
+Cohesion: 0.29
+Nodes (7): Anti-Patterns to Avoid, Architecture Patterns, Pattern 1: Deterministic projection as a pure function, Pattern 2: Share = copy loop + provenance + progress reset (never touch the source), Pattern 3: Exactly-once milestones via unique key + `ON CONFLICT DO NOTHING`, Recommended Project Structure, System Architecture Diagram
 
 ### Community 166 - "Community 166"
-Cohesion: 0.20
-Nodes (9): Critical Rule: Never Use Package.swift as the Primary Build System for iOS Apps, iOS App Scaffold Reference, iOS Deployment Target Compatibility, Required Pattern: XcodeGen, Step 1 — Install XcodeGen (if not present), Step 2 — Create `project.yml`, Step 3 — Generate the .xcodeproj, Step 4 — Standard project layout (+1 more)
+Cohesion: 0.29
+Nodes (7): BACKUP_DIR wiring, CI job (composed from the existing green job + validated commands), Code Examples, Compose profile + gating (validated), Pool error handler (validated), Readiness route (validated), Unit test for the readiness contract (Wave 0)
 
 ### Community 167 - "Community 167"
-Cohesion: 0.20
-Nodes (9): Anti-Patterns, Checkpoint Boxes, Error Box, Next Up Block, Progress Display, Spawning Indicators, Stage Banners, Status Symbols (+1 more)
-
-### Community 168 - "Community 168"
-Cohesion: 0.20
-Nodes (9): CLI Usage, Directory Structure, Overview, Pointer Lifecycle, Resolution Priority, Routing Propagation, Session Identity Resolution, Why session-scoped pointers exist (+1 more)
+Cohesion: 0.33
+Nodes (4): SyncRequestInput, syncRequestSchema, SyncController, router
 
 ### Community 169 - "Community 169"
-Cohesion: 0.20
-Nodes (9): File Template, Milestone Archive Template, Milestone Summary, Milestone v{{VERSION}}: {{MILESTONE_NAME}}, Overview, Phase 2.1: Critical Security Patch (INSERTED), Phase {{PHASE_NUM}}: {{PHASE_NAME}}, Phases (+1 more)
+Cohesion: 0.29
+Nodes (7): Backup scheduling, Database persistence, Docker socket access, Frontend build, Production Considerations, Resource limits, SSL / Reverse proxy
 
 ### Community 170 - "Community 170"
-Cohesion: 0.20
-Nodes (9): Accomplishments, Decisions Made, Deviations from Plan (Auto-fixed), Files Created/Modified, Issues Encountered, Next Phase Readiness, Performance, Phase [X]: [Name] Summary (Complex) (+1 more)
+Cohesion: 0.29
+Nodes (6): Containers (LXC), Containers (LXC), Homelab VMs and Containers Dump, Proxmox Node: proxmox, Proxmox Node: PVEMicro, Virtual Machines
 
 ### Community 171 - "Community 171"
-Cohesion: 0.20
-Nodes (9): 1. Load ROADMAP.md, 2. Infer Likely File Modifications, 3. Detect Dependency Relationships, 4. Build Dependency Table, 5. Summarize Suggested Changes, 6. Confirm and Apply, Data Flow Detection, File Overlap Detection (+1 more)
+Cohesion: 0.33
+Nodes (6): api(), authHeader, baseUrl(), { mockListPending, mockMarkSeen }, { mockVerifyAccessToken }, pendingCelebration
 
 ### Community 172 - "Community 172"
-Cohesion: 0.20
-Nodes (9): 0. Initialize Context, 1a. LIST subcommand, 1b. STATUS subcommand, 1c. CONTINUE subcommand, 1d. Check Active Sessions (SUBCMD=debug), 2. Gather Symptoms (if new issue, SUBCMD=debug), 3. Initial Session Setup (new session), 4. Session Management (delegated to gsd-debug-session-manager) (+1 more)
+Cohesion: 0.33
+Nodes (6): api(), authHeader, baseUrl(), { mockShare }, { mockVerifyAccessToken }, shareBody
 
 ### Community 173 - "Community 173"
-Cohesion: 0.20
-Nodes (9): 1. Parse and validate phase argument, 2. Validate phase exists and check status, 3. User story prompts, 4. SPIDR splitting check, 5. Update ROADMAP.md, 6. Verify the write, 7. Delegate to /gsd plan-phase, 8. Surface deferred phase splits (if any) (+1 more)
+Cohesion: 0.33
+Nodes (6): Common Pitfalls, Pitfall 1: Generator Version Mismatch in Recommendation Engine, Pitfall 2: Schedule Regeneration Loses Adaptation History, Pitfall 3: Race Pace Unit Mismatch (km vs mi), Pitfall 4: Template Config Drift Between Seed and Code, Pitfall 5: Cohort Window Too Narrow for Higher-Frequency Plans
 
 ### Community 174 - "Community 174"
-Cohesion: 0.20
-Nodes (9): Arguments, Limitations, Safety Rules, Step 1: Parse Arguments, Step 2: Resolve Skills Roots, Step 3: Compute Diff Per Destination, Step 4: Print Diff Report, Step 5: Execute (only when --apply) (+1 more)
+Cohesion: 0.33
+Nodes (6): Confidence Assessment, File Created, Key Findings, Open Questions, Ready for Planning, RESEARCH COMPLETE
 
 ### Community 175 - "Community 175"
 Cohesion: 0.22
@@ -1166,64 +1068,52 @@ Cohesion: 0.22
 Nodes (8): Deferred Ideas, Personal Records System, Phase 3: Workout Logging + Dashboard - Discussion Log, Progress & Dashboard Metrics, the agent's Discretion, UI Approach, Weekly 7-Day View, Workout Logging Model
 
 ### Community 178 - "Community 178"
-Cohesion: 0.22
-Nodes (8): disable \<cluster\>, enable \<cluster\>, Error handling, list / status, profile \<name\>, reset, runtimeConfigDir resolution, Sub-command routing
-
-### Community 179 - "Community 179"
-Cohesion: 0.25
-Nodes (3): TemplateController, router, TemplateService
+Cohesion: 0.33
+Nodes (6): Anti-Patterns to Avoid, Architecture Patterns, Pattern 1: Four-stage Alpine image with a workspace-scoped production install, Pattern 2: Readiness contract with 503 and a survivable pool, Pattern 3: Compose profiles + image-HEALTHCHECK gating, System Architecture Diagram
 
 ### Community 180 - "Community 180"
 Cohesion: 0.22
 Nodes (9): Clubs, DELETE /clubs/:id, DELETE /clubs/:id/members/:userId, GET /clubs, GET /clubs/:id, GET /clubs/:id/leaderboard, POST /clubs, POST /clubs/:id/members (+1 more)
 
-### Community 181 - "Community 181"
-Cohesion: 0.33
-Nodes (8): buildBannerOutput(), fs, main(), os, path, readCache(), recordFailureWarning(), shouldSuppressFailureWarning()
-
 ### Community 182 - "Community 182"
-Cohesion: 0.22
-Nodes (8): Compatibility with existing TDD discipline, Escalation: end-of-phase TDD review under MVP+TDD, Execute-Phase — MVP+TDD Gate (Runtime Enforcement), What "behavior-adding task" means, What happens when the gate trips, What the gate checks, What this gate does NOT do, When this gate fires
+Cohesion: 0.33
+Nodes (5): ADOPTION_MIGRATION_TAGS, Journal, JournalEntry, MigrationFile, MigrationLedgerRow
 
 ### Community 183 - "Community 183"
-Cohesion: 0.22
-Nodes (8): Abort Gate, Escalation Gate, Gate Matrix, Gate Types, Gates Taxonomy, Implementing Gates, Pre-flight Gate, Revision Gate
+Cohesion: 0.33
+Nodes (6): Admin log viewer, Framework, HTTP request logging, Log levels, Logging Configuration, Output
 
 ### Community 184 - "Community 184"
-Cohesion: 0.22
-Nodes (8): Revision Mode — Planner Reference, Step 1: Load Existing Plans, Step 2: Parse Checker Issues, Step 3: Revision Strategy, Step 4: Make Targeted Updates, Step 5: Validate Changes, Step 6: Commit, Step 7: Return Revision Summary
-
-### Community 185 - "Community 185"
-Cohesion: 0.22
-Nodes (8): After 3 Iterations, Flow, Important Notes, Issue Count Tracking, Pattern: Check-Revise-Escalate (max 3 iterations), Re-spawn Prompt Structure, Revision Loop Pattern, Workflow-Specific Variations
+Cohesion: 0.33
+Nodes (5): httpLogger, errorHandler(), app, router, webDistPath
 
 ### Community 186 - "Community 186"
-Cohesion: 0.22
-Nodes (8): 1. Circle of Concern vs Circle of Control, 2. Forcing Function, 3. First Principles Thinking, 4. Occam's Razor, 5. Chesterton's Fence, Conflict Resolution, Thinking Models: Execution Cluster, When NOT to Think
+Cohesion: 0.40
+Nodes (5): api(), apply(), authHeaders, { mockApply, mockListRevisions, mockVerifyAccessToken }, validBody
 
 ### Community 187 - "Community 187"
-Cohesion: 0.22
-Nodes (8): 1. First Principles Thinking, 2. Simpson's Paradox Awareness, 3. Survivorship Bias, 4. Confirmation Bias Counter, 5. Steel Man, Conflict Resolution, Thinking Models: Research Cluster, When NOT to Think
+Cohesion: 0.40
+Nodes (5): Code Examples, NEW: Pacing Calculation (to be implemented in `pacing.service.ts`), Verified: Cohort Evaluation (from `recommendation.ts` lines 291-397), Verified: Schedule Generation Helpers (from `plan-schedule.ts`), Verified: Template Config Shape (from `seed.ts` and `plan-templates.ts`)
 
 ### Community 188 - "Community 188"
-Cohesion: 0.22
-Nodes (8): 1. Inversion, 2. Chesterton's Fence, 3. Confirmation Bias Counter, 4. Planning Fallacy Calibration, 5. Counterfactual Thinking, Conflict Resolution, Thinking Models: Verification Cluster, When NOT to Think
+Cohesion: 0.40
+Nodes (5): Phase Requirements → Test Map, Sampling Rate, Test Framework, Validation Architecture, Wave 0 Gaps
 
 ### Community 189 - "Community 189"
-Cohesion: 0.22
-Nodes (8): 1. Discuss Phase — Tradeoff Deep-Dive, 2. Plan Phase — Architectural Decision Analysis, 3. Explore — Approach Comparison (requires #1729), Configuration, Design Principles, Integration Points, Thinking Partner Integration, Tradeoff Detection Signals
+Cohesion: 0.40
+Nodes (5): Celebration response contract, Code Examples, Effective pace from target time (reuse `calculateRacePacing`), Strict duration parse/format (mirror `parsePace` discipline), Zod schema additions
 
 ### Community 190 - "Community 190"
 Cohesion: 0.22
 Nodes (5): Comment, FeedEntry, styles, UserInfo, WorkoutInfo
 
 ### Community 191 - "Community 191"
-Cohesion: 0.22
-Nodes (8): Checker Sign-Off, Color, Copywriting Contract, Design System, Phase {N} — UI Design Contract, Registry Safety, Spacing Scale, Typography
+Cohesion: 0.40
+Nodes (5): Phase Requirements → Test Map, Sampling Rate, Test Framework, Validation Architecture, Wave 0 Gaps
 
 ### Community 192 - "Community 192"
-Cohesion: 0.22
-Nodes (8): Step 1: Initialize, Step 2: Scout Codebase, Step 3: First Ambiguity Assessment, Step 4: Socratic Interview Loop, Step 5: (covered inline — ambiguity scoring is per-round), Step 6: Generate SPEC.md, Step 7: Commit, Step 8: Wrap Up
+Cohesion: 0.40
+Nodes (5): Phase Requirements → Test Map, Sampling Rate, Test Framework, Validation Architecture, Wave 0 Gaps
 
 ### Community 193 - "Community 193"
 Cohesion: 0.25
@@ -1238,8 +1128,8 @@ Cohesion: 0.25
 Nodes (7): Auth Gates, Commits, Deviations from Plan, Phase 7 Plan 1: Admin + Polish Summary, Self-Check: PASSED, TDD Gate Compliance, Threat Surface
 
 ### Community 196 - "Community 196"
-Cohesion: 0.25
-Nodes (7): ARCHITECTURE.md Template (arch focus), CONCERNS.md Template (concerns focus), CONVENTIONS.md Template (quality focus), INTEGRATIONS.md Template (tech focus), STACK.md Template (tech focus), STRUCTURE.md Template (arch focus), TESTING.md Template (quality focus)
+Cohesion: 0.40
+Nodes (5): Backup Configuration, Backup directory, Backup mechanism, Listing backups, Security
 
 ### Community 197 - "Community 197"
 Cohesion: 0.25
@@ -1254,72 +1144,52 @@ Cohesion: 0.25
 Nodes (8): Admin, DELETE /admin/users/:id, GET /admin/backups, GET /admin/health, GET /admin/logs, GET /admin/users, POST /admin/backup, PUT /admin/users/:id/disable
 
 ### Community 200 - "Community 200"
-Cohesion: 0.25
-Nodes (7): Example 1: All dimensions pass when verify commands are missing, Example 1: BLOCKER flagged for vague task action missing file and function names, Example 2: BLOCKER for same-wave file conflict between two plans, Example 2: False positive INFO for a correctly-sized plan, Negative Examples, Plan-Checker Few-Shot Examples, Positive Examples
+Cohesion: 0.50
+Nodes (4): Alternatives Considered, Core, Standard Stack, Supporting
 
 ### Community 201 - "Community 201"
-Cohesion: 0.25
-Nodes (6): { execFileSync }, fs, MANAGED_HOOKS, path, result, staleHooks
+Cohesion: 0.50
+Nodes (4): Deferred Ideas (OUT OF SCOPE), Locked Decisions, the agent's Discretion, User Constraints (from CONTEXT.md)
 
 ### Community 202 - "Community 202"
-Cohesion: 0.25
-Nodes (7): Activation, Advisor mode — research-backed comparison tables, advisor_research step, Calibration tier, discuss_areas (advisor table-first flow), Non-technical owner detection, Scope creep handling (advisor mode)
+Cohesion: 0.50
+Nodes (4): Primary (HIGH confidence), Secondary (MEDIUM confidence), Sources, Tertiary (LOW confidence)
 
 ### Community 203 - "Community 203"
-Cohesion: 0.25
-Nodes (7): Agent Contracts, Agent Registry, Executor -> Verifier (via SUMMARY.md), Key Handoff Contracts, Marker Rules, Planner -> Executor (via PLAN.md), Workflow Regex Patterns
+Cohesion: 0.50
+Nodes (4): Alternatives Considered, Core, Standard Stack, Supporting
 
 ### Community 204 - "Community 204"
-Cohesion: 0.25
-Nodes (7): Cognitive Biases to Avoid, Debugger Philosophy, Foundation Principles, Meta-Debugging: Your Own Code, Systematic Investigation Disciplines, User = Reporter, the agent = Investigator, When to Restart
+Cohesion: 0.50
+Nodes (4): Deferred Ideas (OUT OF SCOPE), Locked Decisions, the agent's Discretion, User Constraints (from CONTEXT.md)
 
 ### Community 205 - "Community 205"
-Cohesion: 0.25
-Nodes (7): Annotation Mode, Components, Implementation, Sketch Toolbar, Styling, Theme Switcher, Viewport Preview
+Cohesion: 0.50
+Nodes (4): Primary (HIGH confidence), Secondary (MEDIUM confidence), Sources, Tertiary (LOW confidence)
 
 ### Community 206 - "Community 206"
-Cohesion: 0.25
-Nodes (7): 1. Fault Tree Analysis, 2. Hypothesis-Driven Investigation, 3. Occam's Razor, 4. Counterfactual Thinking, Conflict Resolution, Thinking Models: Debug Cluster, When NOT to Think
+Cohesion: 0.50
+Nodes (4): Alternatives Considered, Core, Standard Stack, Supporting
 
 ### Community 207 - "Community 207"
 Cohesion: 0.25
 Nodes (7): Anti-Features, Differentiators, Feature Dependencies, Feature Landscape, MVP Recommendation (Phase 1-2), Sources, Table Stakes
 
 ### Community 208 - "Community 208"
-Cohesion: 0.24
-Nodes (3): DashboardController, router, DashboardService
+Cohesion: 0.29
+Nodes (3): DashboardService, eligibleActivity(), { mockSelect, mockExecute, mockWhere }
+
+### Community 209 - "Community 209"
+Cohesion: 0.50
+Nodes (4): Deferred Ideas (OUT OF SCOPE), Locked Decisions, the agent's Discretion, User Constraints (from CONTEXT.md)
 
 ### Community 210 - "Community 210"
-Cohesion: 0.25
-Nodes (7): Accumulated Context, Current Position, File Template, Performance Metrics, Project Reference, Session Continuity, State Template
+Cohesion: 0.50
+Nodes (4): Primary (HIGH confidence — measured in this session), Secondary (MEDIUM confidence — external docs), Sources, Tertiary (LOW confidence)
 
 ### Community 211 - "Community 211"
-Cohesion: 0.25
-Nodes (7): Accomplishments, Decisions & Deviations, Files Created/Modified, Next Phase Readiness, Performance, Phase [X]: [Name] Summary, Task Commits
-
-### Community 212 - "Community 212"
-Cohesion: 0.25
-Nodes (7): Manual-Only Verifications, Per-Task Verification Map, Phase {N} — Validation Strategy, Sampling Rate, Test Infrastructure, Validation Sign-Off, Wave 0 Requirements
-
-### Community 213 - "Community 213"
-Cohesion: 0.25
-Nodes (7): Add Backlog Item Workflow, Step 1: Read ROADMAP.md, Step 2: Find next backlog number, Step 3: Write ROADMAP entry, Step 4: Create the phase directory, Step 5: Commit, Step 6: Report
-
-### Community 214 - "Community 214"
-Cohesion: 0.25
-Nodes (7): 1. Initialize, 2. Discover Phases, 3. Execute Phase, 4. Iterate, 5. Lifecycle, 6. Handle Blocker, Smart Discuss
-
-### Community 215 - "Community 215"
-Cohesion: 0.25
-Nodes (7): 0. Initialize, 1. Detect Input State, 2. Gather Context Paths, 3. Spawn gsd-eval-auditor, 4. Parse Auditor Result, 5. Display Summary, 6. Commit
-
-### Community 216 - "Community 216"
-Cohesion: 0.25
-Nodes (7): Section 1 — Planning Tuning, Section 2 — Execution Tuning, Section 3 — Discussion Tuning, Section 4 — Cross-AI Execution, Section 5 — Git Customization, Section 6 — Runtime / Output, Section 7 — Runtime Model Tiers
-
-### Community 217 - "Community 217"
-Cohesion: 0.25
-Nodes (7): 0. Initialize, 1. Detect Input State, 2. Gather Context Paths, 3. Spawn gsd-ui-auditor, 4. Handle Return, 5. Commit (if configured), Automated UI Verification (when Playwright-MCP is available)
+Cohesion: 0.50
+Nodes (4): docker-compose.yml, Docker Configuration, Dockerfile, Dockerfile.web
 
 ### Community 218 - "Community 218"
 Cohesion: 0.29
@@ -1353,89 +1223,25 @@ Nodes (7): DELETE /friends/:id, Friends, GET /friends, GET /friends/pending, POS
 Cohesion: 0.29
 Nodes (7): DELETE /plans/:id, GET /plans, GET /plans/:id, GET /plans/:id/progress, POST /plans, PUT /plans/:id, Training Plans
 
-### Community 226 - "Community 226"
-Cohesion: 0.29
-Nodes (5): ALL_PATTERNS, INJECTION_PATTERNS, path, stdinTimeout, SUMMARISATION_PATTERNS
-
 ### Community 227 - "Community 227"
-Cohesion: 0.29
-Nodes (6): /Users/benharvey/Desktop/CodeProjects/Cadence/.opencode/get-shit-done/*, permission, external_directory, read, /Users/benharvey/Desktop/CodeProjects/Cadence/.opencode/get-shit-done/*, $schema
-
-### Community 228 - "Community 228"
-Cohesion: 0.29
-Nodes (6): Smart Discuss — Autonomous Mode, Sub-step 1: Load prior context, Sub-step 2: Scout Codebase, Sub-step 3: Analyze Phase and Generate Proposals, Sub-step 4: Present Proposals Per Area, Sub-step 5: Write CONTEXT.md
-
-### Community 229 - "Community 229"
-Cohesion: 0.29
-Nodes (6): Anti-Patterns, Doc Conflict Engine, Report Format, Safety Gate, Severity Semantics, Workflow Responsibilities
-
-### Community 230 - "Community 230"
-Cohesion: 0.29
-Nodes (6): Directory Lookup, Extraction, Manual Normalization (Legacy), Phase Argument Parsing, Using gsd-tools, Validation
-
-### Community 231 - "Community 231"
-Cohesion: 0.29
-Nodes (6): Compatibility with other modes, `end-of-phase` (default — issue #3309), `mid-flight` (opt-back-in — pre-#3309 behavior), Planner — Human Verification Mode, The two modes, What is *not* affected
-
-### Community 232 - "Community 232"
-Cohesion: 0.29
-Nodes (6): Acceptance Test for Your Plan, Anti-Patterns to Reject, Core Rule, Planner — MVP Mode (Vertical Slice Strategy), Task Order Pattern, Walking Skeleton Mode (`WALKING_SKELETON=true`)
-
-### Community 233 - "Community 233"
-Cohesion: 0.29
-Nodes (6): Authority Limits — Constraint Examples, Four Source Types, Handling MISSING Items, Multi-Source Coverage Audit Format, Planner Source Audit & Authority Limits, What is NOT a Gap
+Cohesion: 0.67
+Nodes (3): Applicable ASVS Categories, Known Threat Patterns for Plan Engine, Security Domain
 
 ### Community 234 - "Community 234"
-Cohesion: 0.29
-Nodes (6): Fake the Backend, Implementation, Making Sketches Feel Alive, Required Interactivity, State Cycling, Transitions
-
-### Community 235 - "Community 235"
-Cohesion: 0.29
-Nodes (6): Creating New Themes, Linking, Setup, Shared Theme System, Theme File Structure, Theme Switcher
-
-### Community 236 - "Community 236"
-Cohesion: 0.29
-Nodes (6): Marking the Winner, Multi-Variant HTML Patterns, Side-by-Side (for small variants), Synthesis Variants, Tab-Based Variants, Variant Count
-
-### Community 237 - "Community 237"
-Cohesion: 0.29
-Nodes (6): Adding a New Canonical Artifact, GSD Canonical Artifact Registry, Milestone Archive (`.planning/milestones/`), Phase Subdirectory Artifacts (`.planning/phases/NN-name/`), `.planning/` Root Artifacts, Version-stamped artifacts (pattern: `vX.Y-*.md`)
-
-### Community 238 - "Community 238"
-Cohesion: 0.29
-Nodes (6): Accepted Risks Log, Phase {N} — Security, Security Audit Trail, Sign-Off, Threat Register, Trust Boundaries
+Cohesion: 0.67
+Nodes (3): Applicable ASVS Categories, Known Threat Patterns for Express + Drizzle + Postgres, Security Domain
 
 ### Community 239 - "Community 239"
-Cohesion: 0.29
-Nodes (6): Accomplishments, Files Created/Modified, Next Phase Readiness, Performance, Phase [X]: [Name] Summary (Minimal), Task Commits
+Cohesion: 0.67
+Nodes (3): Applicable ASVS Categories, Known Threat Patterns for this stack, Security Domain
 
 ### Community 240 - "Community 240"
 Cohesion: 0.33
 Nodes (6): api(), authHeader, baseUrl(), mockDashboardData, { mockGetDashboardData }, { mockVerifyAccessToken }
 
 ### Community 242 - "Community 242"
-Cohesion: 0.29
-Nodes (6): Authentication Gates, Deviation Rules, Documenting Deviations, Pre-commit Hook Failure Handling, Task Commit Protocol, TDD Execution
-
-### Community 243 - "Community 243"
-Cohesion: 0.29
-Nodes (6): Step 1: Open the conversation, Step 2: Socratic conversation (2-5 exchanges), Step 3: Mid-conversation research offer (after 2-3 exchanges), Step 4: Crystallize outputs (after 3-6 exchanges), Step 5: Write selected outputs, Step 6: Close
-
-### Community 244 - "Community 244"
-Cohesion: 0.29
-Nodes (6): Anti-Patterns, BLOCKER checks (any one prevents import):, Import Workflow, INFO checks (informational, no action needed):, Path A: MODE=plan (--from), WARNING checks (user confirmation required):
-
-### Community 245 - "Community 245"
-Cohesion: 0.29
-Nodes (6): 1. Setup, 2. Safety Checks, 3. Confirm Removal, 4. Clean Up Worktrees, 5. Delete Workspace Directory, 6. Report
-
-### Community 246 - "Community 246"
-Cohesion: 0.29
-Nodes (6): Focus-to-Document Mapping, Step 1: Parse arguments and resolve focus, Step 2: Check for existing documents, Step 3: Create output directory, Step 4: Spawn mapper agent, Step 5: Report
-
-### Community 247 - "Community 247"
-Cohesion: 0.29
-Nodes (6): Docs & Output, Execution, Features, Misc, Model & Pipeline, Planning
+Cohesion: 0.67
+Nodes (3): GET /templates, GET /templates/:id, Training Plan Templates
 
 ### Community 248 - "Community 248"
 Cohesion: 0.33
@@ -1448,10 +1254,6 @@ Nodes (6): Anti-Patterns to Avoid, Architecture Patterns, Pattern 1: Template Co
 ### Community 250 - "Community 250"
 Cohesion: 0.33
 Nodes (6): Mileage Progression Model, Periodization Model (Schedule Generation), Phase Duration Computation, Race Distance Specifics, Recovery Week Pattern, Workout Type Distribution
-
-### Community 251 - "Community 251"
-Cohesion: 0.33
-Nodes (5): 3-Tier Verification, Intelligent Fix Application, Partial Failure Semantics, Robust REVIEW.md Parsing, Safe Per-Finding Rollback
 
 ### Community 253 - "Community 253"
 Cohesion: 0.33
@@ -1466,12 +1268,8 @@ Cohesion: 0.33
 Nodes (3): ActivityItem, styles, RecentActivityProps
 
 ### Community 256 - "Community 256"
-Cohesion: 0.40
-Nodes (5): styles, todayString(), WorkoutForm(), WorkoutFormData, WorkoutFormProps
-
-### Community 257 - "Community 257"
-Cohesion: 0.18
-Nodes (11): 10. Production Deployment via Docker, 1. Monorepo with npm Workspaces, 2. Layered Backend (Routes → Controllers → Services → Drizzle ORM), 3. Refresh Token Rotation, 4. Offline-First Mobile (WatermelonDB Sync), 5. Plan Generation from Templates, 6. Curated Activity Feed with Privacy Tiers, 7. Admin Endpoints for Self-Hosting (+3 more)
+Cohesion: 0.33
+Nodes (8): styles, todayString(), WorkoutForm(), WorkoutFormData, WorkoutFormProps, formatElapsedTime(), getElapsedMilliseconds(), toDurationMinutes()
 
 ### Community 258 - "Community 258"
 Cohesion: 0.33
@@ -1485,45 +1283,9 @@ Nodes (6): DELETE /workouts/:id, GET /workouts/:id, GET /workouts/weekly, POST /
 Cohesion: 0.18
 Nodes (10): Community Hubs (Navigation), Corpus Check, God Nodes (most connected - your core abstractions), Graph Freshness, Graph Report - Cadence  (2026-07-18), Import Cycles, Knowledge Gaps, Suggested Questions (+2 more)
 
-### Community 262 - "Community 262"
-Cohesion: 0.33
-Nodes (5): fs, os, path, { spawn }, stdinTimeout
-
-### Community 263 - "Community 263"
-Cohesion: 0.33
-Nodes (5): Argument parsing, --batch mode — grouped question batches, Effect on discuss_areas, Example batch, Philosophy
-
-### Community 264 - "Community 264"
-Cohesion: 0.33
-Nodes (5): Combination rules, Dispatch, --power mode — bulk question generation, async answering, Summary of flow, When to use
-
-### Community 265 - "Community 265"
-Cohesion: 0.33
-Nodes (5): Activation, Effect, Empty-answer handling, Question rendering, --text mode — plain-text overlay (no question)
-
-### Community 266 - "Community 266"
-Cohesion: 0.33
-Nodes (5): Decimal Phase Calculation, Directory Naming, Examples, Extract Values, Using gsd-tools
-
-### Community 267 - "Community 267"
-Cohesion: 0.33
-Nodes (5): Amend previous commit, Commit Message Patterns, Commit via CLI, Git Planning Commit, When to Skip
-
-### Community 268 - "Community 268"
-Cohesion: 0.33
-Nodes (5): Concept-to-file map, File map, Interactions worth knowing, MVP Concepts — index, Tests
-
-### Community 269 - "Community 269"
-Cohesion: 0.33
-Nodes (5): Chunked Mode Return Formats, Modes, outline-only, Resume Behaviour, single-plan
-
-### Community 270 - "Community 270"
-Cohesion: 0.33
-Nodes (5): Reviews Mode — Planner Reference, Step 1: Load REVIEWS.md, Step 2: Categorize Feedback, Step 3: Plan Fresh with Review Context, Step 4: Return
-
-### Community 271 - "Community 271"
-Cohesion: 0.33
-Nodes (5): Codebase scout — map selection table, No-maps fallback, Output (internal `<codebase_context>`), Phase-type → recommended maps, Single-read rule
+### Community 261 - "Community 261"
+Cohesion: 0.15
+Nodes (4): createClubSchema, updateClubSchema, ClubController, router
 
 ### Community 272 - "Community 272"
 Cohesion: 0.33
@@ -1533,25 +1295,13 @@ Nodes (3): Conversation, styles, UserInfo
 Cohesion: 0.33
 Nodes (4): Club, FriendItem, PendingRequest, styles
 
-### Community 274 - "Community 274"
-Cohesion: 0.33
-Nodes (5): Continuation, Debug Subagent Prompt Template, Placeholders, Template, Usage
-
-### Community 275 - "Community 275"
-Cohesion: 0.33
-Nodes (5): Continuation, Placeholders, Planner Subagent Prompt Template, Template, Usage
-
-### Community 276 - "Community 276"
-Cohesion: 0.33
-Nodes (5): File Template, Good Example, Guidelines, or, Research Template
-
 ### Community 277 - "Community 277"
 Cohesion: 0.40
 Nodes (5): api(), AppErrorShape, baseUrl(), { mockRegister, mockLogin, mockRefresh, mockLogout }, { mockVerifyAccessToken }
 
 ### Community 278 - "Community 278"
 Cohesion: 0.40
-Nodes (5): api(), authHeader, baseUrl(), { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockUpdate, mockDelete }, { mockVerifyAccessToken }
+Nodes (5): api(), authHeader, baseUrl(), { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockGetProjection, mockUpdate, mockDelete, mockDuplicate }, { mockVerifyAccessToken }
 
 ### Community 279 - "Community 279"
 Cohesion: 0.40
@@ -1560,10 +1310,6 @@ Nodes (5): api(), authHeader, baseUrl(), { mockSync }, { mockVerifyAccessToken }
 ### Community 280 - "Community 280"
 Cohesion: 0.40
 Nodes (5): api(), authHeader, baseUrl(), { mockCreate, mockUpdate, mockDelete, mockGetById, mockGetWeeklyView }, { mockVerifyAccessToken }
-
-### Community 281 - "Community 281"
-Cohesion: 0.33
-Nodes (6): 5.0. Research-Only Modifiers (`--view`, `--research`, prompt), 5.1. Standard Research Decision, 5. Handle Research, Handle Researcher Return, Research-Only Early Exit (`--research-phase`), Spawn gsd-phase-researcher
 
 ### Community 282 - "Community 282"
 Cohesion: 0.40
@@ -1593,10 +1339,6 @@ Nodes (5): Code Examples, Example 1: Route + Controller + Service Chain (Plan Cr
 Cohesion: 0.40
 Nodes (5): Phase Requirements → Test Map, Sampling Rate, Test Framework, Validation Architecture, Wave 0 Gaps
 
-### Community 289 - "Community 289"
-Cohesion: 0.40
-Nodes (4): full_maturity, minimal_decisive, standard, Tool Priority
-
 ### Community 291 - "Community 291"
 Cohesion: 0.40
 Nodes (5): Building the Community, **Initial Adoption**, **Marketing (Organic)**, **Sustainability**, **Target Users**
@@ -1609,85 +1351,25 @@ Nodes (5): **Community Channels**, **Contributing**, **GitHub Workflow**, Open S
 Cohesion: 0.40
 Nodes (5): Feature Priority, **Phase 1: MVP (Must Have)**, **Phase 2: Polish (Should Have)**, **Phase 3: Enhancements (Nice to Have)**, **Phase 4: Advanced (Future)**
 
-### Community 294 - "Community 294"
-Cohesion: 0.40
-Nodes (4): LIST subcommand, RESUME subcommand, RUN subcommand (default), STATUS subcommand
-
-### Community 295 - "Community 295"
-Cohesion: 0.40
-Nodes (4): Dev Context Profile, Focus Areas, Output Style, Verbosity
-
-### Community 296 - "Community 296"
-Cohesion: 0.40
-Nodes (4): Focus Areas, Output Style, Research Context Profile, Verbosity
-
-### Community 297 - "Community 297"
-Cohesion: 0.40
-Nodes (4): Focus Areas, Output Style, Review Context Profile, Verbosity
-
 ### Community 298 - "Community 298"
-Cohesion: 0.25
-Nodes (7): Findings, GSD Inbox Triage, Issue #1 — Bug (unclassified), Issue Classification, Notes, Recommendations, Summary
+Cohesion: 0.20
+Nodes (9): #4 — Bug — "Register form shows 'An unexpected error occurred' when submitting", Breakdown, Fix Applied, Gate Violations, GSD Inbox Triage, Issues, PRs, Report (+1 more)
 
 ### Community 299 - "Community 299"
 Cohesion: 0.40
 Nodes (5): GET /messages/conversations, GET /messages/:userId, Messages, POST /messages, PUT /messages/:id/read
-
-### Community 301 - "Community 301"
-Cohesion: 0.40
-Nodes (4): fs, INJECTION_PATTERNS, path, stdinTimeout
-
-### Community 302 - "Community 302"
-Cohesion: 0.40
-Nodes (4): --all mode — auto-select ALL gray areas, discuss interactively, Combination rules, Effect, Why this mode exists
-
-### Community 303 - "Community 303"
-Cohesion: 0.40
-Nodes (4): --analyze mode — trade-off tables before each question, Effect, Example, Sourcing the analysis
-
-### Community 304 - "Community 304"
-Cohesion: 0.40
-Nodes (4): --auto mode — fully autonomous discuss-phase, Combination rules, CRITICAL — Auto-mode pass cap, Effect across steps
-
-### Community 305 - "Community 305"
-Cohesion: 0.40
-Nodes (4): Conditional sections, CONTEXT.md template — for discuss-phase write_context step, Template body, Variable substitutions
 
 ### Community 306 - "Community 306"
 Cohesion: 0.50
 Nodes (4): api, ApiResponse, getToken(), request()
 
 ### Community 307 - "Community 307"
-Cohesion: 0.40
-Nodes (3): pageStyle, WeeklyData, WeeklyWorkout
+Cohesion: 0.16
+Nodes (17): BeginnerWorkoutForm(), BeginnerWorkoutFormData, BeginnerWorkoutFormProps, CheckInData, FormErrors, parseBoolean(), styles, PrescriptionSummary() (+9 more)
 
 ### Community 308 - "Community 308"
-Cohesion: 0.40
-Nodes (4): Milestones, Phases, Progress, Roadmap: Cadence
-
-### Community 309 - "Community 309"
-Cohesion: 0.40
-Nodes (4): Lookup Table, Model Profile Resolution, Resolution Pattern, Usage
-
-### Community 310 - "Community 310"
-Cohesion: 0.40
-Nodes (4): Canonical format, How it lands in PLAN.md, How it lands in ROADMAP.md, User Story Template (MVP Mode)
-
-### Community 311 - "Community 311"
-Cohesion: 0.40
-Nodes (4): Absolute-path guard — step 0b (#3099), cwd-drift sentinel — step 0a (#3097), Worktree branch check (run once at spawn-time), Worktree Path Safety
-
-### Community 312 - "Community 312"
-Cohesion: 0.40
-Nodes (4): Core, Dev dependencies, Stack Research Template, Supporting
-
-### Community 313 - "Community 313"
-Cohesion: 0.40
-Nodes (4): Example, File Template, Guidelines, Verification Report Template
-
-### Community 314 - "Community 314"
-Cohesion: 0.40
-Nodes (4): 1. Decisions, 2. Lessons, 3. Patterns, 4. Surprises
+Cohesion: 0.15
+Nodes (12): Milestones, Phase 10.1: Runner Depth Gap Closure (INSERTED), Phase 10: Runner Depth, Phase 11: Deployment Hardening, Phase 12: Ops & Observability, Phase 8: Test & CI Foundation ✅, Phase 9: Plan Engine v2 ✅, Phase Details (+4 more)
 
 ### Community 315 - "Community 315"
 Cohesion: 0.50
@@ -1704,18 +1386,6 @@ Nodes (4): Alternatives Considered, Core, Drizzle Kit (dev dependency), Standard
 ### Community 318 - "Community 318"
 Cohesion: 0.50
 Nodes (4): Primary (HIGH confidence), Secondary (MEDIUM confidence), Sources, Tertiary (LOW confidence)
-
-### Community 319 - "Community 319"
-Cohesion: 0.50
-Nodes (3): full_maturity, minimal_decisive, standard
-
-### Community 320 - "Community 320"
-Cohesion: 0.50
-Nodes (3): ESCALATE, GAPS FILLED, PARTIAL
-
-### Community 321 - "Community 321"
-Cohesion: 0.50
-Nodes (3): ESCALATE, OPEN_THREATS, SECURED
 
 ### Community 322 - "Community 322"
 Cohesion: 0.50
@@ -1745,42 +1415,6 @@ Nodes (4): Authentication, Base URL, Overview, Response Envelope
 Cohesion: 0.50
 Nodes (4): Comments, DELETE /workouts/:workoutLogId/comments/:id, GET /workouts/:workoutLogId/comments, POST /workouts/:workoutLogId/comments
 
-### Community 330 - "Community 330"
-Cohesion: 0.33
-Nodes (3): FeedController, router, FeedService
-
-### Community 331 - "Community 331"
-Cohesion: 0.50
-Nodes (3): fs, path, stdinTimeout
-
-### Community 332 - "Community 332"
-Cohesion: 0.50
-Nodes (3): fs, path, stdinTimeout
-
-### Community 333 - "Community 333"
-Cohesion: 0.50
-Nodes (3): auto_advance step (executed by the parent file), --chain mode — interactive discuss, then auto-advance, Effect
-
-### Community 334 - "Community 334"
-Cohesion: 0.50
-Nodes (3): Discussion Log Template, Format, Rules
-
-### Community 335 - "Community 335"
-Cohesion: 0.50
-Nodes (3): DISCUSSION-LOG.md template — for discuss-phase git_commit step, Purpose, Template body
-
-### Community 336 - "Community 336"
-Cohesion: 0.50
-Nodes (3): dependencies, @opencode-ai/plugin, type
-
-### Community 338 - "Community 338"
-Cohesion: 0.50
-Nodes (3): Behavioral Directives, Developer Preferences, Stack Preferences
-
-### Community 339 - "Community 339"
-Cohesion: 0.50
-Nodes (3): Initial Roadmap (v1.0 Greenfield), Milestone-Grouped Roadmap (After v1.0 Ships), Roadmap Template
-
 ### Community 340 - "Community 340"
 Cohesion: 0.67
 Nodes (3): api(), baseUrl(), { mockListAll, mockGetById }
@@ -1797,10 +1431,6 @@ Nodes (3): **Core Screens**, Mobile App Screens, **Optional Advanced Screens (Ph
 Cohesion: 0.67
 Nodes (3): **For Developers Who Want to Build This**, **For Users Who Want to Use This**, Getting Started
 
-### Community 371 - "Community 371"
-Cohesion: 0.67
-Nodes (3): 8.5.1 Outline Phase (outline-only mode, ~2 min), 8.5.2 Per-Plan Tasks (single-plan mode, ~3-5 min each), 8.5. Chunked Planning Mode
-
 ### Community 530 - "Community 530"
 Cohesion: 0.29
 Nodes (7): 1. Prerequisites, 2. Install dependencies, 3. Configure environment variables, 4. Run database migrations, 5. Seed plan templates, 6. Start the development server, Standard Setup (Native)
@@ -1809,49 +1439,33 @@ Nodes (7): 1. Prerequisites, 2. Install dependencies, 3. Configure environment v
 Cohesion: 0.33
 Nodes (6): Backup location, Backup Management, Backup via cron (recommended), Listing backups, Manual backup via admin API, Restoring a backup
 
-### Community 532 - "Community 532"
-Cohesion: 0.40
-Nodes (5): API Client, Component Architecture, Framework Stack, Route Structure, Web SPA Architecture
-
-### Community 533 - "Community 533"
-Cohesion: 0.40
-Nodes (5): Auth Flow Diagram, Authentication Flow, Refresh Token Rotation, Token Refresh on Mobile, Token Types
-
-### Community 534 - "Community 534"
-Cohesion: 0.40
-Nodes (5): Framework Stack, Mobile Architecture, Offline-First Architecture, Root Layout Responsibilities, Route Structure (Expo Router file-based)
-
 ### Community 535 - "Community 535"
 Cohesion: 0.40
 Nodes (5): Admin health endpoint, Admin log viewer, Docker health, Health endpoint (public), Monitoring
-
-### Community 536 - "Community 536"
-Cohesion: 0.40
-Nodes (5): Container exits immediately, Database connection refused, Migration errors, Permission errors for backups, Troubleshooting
 
 ### Community 537 - "Community 537"
 Cohesion: 0.50
 Nodes (4): Automatic initialisation, Database Setup, Migrations, Seed data
 
 ## Knowledge Gaps
-- **3460 isolated node(s):** `fs`, `path`, `{ execFileSync }`, `MANAGED_HOOKS`, `staleHooks` (+3455 more)
+- **2703 isolated node(s):** `name`, `private`, `version`, `description`, `license` (+2698 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Communities (530 total, 58 thin omitted)` connect `Community 121` to `Community 260`?**
+- **Why does `Communities (538 total, 58 thin omitted)` connect `Community 121` to `Community 260`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `db` connect `Community 18` to `Community 0`, `Community 129`, `Community 2`, `Community 75`, `Community 12`, `Community 112`, `Community 22`, `Community 23`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
-- **Why does `FriendController` connect `Community 64` to `Community 0`?**
-  _High betweenness centrality (0.001) - this node is a cross-community bridge._
-- **Why does `WorkoutLogService` connect `Community 75` to `Community 23`?**
-  _High betweenness centrality (0.001) - this node is a cross-community bridge._
-- **What connects `fs`, `path`, `{ execFileSync }` to the rest of the system?**
-  _3460 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `AppError` connect `Community 18` to `Community 0`, `Community 2`, `Community 75`, `Community 12`, `Community 171`, `Community 172`, `Community 112`, `Community 55`, `Community 23`, `Community 25`, `Community 186`?**
+  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+- **What connects `name`, `private`, `version` to the rest of the system?**
+  _2703 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.08665269042627533 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.034482758620689655 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.051490514905149054 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06620209059233449 - nodes in this community are weakly interconnected._
