@@ -78,14 +78,21 @@ export class CelebrationService {
         .orderBy(
           sql`${workoutLogs.durationMinutes}::numeric / NULLIF(${workoutLogs.distanceKm}::numeric, 0)`,
           workoutLogs.date,
-        )
-        .limit(2);
+          workoutLogs.id,
+        );
 
       // Improvement only: a first-ever bucket record is not a celebration.
-      if (rows.length < 2) continue;
+      const best = rows[0];
+      if (!best || best.distanceKm === null) continue;
 
-      const best = rows[0]!;
-      if (best.distanceKm === null) continue;
+      const pace = (row: (typeof rows)[number]) =>
+        Number(row.durationMinutes) / Number(row.distanceKm);
+      // Only a slower, earlier run proves this is an improvement rather than a first record.
+      const priorInferior = rows.slice(1).find(
+        (row) => pace(row) > pace(best)
+          && (row.date < best.date || (row.date === best.date && row.id < best.id)),
+      );
+      if (!priorInferior) continue;
 
       const seconds = Math.round(Number(best.durationMinutes) * 60);
       const paceSeconds = Math.round(seconds / Number(best.distanceKm));

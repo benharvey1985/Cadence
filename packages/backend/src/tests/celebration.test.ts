@@ -104,6 +104,30 @@ describe('CelebrationService', () => {
       expect(pending).toEqual([]);
     });
 
+    it('does not celebrate when the fastest log is also the earliest', async () => {
+      const inserted: unknown[] = [];
+      const conflicts: unknown[] = [];
+      mockInsert.mockImplementation(() => insertChain(inserted, conflicts));
+      // Fast first run, slower later run: the bucket's best beat nothing.
+      queueSync([[best5k, { ...previous5k, id: 'log-slower-later', durationMinutes: 27, date: '2026-08-01' }], [], [], []]);
+
+      await CelebrationService.syncCelebrations('user-1', '2026-08-02');
+
+      expect(inserted).toHaveLength(0);
+    });
+
+    it('does not celebrate an equal-pace run on an earlier date', async () => {
+      const inserted: unknown[] = [];
+      const conflicts: unknown[] = [];
+      mockInsert.mockImplementation(() => insertChain(inserted, conflicts));
+      const tiedEarlier = { ...previous5k, id: 'log-tied-earlier', distanceKm: '5.00', durationMinutes: 24.2, date: '2026-06-01' };
+      queueSync([[best5k, tiedEarlier], [], [], []]);
+
+      await CelebrationService.syncCelebrations('user-1', '2026-07-11');
+
+      expect(inserted).toHaveLength(0);
+    });
+
     it('inserts an improvement celebration keyed by the winning log', async () => {
       const inserted: any[] = [];
       const conflicts: unknown[] = [];
