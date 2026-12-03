@@ -17,14 +17,14 @@ progress:
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plans 01-03 complete)
+**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 and 11 complete; Phase 12 next
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — Phases 8-10.1 complete, Phase 11 next · MIT license
+**Milestone:** v1.1 Hardening & Depth — Phases 8-11 complete, Phase 12 next · MIT license
 
 ### Key Constraints
 
@@ -42,17 +42,17 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-03
 
-Progress: [██████████] 100%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
 | **v1.1 requirements** | 14/14 mapped to phases |
-| **v1.1 phases completed** | 3/5 |
-| **v1.1 phases planned** | 2/5 |
-| **Plans completed (v1.1)** | 14 |
-| **Plans created (v1.1)** | 14 |
+| **v1.1 phases completed** | 5/6 |
+| **v1.1 phases planned** | 1/6 |
+| **Plans completed (v1.1)** | 19 |
+| **Plans created (v1.1)** | 19 |
 | **Tests passing (v1.0 baseline)** | 229 |
 | **Source files** | 166 |
 | Phase 10 P01 | 6min | 4 tasks | 10 files |
@@ -63,7 +63,6 @@ Progress: [██████████] 100%
 | Phase 10.1 P01 | 4min | 3 tasks | 8 files |
 | Phase 11 P01 | 3min | 2 tasks | 4 files |
 | Phase 11 P02 | 2min | 2 tasks | 6 files |
-| Phase 11 P03 | 6min | 2 tasks | 4 files |
 | Phase 11 P03 | 6min | 2 tasks | 4 files |
 | Phase 11 P04 | 9min | 2 tasks | 1 files |
 
