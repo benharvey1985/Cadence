@@ -101,7 +101,12 @@ jobs:
       - run: npm ci --frozen-lockfile
       # migration.integration covers fresh/legacy/adoption/drift/no-op;
       # restore.integration runs the exact restore SQL against the same PG17.
-      - run: RUN_DB_TESTS=1 DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test cd packages/backend && npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts
+      # Step-level env survives the `cd`; an inline `VAR=... cd ...` prefix would
+      # bind to `cd` only and leave vitest without RUN_DB_TESTS (#verify-12).
+      - run: cd packages/backend && npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts
+        env:
+          RUN_DB_TESTS: '1'
+          DATABASE_URL: postgres://cadence_test:cadence_test@localhost:5432/cadence_test
 
   production-image-smoke:
     name: Production image migration smoke
