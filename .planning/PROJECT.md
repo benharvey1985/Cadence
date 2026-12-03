@@ -59,12 +59,14 @@ Runners can create a training plan, log their workouts, and see their progress �
 - ✓ **RUN-03**: User sees in-app celebrations on PR / streak milestones — Phase 10
 - ✓ **HARD-01**: Production image uses multi-stage Alpine stages with production-only dependencies — Phase 11
 - ✓ **HARD-02**: Compose health checks gate dependent startup and surface unhealthy services — Phase 11
+- ✓ **OPS-01**: Admin can restore the database from a selected backup, and the app serves restored data — Phase 12
+- ✓ **OPS-02**: Upgrade/migration path is documented and automated for fresh, legacy, adoption, and no-op runs — Phase 12
+- ✓ **OPS-03**: Self-hosters can read a health/metrics endpoint with DB, process, and request signals, plus structured logs — Phase 12
 
 ### Active
 
 - HARD-03..05: CI, test-coverage, and verification hardening
 - ENG-01..03: Advanced templates, adaptive/injury-aware progression, race-day pacing
-- OPS-01..03: Restore, upgrade path, observability
 
 ### Out of Scope
 
@@ -128,4 +130,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-12-03 — Phase 11 (Deployment Hardening) complete*
+*Last updated: 2026-12-03 — Phase 12 (Ops & Observability) complete — v1.1 milestone complete*
