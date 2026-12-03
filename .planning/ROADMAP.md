@@ -36,45 +36,58 @@
 ## Phase Details
 
 ### Phase 8: Test & CI Foundation ✅
+
 **Goal**: The test suite is trustworthy enough to build the rest of the milestone on — it completes locally and in CI, covers the plan duplicate endpoint at HTTP level, and every phase leaves a verification report.
 **Depends on**: Nothing (first v1.1 phase; builds on v1.0 codebase)
 **Requirements**: HARD-03, HARD-04, HARD-05
 **Success Criteria** (what must be TRUE):
+
   1. The full backend test suite runs to completion locally and in CI without timing out or hanging.
   2. The plan duplicate endpoint has HTTP-level integration tests covering success, unauthenticated access, and non-owner access.
   3. Each completed phase directory contains a verification report produced by the standard workflow.
   4. CI fails visibly and blocks merge when the suite or a verification check fails.
+
 **Plans**: 3 plans in 2 waves ✅
+
 - **Wave 1**: 08-01 (fix test suite timeout/duplicates) ✅, 08-02 (duplicate endpoint HTTP tests) ✅
 - **Wave 2**: 08-03 (verification reports + CI gate) ✅
+
 **Completed**: 2026-12-01
 
 ### Phase 9: Plan Engine v2 ✅
+
 **Goal**: Runners get deeper, more realistic plans — intermediate/advanced options, adaptation that respects missed workouts and injury signals, and race-day pacing guidance.
 **Depends on**: Phase 8 (reliable tests for engine changes)
 **Requirements**: ENG-01, ENG-02, ENG-03
 **Success Criteria** (what must be TRUE):
+
   1. User can choose intermediate and advanced plan templates in addition to the existing beginner templates, and generated plans reflect the selected level.
   2. Missed workouts and reported injury/pain signals adjust the upcoming schedule without auto-advancing progression.
   3. Generated plans include race-day pacing guidance derived from the plan's target pace.
   4. Existing beginner 5K generation and safety-lock behavior still pass their regression tests.
+
 **Plans**: 6 plans in 4 waves ✅
+
 - **Wave 1**: 09-01 (template configs, types, seed data) ✅, 09-02 (pacing service) ✅
 - **Wave 2**: 09-03 (intermediate generator + dispatch) ✅, 09-04 (advanced generator + dispatch) ✅
 - **Wave 3**: 09-05 (recommendation engine extension for all tiers) ✅
 - **Wave 4**: 09-06 (integration: pacing attachment, regeneration preservation, full regression suite) ✅
+
 **UI hint**: yes
 **Completed**: 2026-12-01
 
 ### Phase 10: Runner Depth
+
 **Goal**: Runners can aim at a concrete race time, share plans with each other, and get visible recognition when they hit personal records or streak milestones.
 **Depends on**: Phase 9 (pacing/target pace foundation and adapted schedules)
 **Requirements**: RUN-01, RUN-02, RUN-03
 **Success Criteria** (what must be TRUE):
+
   1. User can set a target race time and see projected finish time compared with that target.
   2. User can share a training plan with another user, producing an independent copy owned by the recipient.
   3. User sees an in-app celebration when a personal record or running-streak milestone is reached.
   4. Sharing a plan never mutates the source plan, and a milestone celebration fires once per milestone.
+
 **Plans**: 5 plans in 4 waves (10-01 through 10-05 complete)
 **UI hint**: yes
 
@@ -84,40 +97,57 @@
 **Requirements**: RUN-01, RUN-02, RUN-03
 **Depends on:** Phase 10
 **Success Criteria** (what must be TRUE):
+
   1. A first-ever bucket time is not celebrated; a later faster run is celebrated exactly once.
   2. Sharing to a case-variant email reaches the intended account or fails loudly; it never silently picks a different one.
   3. A shared copy targets the same race date as its source, and re-sharing the same plan does not create a second copy.
   4. A target race time can be cleared, and the Plans page has no duplicate share-panel ids.
+
 **Plans:** 1/1 plans complete
 
 Plans:
+
 - [x] 10.1-01-PLAN.md — PR semantics, share identity/date/idempotency, clearable target time, share-panel DOM ids
 
 ### Phase 11: Deployment Hardening
+
 **Goal**: Self-hosters get production images containing only production dependencies and a Compose stack whose health checks gate dependent startup.
 **Depends on**: Phase 8 (CI can validate image and compose behavior)
 **Requirements**: HARD-01, HARD-02
 **Success Criteria** (what must be TRUE):
+
   1. Production images are built from multi-stage Alpine stages and contain only production dependencies.
   2. Docker Compose health checks gate dependent service startup, so backend/web do not start against an unhealthy database.
   3. An unhealthy service is surfaced as unhealthy rather than silently running.
   4. The production container runs as a non-root user and its health endpoint responds.
+
 **Plans:** 4 plans in 3 waves
 Plans:
+**Wave 1**
+
 - [ ] 11-01-PLAN.md — readiness 200/503 contract and pool error survival (HARD-02)
 - [ ] 11-02-PLAN.md — four-stage image with SPA, prod-only deps, pg_dump, BACKUP_DIR (HARD-01)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 11-03-PLAN.md — compose dev profile, backup volume, operator docs (HARD-02)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 11-04-PLAN.md — CI image boot, readiness, and compose contract (HARD-01, HARD-02)
 
 ### Phase 12: Ops & Observability
+
 **Goal**: Self-hosters can recover from backups, upgrade between releases safely, and monitor the running system without external services.
 **Depends on**: Phase 11 (deployment surfaces and health checks in place)
 **Requirements**: OPS-01, OPS-02, OPS-03
 **Success Criteria** (what must be TRUE):
+
   1. Admin can restore the database from a selected backup, and the app serves restored data afterward.
   2. The upgrade/migration path between releases is documented and automated, covering fresh, legacy, adoption, and no-op runs.
   3. Self-hosters can read a health/metrics endpoint exposing database, process, and request signals, with structured logs.
   4. Restore rejects a missing or invalid backup with a clear error and leaves the current database untouched.
+
 **Plans**: TBD
 **UI hint**: yes
 
