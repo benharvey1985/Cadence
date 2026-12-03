@@ -31,7 +31,7 @@
 - [x] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations (5 plans, 4 waves — complete) (completed 2026-12-02)
 - [x] **Phase 10.1: Runner Depth Gap Closure** - PR improvement semantics, case-safe idempotent sharing with preserved race date, clearable target time (1/1 plan) — completed 2026-12-03
 - [x] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating (completed 2026-12-03)
-- [ ] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs
+- [x] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs (completed 2026-12-03)
 
 ## Phase Details
 
@@ -148,7 +148,7 @@ Plans:
   3. Self-hosters can read a health/metrics endpoint exposing database, process, and request signals, with structured logs.
   4. Restore rejects a missing or invalid backup with a clear error and leaves the current database untouched.
 
-**Plans:** 7/7 plans executed across 4 waves
+**Plans:** 7/7 plans complete across 4 waves
 
 Plans:
 **Wave 1**
@@ -191,7 +191,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
 | 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
-| 12 — Ops & Observability | v1.1 | 7/7 | In Progress | - |
+| 12 — Ops & Observability | v1.1 | 7/7 | Complete    | 2026-12-03 |
 
 ---
 

@@ -66,13 +66,13 @@
     {
       "number": "12",
       "name": "Ops & Observability",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 6 of 6 · 83% · ready to verify"
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-12-03T19:28:12.965Z"
+  "updated_at": "2026-12-03T23:41:40.255Z"
 }
