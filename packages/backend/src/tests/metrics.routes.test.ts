@@ -72,6 +72,26 @@ describe('GET /api/metrics', () => {
     expect(body.data.http.requests).toBeGreaterThanOrEqual(1);
   });
 
+  it('feeds the DB probe signal from the /api/health probe, not a second query', async () => {
+    const before = (await (await fetch(`http://localhost:${port}/api/metrics`)).json()).data.db.probe;
+    expect(before.lastCheckedAt).toBe('');
+
+    await fetch(`http://localhost:${port}/api/health`);
+    const after = (await (await fetch(`http://localhost:${port}/api/metrics`)).json()).data.db.probe;
+
+    expect(after.lastCheckedAt).not.toBe('');
+    expect(Number.isNaN(Date.parse(after.lastCheckedAt))).toBe(false);
+    expect(after.ok).toBe(true);
+    expect(after.lastLatencyMs).toBeGreaterThanOrEqual(0);
+
+    dbExecute.mockRejectedValueOnce(new Error('db down'));
+    await fetch(`http://localhost:${port}/api/health`);
+    const failed = (await (await fetch(`http://localhost:${port}/api/metrics`)).json()).data.db.probe;
+
+    expect(failed.ok).toBe(false);
+    expect(failed.failures).toBeGreaterThanOrEqual(1);
+  });
+
   it('counts itself out of the request total', async () => {
     const first = await (await fetch(`http://localhost:${port}/api/metrics`)).json();
     await new Promise((resolve) => setTimeout(resolve, 20));
