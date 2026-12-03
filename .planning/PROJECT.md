@@ -57,10 +57,12 @@ Runners can create a training plan, log their workouts, and see their progress �
 - ✓ **RUN-01**: User can set a target race time and see projected finish time compared with the target — Phase 10
 - ✓ **RUN-02**: User can share a training plan with another user as an independent paused copy — Phase 10
 - ✓ **RUN-03**: User sees in-app celebrations on PR / streak milestones — Phase 10
+- ✓ **HARD-01**: Production image uses multi-stage Alpine stages with production-only dependencies — Phase 11
+- ✓ **HARD-02**: Compose health checks gate dependent startup and surface unhealthy services — Phase 11
 
 ### Active
 
-- HARD-01..05: Deployment, CI, and verification hardening
+- HARD-03..05: CI, test-coverage, and verification hardening
 - ENG-01..03: Advanced templates, adaptive/injury-aware progression, race-day pacing
 - OPS-01..03: Restore, upgrade path, observability
 
@@ -126,4 +128,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-12-02 — Phase 10 (Runner Depth) complete*
+*Last updated: 2026-12-03 — Phase 11 (Deployment Hardening) complete*

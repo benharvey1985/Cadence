@@ -169,7 +169,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
-| 11 — Deployment Hardening | v1.1 | 4/4 | Complete   | 2026-12-03 |
+| 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
 ---
