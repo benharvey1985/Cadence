@@ -4,31 +4,31 @@ milestone: v1.1
 milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
-status: executing
-stopped_at: Completed 12-05-PLAN.md
-last_updated: "2026-12-03T19:24:09.500Z"
+status: verifying
+stopped_at: Completed 12-07-PLAN.md
+last_updated: "2026-12-03T19:28:17.385Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 12 execution started
-state_head: b6fc627e9042a7067522db548a4f12543fd30ce8
+last_activity_desc: Phase 12 execution complete (7/7 plans)
+state_head: 9fc4985f2ae74d530bec23ec455a0035cf79084c
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 25
+  completed_plans: 26
   percent: 83
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 and 11 complete; Phase 12 next
+**Current state:** v1.1 milestone — Phases 8–11 complete; Phase 12 all 7 plans executed, awaiting verification
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — Phases 8-11 complete, Phase 12 next · MIT license
+**Milestone:** v1.1 Hardening & Depth — Phases 8–11 complete; Phase 12 executed · MIT license
 
 ### Key Constraints
 
@@ -41,10 +41,10 @@ progress:
 
 ## Current Position
 
-Phase: 12 (Ops & Observability) — EXECUTING
+Phase: 12 (Ops & Observability) — EXECUTED
 Plan: 7 of 7
-Status: Ready to execute
-Last activity: 2026-12-03 — Phase 12 execution started
+Status: Phase complete — ready for verification
+Last activity: 2026-12-03 — Phase 12 execution complete (7/7 plans)
 
 Progress: [████████░░] 83%
 
@@ -55,8 +55,8 @@ Progress: [████████░░] 83%
 | **v1.1 requirements** | 14/14 mapped to phases |
 | **v1.1 phases completed** | 5/6 |
 | **v1.1 phases planned** | 1/6 |
-| **Plans completed (v1.1)** | 19 |
-| **Plans created (v1.1)** | 19 |
+| **Plans completed (v1.1)** | 26 |
+| **Plans created (v1.1)** | 26 |
 | **Tests passing (v1.0 baseline)** | 229 |
 | **Source files** | 166 |
 | Phase 10 P01 | 6min | 4 tasks | 10 files |
@@ -79,6 +79,7 @@ Progress: [████████░░] 83%
 | Phase 12 P02 | 4 min | 3 tasks | 9 files |
 | Phase 12 P06 | 2 min | 2 tasks | 3 files |
 | Phase 12 P05 | 6min | 3 tasks | 7 files |
+| Phase 12 P07 | 2 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -122,32 +123,32 @@ None.
 | Mobile timer/stopwatch not implemented | MOB-02 (scope drift) | Low | v1.2 |
 | Verification reports not generated | Workflow gap | Resolved | Phase 8 (backfilled 2026-12-02; CI gate now requires reports for executed phases) |
 | Compose backend/web health gating incomplete | DOCKER health checks | Medium | Phase 11 |
-| Backup restore path not implemented | ADMIN-03 follow-on | Medium | Phase 12 |
+| Backup restore path not implemented | ADMIN-03 follow-on | Medium | Resolved — Phase 12 (`scripts/restore.sh` + prepare flow) |
 
 ---
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T19:24:09.309Z
-**Stopped at:** Completed 12-05-PLAN.md
+**Last session:** 2026-12-03T19:28:17.187Z
+**Stopped at:** Completed 12-07-PLAN.md
 **Resume file:** None
 
 ### Current Focus
 
-Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness signal, the single production image builds the SPA, and Compose now runs db + backend by default with `web` behind the `dev` profile, `cadence_backups` at `BACKUP_DIR`, and docs matching the shipped topology.
+Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts/upgrade.sh` with `.upgrade-state.json`, public `/api/metrics`, health `mode`, pino dual-write/rotation, and docs that name exactly those commands. All 7 plans have summaries; next is verification.
 
 ### Next Actions
 
-1. Execute the remaining Phase 12 plans (12-02 metrics next, then 04-07)
-2. Verify Phase 12 (`/gsd-verify-work 12`) once all plans have summaries
+1. Verify Phase 12 (`/gsd-verify-work 12`) — plans are executed but no `12-VERIFICATION.md` exists yet
+2. Then the v1.1 milestone audit/ship path
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/Desktop - Ben’s Mac mini/CodeProjects/Testing/Cadence`
-- Backend tests: `cd packages/backend && npx vitest run` (515 passed / 49 skipped)
+- Backend tests: `cd packages/backend && npx vitest run` (584 passed / 52 skipped)
 - Migration matrix: `RUN_DB_TESTS=1 npx vitest run src/tests/migration.integration.test.ts` (PG17 via `cadence-db-1`)
 - Web verification: `npm run typecheck -w packages/web && npm run build -w packages/web`
-- Date: 2026-12-02
+- Date: 2026-12-03
 
 ---
 
@@ -169,3 +170,6 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 - [Phase 12]: upgrade.sh recreates with 'compose up -d --no-deps --no-build backend' because plain up would build the missing image, violating D-10; a missing image fails loudly instead of compiling a dirty tree
 - [Phase 12]: The committed previous-release fixture is generated with pg_dump --restrict-key=cadencefixture plus fixed seed timestamps, so two regenerations are byte-identical; the generator receives MIGRATIONS_FOLDER from its wrapper and CI runs psql from the built image for \restrict support
 - [Phase 12]: upgrade.sh writes .upgrade-state.json (gitignored, path overridable via UPGRADE_STATE_FILE for tests) with image digest, backup filename and timestamp, and prints restore.sh rollback steps; CI proves the old dump migrates to ledger=5 with the seeded plan intact, then boots to health+SPA
+- [Phase 12]: Docs preserve the #safe-cutover anchor; the manual sequence became the script's numbered contract plus rollback
+- [Phase 12]: Restore docs state the read-error window as a limit: maintenance blocks writes but the apply holds ACCESS EXCLUSIVE and terminates other backends
+- [Phase 12]: Restore/upgrade exit codes documented from the script headers (2/3/4/5/6/7 and 2/4/5/6/7/8)

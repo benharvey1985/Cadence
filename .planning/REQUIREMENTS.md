@@ -29,9 +29,9 @@ Requirements for the Hardening & Depth milestone. Each maps to exactly one roadm
 
 ### Ops & Deployment
 
-- [ ] **OPS-01**: Admin can restore the database from a selected backup
-- [ ] **OPS-02**: The project documents and automates an upgrade/migration path between releases
-- [ ] **OPS-03**: Self-hosters can monitor health via a health/metrics endpoint and structured logs
+- [x] **OPS-01**: Admin can restore the database from a selected backup
+- [x] **OPS-02**: The project documents and automates an upgrade/migration path between releases
+- [x] **OPS-03**: Self-hosters can monitor health via a health/metrics endpoint and structured logs
 
 ## v2 Requirements
 
@@ -79,9 +79,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENG-01 | Phase 9 | Pending |
 | ENG-02 | Phase 9 | Pending |
 | ENG-03 | Phase 9 | Pending |
-| OPS-01 | Phase 12 | Pending |
-| OPS-02 | Phase 12 | Pending |
-| OPS-03 | Phase 12 | Pending |
+| OPS-01 | Phase 12 | Complete |
+| OPS-02 | Phase 12 | Complete |
+| OPS-03 | Phase 12 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 14 total

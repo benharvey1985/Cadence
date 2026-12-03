@@ -148,7 +148,7 @@ Plans:
   3. Self-hosters can read a health/metrics endpoint exposing database, process, and request signals, with structured logs.
   4. Restore rejects a missing or invalid backup with a clear error and leaves the current database untouched.
 
-**Plans:** 6/7 plans executed across 4 waves
+**Plans:** 7/7 plans executed across 4 waves
 
 Plans:
 **Wave 1**
@@ -168,7 +168,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 12-07-PLAN.md — rewrite restore/upgrade/monitoring docs and config tables (OPS-01, OPS-02, OPS-03)
+- [x] 12-07-PLAN.md — rewrite restore/upgrade/monitoring docs and config tables (OPS-01, OPS-02, OPS-03)
 
 **UI hint**: yes
 
@@ -191,7 +191,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
 | 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
-| 12 — Ops & Observability | v1.1 | 6/7 | In Progress | - |
+| 12 — Ops & Observability | v1.1 | 7/7 | In Progress | - |
 
 ---
 
