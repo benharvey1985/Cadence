@@ -126,6 +126,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build production image
         run: docker build --tag cadence-backend:ci .
+      # HARD-01: the runtime image must be backend-only (no react/vite/typescript),
+      # carry the built SPA and pg_dump, omit .env, and run as UID 1001.
+      - name: Image contents (HARD-01)
+        run: |
+          docker run --rm cadence-backend:ci sh -ec '
+            test ! -d node_modules/react
+            test ! -d node_modules/vite
+            test ! -d node_modules/typescript
+            test -d packages/web/dist
+            test ! -f .env
+            pg_dump --version
+            test "$(id -u)" = "1001"'
       - name: Run compiled migration with only DATABASE_URL
         # No source bind mount and no development dependencies: this exercises
         # the same packaged script operators run from a one-off container.
