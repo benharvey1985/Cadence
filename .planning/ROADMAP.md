@@ -30,7 +30,7 @@
 - [x] **Phase 9: Plan Engine v2** - Advanced templates, injury/missed-workout-aware adaptation, and race-day pacing (6/6 plans) — completed 2026-12-01
 - [x] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations (5 plans, 4 waves — complete) (completed 2026-12-02)
 - [x] **Phase 10.1: Runner Depth Gap Closure** - PR improvement semantics, case-safe idempotent sharing with preserved race date, clearable target time (1/1 plan) — completed 2026-12-03
-- [ ] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating
+- [x] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating (completed 2026-12-03)
 - [ ] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs
 
 ## Phase Details
@@ -121,7 +121,7 @@ Plans:
   3. An unhealthy service is surfaced as unhealthy rather than silently running.
   4. The production container runs as a non-root user and its health endpoint responds.
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 Plans:
 **Wave 1**
 
@@ -134,7 +134,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 11-04-PLAN.md — CI image boot, readiness, and compose contract (HARD-01, HARD-02)
+- [x] 11-04-PLAN.md — CI image boot, readiness, and compose contract (HARD-01, HARD-02)
 
 ### Phase 12: Ops & Observability
 
@@ -169,7 +169,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
-| 11 — Deployment Hardening | v1.1 | 3/4 | In Progress|  |
+| 11 — Deployment Hardening | v1.1 | 4/4 | Complete   | 2026-12-03 |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
 ---

@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
-status: executing
-stopped_at: Completed 11-03-PLAN.md
-last_updated: "2026-12-03T14:01:49.179Z"
+status: verifying
+stopped_at: Completed 11-04-PLAN.md
+last_updated: "2026-12-03T14:11:46.841Z"
 last_activity: 2026-12-03
 progress:
   total_phases: 6
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 19
-  completed_plans: 18
-  percent: 67
+  completed_plans: 19
+  percent: 83
 ---
 
 # STATE: Cadence
@@ -37,12 +37,12 @@ progress:
 
 ## Current Position
 
-Phase: 11 (deployment-hardening) — EXECUTING
+Phase: 11 (deployment-hardening) — COMPLETE, awaiting verification
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-03
 
-Progress: [██████████] 95%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -65,6 +65,7 @@ Progress: [██████████] 95%
 | Phase 11 P02 | 2min | 2 tasks | 6 files |
 | Phase 11 P03 | 6min | 2 tasks | 4 files |
 | Phase 11 P03 | 6min | 2 tasks | 4 files |
+| Phase 11 P04 | 9min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,8 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 10.1]: `targetRaceTime: null` clears the stored target; `undefined` still means unchanged (WR-05)
 - [Phase 11]: `/api/health` returns 503 with `data.status: "degraded"` when the DB probe fails — a readiness body, not an `AppError`, so the image HEALTHCHECK (`r.ok`) now fails for real while the `{data,error}` envelope stays intact
 - [Phase 11]: The pg pool registers an `'error'` listener that logs `logger.error({err}, 'idle database client error')`; without it a Postgres restart kills the process before a 503 can be served
+- [Phase 11]: `web` is `profiles: [dev]` so `docker compose up` starts only db + backend; backend keeps the db `service_healthy` gate and deliberately has no compose healthcheck, leaving the image HEALTHCHECK as the single health source
+- [Phase 11]: CI extends the existing `production-image-smoke` job (id/name unchanged) with image-content assertions, a 200/connected boot plus SPA plus UID 1001, a dead-DB 503/error container that still serves the SPA, and compose-contract assertions against `docker compose --profile dev config --format json`
 - [Phase 11]: `prod-deps` copies only root + backend `package.json` so `--omit=dev` yields a 36.4 MB backend-only tree instead of 114 MB with React
 - [Phase 11]: `BACKUP_DIR` is read from the validated `env` object, not `process.env`, so a bad value fails at startup (ASVS V5) rather than at backup time
 - [Phase 11]: The image builds the web SPA in `builder` and ships `packages/web/dist` at the path `app.ts` resolves, keeping production a single container
@@ -112,8 +115,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T14:01:14Z
-**Stopped at:** Completed 11-03-PLAN.md
+**Last session:** 2026-12-03T14:11:40.851Z
+**Stopped at:** Completed 11-04-PLAN.md
 **Resume file:** None
 
 ### Current Focus
