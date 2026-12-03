@@ -274,119 +274,202 @@ volume, not on the host.
 
 ### Restoring a backup
 
-```bash
-# Stop the application (keep the database running)
-docker compose stop backend
+The API **prepares** a restore; it never drops the live schema. Applying a backup
+is done by one script, `scripts/restore.sh`, so the command the admin UI shows and
+the command the docs describe cannot drift.
 
-# Drop and recreate the database, then restore
-docker compose exec -T db psql -U cadence -d cadence -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-docker compose exec -T db psql -U cadence -d cadence < /path/to/backup.sql
+1. Prepare the restore. In the admin **Backups** page choose **Prepare restore**,
+   or call the endpoint directly with the backup's filename:
 
-# Restart the application
-docker compose start backend
-```
+   ```bash
+   curl -X POST http://localhost:3000/api/admin/restore/prepare \
+     -H "Authorization: Bearer <admin-token>" \
+     -H "Content-Type: application/json" \
+     -d '{"filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql"}'
+   ```
+
+   ```json
+   {"data":{"command":"./scripts/restore.sh cadence-backup-2026-12-03T19-00-00-000Z.sql","filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql","backup":{"sizeBytes":20480,"createdAt":"2026-12-03T19:00:00.000Z"},"mode":"maintenance"},"error":null}
+   ```
+
+   Preparing validates the file — it must resolve inside `BACKUP_DIR`, be
+   non-empty, and carry both the `PostgreSQL database dump` banner and the
+   trailing `PostgreSQL database dump complete` sentinel — and then puts the
+   application in **maintenance mode**: `POST`/`PUT`/`PATCH`/`DELETE` return
+   `503 MAINTENANCE`, reads before the apply keep working, and `/api/health`
+   reports `"mode": "maintenance"`. A validation failure returns
+   `400 RESTORE_INVALID` (or `404 RESTORE_NOT_FOUND`) and changes no state.
+
+2. Run the returned command from the repository root and type the exact filename
+   at the prompt:
+
+   ```bash
+   ./scripts/restore.sh cadence-backup-2026-12-03T19-00-00-000Z.sql
+   ```
+
+   There is no `--yes` flag. The script prints the backup's size and mtime and the
+   newest workout in the live database, and warns when that workout is newer than
+   the backup — those rows will be lost.
+
+What the script guarantees:
+
+- **A pre-restore snapshot first.** It dumps the current database to
+  `BACKUP_DIR/cadence-backup-prerestore-<UTC>.sql` and aborts if that dump fails
+  or is empty. That file is the undo path and appears in the admin backup list.
+- **One transaction.** It terminates other client backends, then runs
+  `DROP SCHEMA public CASCADE; DROP SCHEMA drizzle CASCADE; CREATE SCHEMA public;`
+  and the dump inside `psql --single-transaction -v ON_ERROR_STOP=1`, with a 30 s
+  lock timeout. Any error rolls the whole restore back; the database is unchanged.
+- **Maintenance until restart.** The in-memory flag is not cleared by the script.
+  Restart the backend after a successful restore to return to normal mode.
+- **A post-restore check.** It requires a non-empty `users` table and a `2xx`
+  `/api/health`, and tells you when the restored ledger is older than the image's
+  migrations — apply them with `db:migrate:prod` before serving traffic.
+
+Limits, stated plainly:
+
+- Only files inside the `BACKUP_DIR` volume are restorable. A dump elsewhere on
+  the host must be copied into the volume first.
+- Reads can fail for the seconds the apply holds the schema lock: the restore
+  terminates other backends and takes `ACCESS EXCLUSIVE` while it drops and
+  recreates the schema. Maintenance mode blocks writes, not that brief window.
+- Directory-format (`pg_dump -Fd`) and compressed dumps are rejected; restore
+  needs a plain SQL file.
+- A backup older than the running image restores an older ledger. Follow the
+  printed `db:migrate:prod` hint before serving traffic.
+
+Restore exit codes:
+
+| Code | Meaning |
+|---|---|
+| `2` | Usage error, or a filename containing `/`, `.`, or `..` |
+| `3` | Backup validation failed (missing, empty, not a plain dump, truncated) |
+| `4` | Pre-restore snapshot failed or is empty; metadata could not be read |
+| `5` | Typed confirmation did not match the filename |
+| `6` | `psql` failed; the transaction was rolled back |
+| `7` | Post-restore check failed (empty `users`, unhealthy probe) |
 
 ## Updating
 
 ### Safe cutover
 
-Use this sequence for every schema update. It deliberately keeps the old backend from running migrations and ensures the schema command comes from the new image.
+`scripts/upgrade.sh` automates the risky part of a release: a verified pre-upgrade
+backup, a migration from the supplied image in a one-off container, a recreate of
+only the backend, and a readiness poll. Run it from the repository root after the
+new image is available locally:
 
-1. Pull the release and build the new backend image while the old backend is still running:
+```bash
+# If you build from source, build first; the script never pulls or builds (D-10).
+docker compose build backend
 
-   ```bash
-   git pull
-   docker compose build --no-cache backend
-   ```
+./scripts/upgrade.sh
+```
 
-2. Start only PostgreSQL; do not start or recreate the backend:
+The script performs, in order:
 
-   ```bash
-   docker compose up -d --no-deps db
-   docker compose ps db
-   ```
-
-3. Take and verify a SQL backup before stopping the application:
-
-   ```bash
-   backup_file="cadence-backup-$(date +%Y%m%d-%H%M%S).sql"
-   docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup_file"
-   test -s "$backup_file"
-   ```
-
-   Keep this file off-host or otherwise protected. For adoption, confirm that the backup is complete and restorable before using `--confirm-backup`; that flag does not create or validate a backup.
-
-4. Stop the backend, web container, and all other database writers:
-
-   ```bash
-   docker compose stop backend web
-   ```
-
-   Also stop cron jobs, workers, scripts, or external services that can write to PostgreSQL. Keep the `db` service running.
-
-5. Classify the database. Run this query against the running database:
-
-   ```bash
-   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
-   WITH app_tables AS (
-     SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-   ), ledger AS (
-     SELECT to_regclass('drizzle.__drizzle_migrations') AS drizzle_ledger
-   )
-   SELECT CASE
-     WHEN NOT EXISTS (SELECT 1 FROM app_tables)
-      AND (SELECT drizzle_ledger IS NULL FROM ledger)
-       THEN 'fresh'
-     WHEN (SELECT drizzle_ledger IS NOT NULL FROM ledger)
-       THEN 'managed'
-     WHEN (SELECT array_agg(tablename ORDER BY tablename COLLATE "C") FROM app_tables) = ARRAY[
-       'activity_entries', 'club_members', 'clubs', 'friendships', 'messages',
-       'plan_templates', 'plan_weeks', 'plan_workouts', 'plans', 'refresh_tokens',
-       'users', 'workout_comments', 'workout_logs'
-     ]::text[] THEN 'unmanaged'
-     ELSE 'stop: missing/extra tables or unsupported ledger'
-   END AS classification
-   FROM ledger;
-   SQL
-   ```
-
-   Classification rules:
-
-   - **`fresh`**: no public application tables and no `drizzle.__drizzle_migrations` ledger.
-   - **`managed`**: `drizzle.__drizzle_migrations` exists. This includes managed legacy databases with outstanding migrations. The migration runner still performs its drift checks.
-   - **`unmanaged`**: no Drizzle ledger and exactly the 13 public application tables listed in the query, with no extra public tables.
-   - **Anything else**: fail closed. Partial schemas, missing/extra tables, and `public.__drizzle_migrations` are unsupported drift. Do not migrate, adopt, or start the backend until investigated.
-
-6. For `fresh` or `managed`, run the compiled migration command through a **new one-off container from the new image**:
+1. `pg_dump` into `BACKUP_DIR/cadence-backup-preupgrade-<UTC>.sql`. A failed or
+   empty dump aborts before anything can touch the database.
+2. Migrate from the service image through a new one-off container — the migrations
+   always come from the image being deployed, never from a running old container:
 
    ```bash
    docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
    ```
 
-   For `unmanaged`, adopt the exact 13-table schema only after confirming and retaining the backup:
+3. Recreate only the backend with `docker compose up -d --no-deps --no-build backend`.
+   `--no-build` is deliberate: a missing image fails loudly instead of compiling a
+   dirty working tree.
+4. Poll `http://localhost:$PORT/api/health` until it returns `2xx` (60 attempts,
+   1 s apart by default; override with `HEALTH_ATTEMPTS` / `HEALTH_INTERVAL`). On
+   timeout it prints the last health body.
+5. Write `.upgrade-state.json` in the repository root with the installed image ID,
+   the pre-upgrade backup filename, and a timestamp. The file is gitignored, holds
+   no connection string, and is the rollback breadcrumb.
 
-   ```bash
-   docker compose run --rm --no-deps --entrypoint npm backend run db:adopt:prod -w packages/backend -- --confirm-backup
-   ```
+Upgrade exit codes:
 
-   Never use `docker compose exec backend` for this step: it can target the old backend image. Never use `npx drizzle-kit migrate` in the production runner, and do not add development dependencies to make it work.
+| Code | Meaning |
+|---|---|
+| `2` | Usage or precondition failure (for example Docker/Compose unavailable) |
+| `4` | Pre-upgrade backup failed or is empty; nothing was migrated |
+| `5` | Migration failed; the backup path is printed |
+| `6` | Backend recreate failed; the backup path is printed |
+| `7` | Health did not return `2xx`; the last health body is printed |
+| `8` | Upgrade succeeded but the state file could not be written, or the image could not be resolved |
 
-7. Verify migration/adoption by running the compiled migration command again in another new one-off container:
+The script never rolls back automatically. On failure, or when you choose to go
+back:
 
-   ```bash
-   docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
-   ```
+1. Restore the pre-upgrade backup: `./scripts/restore.sh <pre-upgrade-backup-filename>`.
+2. Deploy the previous image (the successful upgrade's `.upgrade-state.json`
+   records the image it installed).
+3. If that release expects an older schema, run its documented migration step.
 
-   This second run must exit successfully as a no-op, without applying an additional migration. If either schema command fails or the second run applies anything, keep the backend stopped and investigate; do not bypass drift checks.
+#### What the script does not classify
 
-8. Only after the no-op verification, start the backend and check health:
+`db:migrate:prod` refuses unsupported drift, but it does not say *why*. If you are
+upgrading an unfamiliar or legacy database for the first time, classify it once
+(after a backup). Run this query against the running database:
 
-   ```bash
-   docker compose up -d --no-deps backend
-   curl --fail http://localhost:3000/api/health
-   ```
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+WITH app_tables AS (
+  SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+), ledger AS (
+  SELECT to_regclass('drizzle.__drizzle_migrations') AS drizzle_ledger
+)
+SELECT CASE
+  WHEN NOT EXISTS (SELECT 1 FROM app_tables)
+   AND (SELECT drizzle_ledger IS NULL FROM ledger)
+    THEN 'fresh'
+  WHEN (SELECT drizzle_ledger IS NOT NULL FROM ledger)
+    THEN 'managed'
+  WHEN (SELECT array_agg(tablename ORDER BY tablename COLLATE "C") FROM app_tables) = ARRAY[
+    'activity_entries', 'club_members', 'clubs', 'friendships', 'messages',
+    'plan_templates', 'plan_weeks', 'plan_workouts', 'plans', 'refresh_tokens',
+    'users', 'workout_comments', 'workout_logs'
+  ]::text[] THEN 'unmanaged'
+  ELSE 'stop: missing/extra tables or unsupported ledger'
+END AS classification
+FROM ledger;
+SQL
+```
 
-   Start the optional web dev server only if you are running the `dev` profile (`docker compose --profile dev up -d web`) after the backend is healthy. Do not run old and new backend writers against the database during the schema change; blue/green application rollout happens only after the database cutover and no-op verification succeed.
+Classification rules:
+
+- **`fresh`**: no public application tables and no `drizzle.__drizzle_migrations` ledger.
+- **`managed`**: `drizzle.__drizzle_migrations` exists. This includes managed legacy databases with outstanding migrations. The migration runner still performs its drift checks.
+- **`unmanaged`**: no Drizzle ledger and exactly the 13 public application tables listed in the query, with no extra public tables.
+- **Anything else**: fail closed. Partial schemas, missing/extra tables, and `public.__drizzle_migrations` are unsupported drift. Do not migrate, adopt, or start the backend until investigated.
+
+For `fresh` and `managed`, `upgrade.sh` runs the one-off migration command above.
+For `unmanaged`, adopt the exact 13-table schema only after confirming and
+retaining the backup:
+
+```bash
+docker compose run --rm --no-deps --entrypoint npm backend run db:adopt:prod -w packages/backend -- --confirm-backup
+```
+
+`--confirm-backup` is an operator acknowledgement; it does not create, verify, or
+retain a backup. Never use `docker compose exec backend` for a schema command: it
+can target the old backend image. Never use `npx drizzle-kit migrate` in the
+production runner, and do not add development dependencies to make it work.
+
+#### Verify the no-op
+
+After `upgrade.sh` reports success, run the compiled migration command once more in
+another new one-off container:
+
+```bash
+docker compose run --rm --no-deps --entrypoint npm backend run db:migrate:prod -w packages/backend
+```
+
+This second run must exit successfully as a no-op, without applying an additional
+migration. If it fails or applies anything, keep the backend stopped and
+investigate; do not bypass drift checks. Only then start serving traffic —
+`upgrade.sh` has already recreated the backend, so this check follows a healthy
+health probe rather than replacing it. Do not run old and new backend writers
+against the database during the schema change.
 
 ## Monitoring
 
@@ -404,7 +487,8 @@ Returns `200` with a readiness body when the database probe succeeds:
     "status": "ok",
     "timestamp": "2026-07-18T12:00:00.000Z",
     "db": "connected",
-    "uptime": 3600
+    "uptime": 3600,
+    "mode": "normal"
   },
   "error": null
 }
@@ -418,11 +502,19 @@ Returns `503` with the same body shape when the database is unreachable:
     "status": "degraded",
     "timestamp": "2026-07-18T12:00:00.000Z",
     "db": "error",
-    "uptime": 3600
+    "uptime": 3600,
+    "mode": "normal"
   },
   "error": null
 }
 ```
+
+`mode` is always present — `normal` or `maintenance` — so an omitted field can
+never be mistaken for normal operation. It becomes `maintenance` after an admin
+prepares a restore and stays there until the backend restarts. `/api/health` and
+`/api/metrics` remain reachable in maintenance mode; other `GET`s keep working
+until the restore applies, while mutations return `503 MAINTENANCE`. During the
+apply itself, reads can fail for the seconds the schema lock is held.
 
 A `503` makes the Docker `HEALTHCHECK` fail, so `docker compose ps` reports the container as `unhealthy`. The process stays up and returns to `200` automatically when PostgreSQL becomes reachable again.
 
@@ -434,6 +526,61 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 ```
 
 A backup no longer blocks the event loop; `pg_dump` runs asynchronously, so `/api/health` keeps answering during a long dump.
+
+### Metrics endpoint (public)
+
+```bash
+GET /api/metrics
+```
+
+Returns `200` with aggregate process, database-pool, and HTTP counters. It is public
+by design — no authentication — and contains no user IDs, emails, parameterized
+routes, or SQL text:
+
+```json
+{
+  "data": {
+    "since": "2026-12-03T19:00:00.000Z",
+    "uptimeSeconds": 3600,
+    "mode": "normal",
+    "process": {
+      "rssBytes": 123456789,
+      "heapUsedBytes": 45678901,
+      "heapTotalBytes": 56789012,
+      "eventLoop": { "meanMs": 1.2, "maxMs": 15.4, "p99Ms": 8.1 }
+    },
+    "db": {
+      "pool": { "total": 3, "idle": 2, "waiting": 0, "expired": 0 },
+      "probe": { "ok": true, "lastLatencyMs": 1.4, "lastCheckedAt": "2026-12-03T20:00:00.000Z", "failures": 0 }
+    },
+    "http": {
+      "requests": 42,
+      "status4xx": 1,
+      "status5xx": 0,
+      "routes": {
+        "/api/plans": {
+          "count": 10,
+          "avgMs": 8.2,
+          "p95Ms": 19.5,
+          "buckets": { "5": 2, "10": 4, "25": 3, "50": 1, "+Inf": 0 }
+        }
+      }
+    }
+  },
+  "error": null
+}
+```
+
+- `since` marks process start (or the last in-process metrics reset); counters are
+  cumulative from that point, not a rolling window.
+- Route classes are normalized (`/api/plans/<uuid>` → `/api/plans/:id`, long opaque
+  segments → `:token`), capped at 50 classes with overflow folded into `other`, so
+  the payload cannot grow with client-supplied IDs.
+- Duration buckets are per-class counts at 5, 10, 25, 50, 100, 250, 500, 1000,
+  2500, and 5000 ms plus `+Inf`; a class's buckets sum to its `count`.
+- `db.probe` is recorded from `/api/health`'s existing `SELECT 1`, not a second
+  query, so polling health (the Docker `HEALTHCHECK` does, every 30 s) also feeds
+  the metrics.
 
 ### Admin health endpoint
 
@@ -451,7 +598,25 @@ GET /api/admin/logs?level=error&limit=50
 Authorization: Bearer <admin-token>
 ```
 
-Level filters by log level (e.g., `error`, `info`). Limit caps the number of returned lines (max 500, default 50). The viewer reads a `cadence.log` file from the `LOG_DIR` directory — this is independent of pino's stdout output and requires log file output to be configured separately.
+Level filters by log level (e.g., `error`, `info`). Limit caps the number of returned lines (max 500, default 50). The viewer reads `LOG_DIR/cadence.log` (default `/var/log/cadence`).
+
+In production, pino **dual-writes** newline-delimited JSON to stdout and to
+`cadence.log`, so `docker compose logs` and the viewer show the same structured
+lines. Development keeps the colorized `pino-pretty` stdout output and does not
+write the file.
+
+The file rotates at ~10 MB to `cadence.log.1`, keeping one previous file. The
+viewer reads only `cadence.log`, so entries older than the most recent rotation
+are not shown — read them from the container when you need them:
+
+```bash
+docker compose exec backend sh -c 'cat "$LOG_DIR/cadence.log.1"'
+```
+
+`LOG_DIR` must be absolute and defaults to `/var/log/cadence`; Compose mounts the
+`cadence_logs` volume there so logs survive a container recreate. If the directory
+is not writable, the process logs a warning and continues stdout-only instead of
+crashing at startup.
 
 ### Docker health
 
