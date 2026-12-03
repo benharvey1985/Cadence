@@ -3,21 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
 status: executing
-stopped_at: Phase 11 planned (4 plans, 3 waves) — ready to execute
-last_updated: "2026-12-03T13:36:37.517Z"
-last_activity: 2026-12-03 -- Phase 11 planning complete
+stopped_at: Phase 11 context gathered
+last_updated: "2026-12-03T13:49:17.551Z"
+last_activity: 2026-12-03
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 19
-  completed_plans: 15
-  percent: 67
+  completed_plans: 16
+  percent: 84
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 planned (4 plans, 3 waves), ready to execute
+**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plan 01 complete)
 
 ---
 
@@ -37,12 +37,12 @@ progress:
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
+Phase: 11 (deployment-hardening) — EXECUTING
+Plan: 2 of 4
 Status: Ready to execute
-Last activity: 2026-12-03 -- Phase 11 planning complete
+Last activity: 2026-12-03
 
-Progress: [██████░░░░] 67%
+Progress: [████████░░] 84%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [██████░░░░] 67%
 | Phase 10 P04 | 6min | 2 tasks | 7 files |
 | Phase 10 P05 | 35min | 3 tasks | 4 files |
 | Phase 10.1 P01 | 4min | 3 tasks | 8 files |
+| Phase 11 P01 | 3min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 10.1]: Share recipients resolve case-insensitively with createdAt/id ordering and fail closed with 409 `RECIPIENT_AMBIGUOUS` when more than one account matches (CR-01)
 - [Phase 10.1]: PR celebrations require a strictly slower *earlier* run; equal pace never celebrates, and id ties are stable via the final order-by tie-break (WR-01/WR-02)
 - [Phase 10.1]: `targetRaceTime: null` clears the stored target; `undefined` still means unchanged (WR-05)
+- [Phase 11]: `/api/health` returns 503 with `data.status: "degraded"` when the DB probe fails — a readiness body, not an `AppError`, so the image HEALTHCHECK (`r.ok`) now fails for real while the `{data,error}` envelope stays intact
+- [Phase 11]: The pg pool registers an `'error'` listener that logs `logger.error({err}, 'idle database client error')`; without it a Postgres restart kills the process before a 503 can be served
 
 ### Blockers
 
@@ -100,18 +103,19 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T11:18:48.214Z
-**Stopped at:** Phase 11 context gathered
-**Resume file:** .planning/phases/11-deployment-hardening/11-CONTEXT.md
+**Last session:** 2026-12-03T13:49:17.551Z
+**Stopped at:** Completed 11-01-PLAN.md
+**Resume file:** None
 
 ### Current Focus
 
-Phase 10.1 gap closure — plan 01 complete: deterministic improvement-only PR celebrations, case-safe idempotent share preserving the race date, clearable target race time, and unique share-panel DOM ids.
+Phase 11 execution — plan 01 complete: `/api/health` is a real readiness signal (503/degraded on DB failure) and the pg pool survives idle-client errors.
 
 ### Next Actions
 
-1. Verify Phase 10.1 (share twice to confirm one copy; share a mixed-case email; confirm the race date is preserved)
-2. Plan Phase 11 (Deployment Hardening)
+1. Execute plan 11-02 (Dockerfile multi-stage image)
+2. Execute plans 11-03 / 11-04
+3. Verify Phase 11 (`/gsd-verify-work 11`)
 
 ### Environment Notes
 

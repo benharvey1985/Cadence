@@ -10,7 +10,7 @@ Requirements for the Hardening & Depth milestone. Each maps to exactly one roadm
 ### Hardening & Test Infrastructure
 
 - [ ] **HARD-01**: Docker images are built with multi-stage Alpine stages and contain only production dependencies
-- [ ] **HARD-02**: Docker Compose health checks gate dependent service startup and surface unhealthy services
+- [x] **HARD-02**: Docker Compose health checks gate dependent service startup and surface unhealthy services
 - [ ] **HARD-03**: The full backend test suite runs to completion locally and in CI without timing out
 - [ ] **HARD-04**: The plan duplicate endpoint has HTTP-level integration coverage
 - [ ] **HARD-05**: Each completed phase produces a verification report in its phase directory
@@ -69,7 +69,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | HARD-01 | Phase 11 | Pending |
-| HARD-02 | Phase 11 | Pending |
+| HARD-02 | Phase 11 | Complete |
 | HARD-03 | Phase 8 | Pending |
 | HARD-04 | Phase 8 | Pending |
 | HARD-05 | Phase 8 | Pending |
