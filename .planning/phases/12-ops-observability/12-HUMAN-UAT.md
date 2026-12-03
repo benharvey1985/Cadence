@@ -1,0 +1,36 @@
+---
+status: partial
+phase: 12-ops-observability
+source: [12-VERIFICATION.md]
+started: 2026-12-03T19:45:00Z
+updated: 2026-12-03T19:45:00Z
+---
+
+## Current Test
+
+[awaiting human testing]
+
+## Tests
+
+### 1. Live restore against a real Compose volume
+expected: prepare a restore, run `./scripts/restore.sh <filename>`, then `GET /api/plans` serves the seeded data; the pre-restore snapshot remains in the volume and the backend reports healthy.
+result: [pending]
+
+### 2. First CI run of the migration matrix
+expected: `postgresql-client-17` installs, `restore.integration` and `migration.integration` execute (pending + todo = 0), proving SC1 "app serves restored data" and the in-transaction rollback.
+result: [pending]
+
+### 3. Browser clipboard check
+expected: Prepare restore → Copy command; the copied text equals the shell-quoted API response, the maintenance banner appears, and Create Backup is disabled while prepared.
+result: [pending]
+
+## Summary
+
+total: 3
+passed: 0
+issues: 0
+pending: 3
+skipped: 0
+blocked: 0
+
+## Gaps
