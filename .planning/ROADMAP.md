@@ -29,6 +29,7 @@
 - [x] **Phase 8: Test & CI Foundation** - Make the full suite reliable and add missing HTTP coverage plus verification reports (3/3 plans) — completed 2026-12-01
 - [x] **Phase 9: Plan Engine v2** - Advanced templates, injury/missed-workout-aware adaptation, and race-day pacing (6/6 plans) — completed 2026-12-01
 - [x] **Phase 10: Runner Depth** - Target race time projection, plan sharing, and PR/streak celebrations (5 plans, 4 waves — complete) (completed 2026-12-02)
+- [x] **Phase 10.1: Runner Depth Gap Closure** - PR improvement semantics, case-safe idempotent sharing with preserved race date, clearable target time (1/1 plan) — completed 2026-12-03
 - [ ] **Phase 11: Deployment Hardening** - Production-only multi-stage images and Compose health gating
 - [ ] **Phase 12: Ops & Observability** - Backup restore, automated upgrade path, and metrics/structured logs
 
@@ -132,6 +133,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
+| 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
 | 11 — Deployment Hardening | v1.1 | 0/? | Not started | - |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 

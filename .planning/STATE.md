@@ -17,14 +17,14 @@ progress:
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phase 10 complete (5/5 plans, verification passed, UAT 3/3); Phase 10.1 gap-closure plan 01 complete, ready for verification
+**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete (verification passed, UAT 3/3); Phase 11 not started
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — Phases 8-10 complete, Phase 11 next · MIT license
+**Milestone:** v1.1 Hardening & Depth — Phases 8-10.1 complete, Phase 11 next · MIT license
 
 ### Key Constraints
 
