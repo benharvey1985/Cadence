@@ -24,11 +24,13 @@ Cadence is designed for self-hosted deployment via Docker Compose on a Linux VPS
 2. Create a `.env` file in the project root with at least the required variables:
 
    ```bash
-   cat > .env << 'EOF'
-   DB_PASSWORD=your-strong-db-password
-   JWT_SECRET=$(openssl rand -hex 64)
-   EOF
+   printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\n' \
+     "$(openssl rand -hex 24)" "$(openssl rand -hex 64)" > .env
    ```
+
+   Both values are generated, not copied, on purpose: `.env.example` ships empty
+   placeholders so the stack fails closed instead of booting with a published
+   secret. Hex passwords are URL-safe, so they need no encoding in `DATABASE_URL`.
 
    See the [Configuration section](#configuration) below for all available variables.
 
@@ -98,7 +100,7 @@ Optional variables:
 | `WEB_PORT` | `5173` | Host port mapped to the web dev container (if running with the `dev` profile). |
 | `DB_USER` | `cadence` | PostgreSQL user name (docker-compose only). |
 | `DB_NAME` | `cadence` | PostgreSQL database name (docker-compose only). |
-| `BACKUP_DIR` | `/var/backups/cadence` | Directory for `pg_dump` backups inside the container. Compose also uses it as the `cadence_backups` volume target, so both move together. Must be writable by UID 1001. |
+| `BACKUP_DIR` | `/var/backups/cadence` | Absolute directory path for `pg_dump` backups inside the container. Compose also uses it as the `cadence_backups` volume target, so both move together. Must be writable by UID 1001. A relative or empty value fails startup validation. |
 | `LOG_LEVEL` | `info` | Logging verbosity. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | `*` | Allowed CORS origin. Set to the frontend URL in production (e.g., `https://cadence.example.com`). |
 | `JWT_ACCESS_EXPIRES_IN` | `15m` | Access token lifetime. |
@@ -108,13 +110,13 @@ Optional variables:
 
 ### The .env file
 
-Docker Compose reads variables from a `.env` file in the project root automatically. See `.env.example` for a template with all supported variables.
+Docker Compose reads variables from a `.env` file in the project root automatically. `.env.example` is a template with all supported variables, but its `DB_PASSWORD` and `JWT_SECRET` are deliberately empty — generate them before starting anything (see [Quick Deploy](#quick-deploy)).
 
-Minimal production `.env`:
+Minimal production `.env` (generate the values, do not reuse the placeholders):
 
 ```bash
-DB_PASSWORD=<random-password>
-JWT_SECRET=<at-least-32-characters>
+DB_PASSWORD=$(openssl rand -hex 24)
+JWT_SECRET=$(openssl rand -hex 64)
 ```
 
 ### Port conflicts
@@ -215,7 +217,7 @@ curl -X POST http://localhost:3000/api/admin/backup \
   -H "Authorization: Bearer <admin-token>"
 
 # Response
-{"data":{"jobId":"<uuid>"},"error":null}
+{"data":{"jobId":"<uuid>","filename":"cadence-backup-...sql"},"error":null}
 ```
 
 ### Listing backups
@@ -238,7 +240,15 @@ Backups are written to the directory named by `BACKUP_DIR` (default `/var/backup
 
 > **Warning:** `docker compose down -v` deletes the `cadence_backups` volume along with `postgres_data`. Use `docker compose down` (without `-v`) for normal operation.
 
-`pg_dump` runs through `execSync` and blocks the backend event loop for the duration of the dump. A long backup can therefore make `GET /api/health` time out and briefly mark the container unhealthy; the process is still running and recovers when the dump finishes.
+`pg_dump` runs asynchronously (`spawn`, no shell) with a 5-minute timeout. The
+request waits for the dump to finish while the event loop stays free, so
+`GET /api/health` keeps answering during a long backup. The endpoint returns
+`{"jobId", "filename"}` only after a successful dump; on failure it returns a
+`500 BACKUP_FAILED` with the captured `pg_dump` stderr.
+
+The dump is written to `<filename>.tmp` and renamed to `cadence-backup-*.sql`
+only when `pg_dump` exits 0. A failed or interrupted dump is deleted, so a
+0-byte or half-written file never appears in the backup list.
 
 ### Backup via cron (recommended)
 
@@ -251,11 +261,16 @@ The admin API does not schedule automatic backups. Add a cron job on the host to
   -H "Content-Type: application/json" >> /var/log/cadence-backup.log 2>&1
 ```
 
-Alternatively, back up the PostgreSQL volume directly:
+Alternatively, dump from the database container into a host directory you own:
 
 ```bash
-docker compose exec -T db pg_dump -U cadence cadence > /var/backups/cadence/cadence-backup-$(date +%Y%m%d-%H%M%S).sql
+mkdir -p ./backups
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "./backups/cadence-backup-$(date +%Y%m%d-%H%M%S).sql"
 ```
+
+The redirect runs on the host, so `./backups` must exist on the host. Do not
+target `/var/backups/cadence`: that path now lives inside the `cadence_backups`
+volume, not on the host.
 
 ### Restoring a backup
 
@@ -418,7 +433,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD node -e "fetch('http://localhost:'+(process.env.PORT||3000)+'/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 ```
 
-A backup in progress can briefly mark the container unhealthy because `pg_dump` blocks the event loop; see [Backup location](#backup-location).
+A backup no longer blocks the event loop; `pg_dump` runs asynchronously, so `/api/health` keeps answering during a long dump.
 
 ### Admin health endpoint
 
