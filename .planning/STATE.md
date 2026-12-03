@@ -5,17 +5,17 @@ milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
 status: executing
-stopped_at: Completed 12-01-PLAN.md
-last_updated: "2026-12-03T18:45:11.237Z"
+stopped_at: Completed 12-03-PLAN.md
+last_updated: "2026-12-03T18:52:24.308Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 12 execution started
-state_head: 79b7787cfb1dd24ffbbda62c1d56de99786605aa
+state_head: 4e6111fa708dc1ad8cbd3b63db94b942f7e53a62
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 20
-  percent: 77
+  completed_plans: 21
+  percent: 81
 ---
 
 # STATE: Cadence
@@ -42,11 +42,11 @@ progress:
 ## Current Position
 
 Phase: 12 (Ops & Observability) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 12 execution started
 
-Progress: [████████░░] 77%
+Progress: [████████░░] 81%
 
 ## Performance Metrics
 
@@ -74,6 +74,7 @@ Progress: [████████░░] 77%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 12 P01 | 3min | 3 tasks | 10 files |
+| Phase 12 P03 | 4 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -123,8 +124,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T18:45:11.042Z
-**Stopped at:** Completed 12-01-PLAN.md
+**Last session:** 2026-12-03T18:52:24.117Z
+**Stopped at:** Completed 12-03-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -133,8 +134,8 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 
 ### Next Actions
 
-1. Execute plan 11-04 (CI image boot, readiness and compose contract)
-2. Verify Phase 11 (`/gsd-verify-work 11`)
+1. Execute the remaining Phase 12 plans (12-02 metrics next, then 04-07)
+2. Verify Phase 12 (`/gsd-verify-work 12`) once all plans have summaries
 
 ### Environment Notes
 
@@ -151,3 +152,6 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 ## Decisions
 
 - [Phase 12]: Maintenance is an in-memory flag cleared by restart, with a guard that exempts /api/health and /api/metrics so 503s only hit mutations — D-02 asked for a single-process mode that clears on restart; no cleanup code or stale marker file can survive, and the allowlist keeps operator visibility during a restore
+- [Phase 12]: Production pino dual-writes to stdout and LOG_DIR/cadence.log through multistream, with the file sink built only when NODE_ENV=production so tests never create /var/log/cadence (D-15)
+- [Phase 12]: pino 10 takes the destination as its second argument; a stream key inside options is silently ignored, which is why the dual-write test, not the typechecker, caught it
+- [Phase 12]: LOG_DIR is a validated absolute path defaulting to /var/log/cadence, owned by UID 1001 in the image and mounted as the cadence_logs volume; the admin viewer reads env.LOG_DIR so writer and reader cannot diverge
