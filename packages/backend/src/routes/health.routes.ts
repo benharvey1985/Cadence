@@ -12,9 +12,9 @@ router.get('/', async (_req, res) => {
     dbStatus = 'error';
   }
 
-  res.json({
+  res.status(dbStatus === 'connected' ? 200 : 503).json({
     data: {
-      status: 'ok',
+      status: dbStatus === 'connected' ? 'ok' : 'degraded',
       timestamp: new Date().toISOString(),
       db: dbStatus,
       uptime: process.uptime(),
