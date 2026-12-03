@@ -5,16 +5,16 @@ milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
 status: executing
-stopped_at: Completed 12-02-PLAN.md
-last_updated: "2026-12-03T19:11:25.445Z"
+stopped_at: Completed 12-06-PLAN.md
+last_updated: "2026-12-03T19:16:11.883Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 12 execution started
-state_head: c8e84eeb0fbe4ed7b9c7b83a6b85bba5e9a51e8a
+state_head: a6003907d245c2aff2ac6720aba10aaf1fbeb1e8
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 23
+  completed_plans: 24
   percent: 83
 ---
 
@@ -42,7 +42,7 @@ progress:
 ## Current Position
 
 Phase: 12 (Ops & Observability) — EXECUTING
-Plan: 5 of 7
+Plan: 6 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 12 execution started
 
@@ -77,6 +77,7 @@ Progress: [████████░░] 83%
 | Phase 12 P03 | 4 min | 3 tasks | 8 files |
 | Phase 12 P04 | 10min | 3 tasks | 6 files |
 | Phase 12 P02 | 4 min | 3 tasks | 9 files |
+| Phase 12 P06 | 2 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -126,8 +127,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T19:11:25.245Z
-**Stopped at:** Completed 12-02-PLAN.md
+**Last session:** 2026-12-03T19:16:11.688Z
+**Stopped at:** Completed 12-06-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -162,3 +163,5 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 - [Phase 12]: The restore integration suite is phase-scoped and skips with a named reason when host psql/pg_dump is absent or older than the server; the same SQL files were proven manually against postgres:17-alpine 17.12 in a container
 - [Phase 12]: HTTP metrics middleware captures normalizePath(req.path) before next() and records on res 'finish' — Express 5 rewrites req.url inside a mounted router, so reading it at finish recorded /health instead of /api/health and counted /api/metrics itself
 - [Phase 12]: GET /api/metrics is a pure read of in-process state: route classes are UUID/numeric -> :id and long token -> :token with a 50-class cap into 'other', buckets are 11 fixed keys that sum to the class count, and the DB probe latency/failures come only from the existing /api/health SELECT 1
+- [Phase 12]: Admin restore panel renders and copies preparedView(prepared).command verbatim; the web bundle never contains the script path (D-04, T-12-18)
+- [Phase 12]: 503 MAINTENANCE from prepare maps to a restart-path banner; other API codes keep their message, and Create Backup is disabled while prepared
