@@ -31,6 +31,29 @@ describe('logger', () => {
     );
   });
 
+  it('redacts authorization, cookie and set-cookie headers before they reach the log file', async () => {
+    const logDir = await mkdtemp(join(tmpdir(), 'cadence-logger-redact-'));
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('LOG_DIR', logDir);
+    vi.stubEnv('LOG_LEVEL', 'info');
+
+    const { logger } = await import('../lib/logger');
+    logger.info(
+      {
+        req: { headers: { authorization: 'Bearer SECRET-JWT', cookie: 'session=SECRET-COOKIE' } },
+        res: { headers: { 'set-cookie': 'refresh=SECRET-REFRESH' } },
+      },
+      'request line',
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const raw = await readFile(join(logDir, 'cadence.log'), 'utf-8');
+    expect(raw).not.toContain('SECRET-JWT');
+    expect(raw).not.toContain('SECRET-COOKIE');
+    expect(raw).not.toContain('SECRET-REFRESH');
+    expect(raw).toContain('[redacted]');
+  });
+
   it('degrades to stdout without throwing when LOG_DIR is not writable', async () => {
     const logDir = join(tmpdir(), `cadence-missing-${Date.now()}`, 'logs');
     vi.stubEnv('NODE_ENV', 'production');

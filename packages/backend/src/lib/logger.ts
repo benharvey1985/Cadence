@@ -7,12 +7,20 @@ import { createRotatingFileStream } from './rotating-file-stream';
 const isDev = env.NODE_ENV === 'development';
 const LOG_ROTATE_BYTES = 10 * 1024 * 1024;
 
+// The rotating file sink makes request logs durable, so secrets that pino-http
+// serializes into `req`/`res` must be censored before they reach disk.
+export const LOG_REDACT = {
+  paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+  censor: '[redacted]',
+};
+
 function buildLogger(): pino.Logger {
   // pino throws when `transport` and `stream` are both set (RESEARCH Pitfall 5),
   // so development keeps the pretty transport and production gets the streams.
   if (isDev) {
     return pino({
       level: env.LOG_LEVEL,
+      redact: LOG_REDACT,
       transport: {
         target: 'pino-pretty',
         options: { colorize: true },
@@ -36,7 +44,7 @@ function buildLogger(): pino.Logger {
       // key inside the options object is ignored and logs silently go to
       // stdout alone (verified against pino 10.3.1).
       return pino(
-        { level: env.LOG_LEVEL },
+        { level: env.LOG_LEVEL, redact: LOG_REDACT },
         pino.multistream([
           { level: env.LOG_LEVEL, stream: process.stdout },
           { level: env.LOG_LEVEL, stream: rotating },
@@ -53,7 +61,7 @@ function buildLogger(): pino.Logger {
     );
   }
 
-  return pino({ level: env.LOG_LEVEL });
+  return pino({ level: env.LOG_LEVEL, redact: LOG_REDACT });
 }
 
 export const logger = buildLogger();
