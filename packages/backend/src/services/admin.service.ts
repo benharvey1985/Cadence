@@ -1,6 +1,8 @@
-import { readdir, stat, readFile } from 'node:fs/promises';
+import { readdir, stat, readFile, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { execSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db, pool } from '../db';
@@ -9,6 +11,8 @@ import { AppError } from '../middleware/error.middleware';
 
 const BACKUP_DIR = env.BACKUP_DIR;
 const LOG_DIR = process.env.LOG_DIR || '.';
+const DUMP_TIMEOUT_MS = 300_000;
+const STDERR_LIMIT = 8 * 1024;
 
 interface BackupFile {
   filename: string;
@@ -51,18 +55,23 @@ export class AdminService {
     };
   }
 
-  static async createBackup(): Promise<{ jobId: string }> {
+  static async createBackup(): Promise<{ jobId: string; filename: string }> {
     const jobId = randomUUID();
     const filename = `cadence-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
     const filepath = join(BACKUP_DIR, filename);
+    const tempPath = `${filepath}.tmp`;
 
-    // Run pg_dump in background (fire-and-forget)
-    execSync(
-      `pg_dump "${env.DATABASE_URL}" > "${filepath}" 2>/dev/null`,
-      { timeout: 300_000, stdio: 'ignore' },
-    );
+    try {
+      // Dump to a temp file and publish with rename only on success, so a
+      // failed dump never appears in listBackups() as a restorable backup.
+      await dumpDatabase(tempPath);
+      await rename(tempPath, filepath);
+    } catch (err) {
+      await unlink(tempPath).catch(() => {});
+      throw err;
+    }
 
-    return { jobId };
+    return { jobId, filename };
   }
 
   static async listBackups(): Promise<BackupFile[]> {
@@ -124,6 +133,57 @@ export class AdminService {
 
     return { lines: tail };
   }
+}
+
+async function dumpDatabase(destPath: string): Promise<void> {
+  const out = createWriteStream(destPath, { mode: 0o600 });
+  // DATABASE_URL is passed as an argv element, never interpolated into a
+  // shell string: `$`, `"`, `$(...)` in a password cannot expand or execute.
+  const child = spawn('pg_dump', ['--no-password', env.DATABASE_URL], {
+    timeout: DUMP_TIMEOUT_MS,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let stderr = '';
+  child.stderr?.on('data', (chunk: Buffer | string) => {
+    if (stderr.length < STDERR_LIMIT) stderr += String(chunk);
+  });
+
+  const exit = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(
+    (resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', (code, signal) => resolve({ code, signal }));
+    },
+  );
+
+  if (!child.stdout) {
+    out.destroy();
+    throw new AppError(500, 'BACKUP_FAILED', 'pg_dump produced no output stream');
+  }
+
+  const [pipeResult, exitResult] = await Promise.allSettled([pipeline(child.stdout, out), exit]);
+
+  if (exitResult.status === 'rejected') throw exitResult.reason;
+  if (pipeResult.status === 'rejected') {
+    child.kill();
+    throw pipeResult.reason;
+  }
+
+  const { code, signal } = exitResult.value;
+  if (code !== 0) {
+    throw new AppError(500, 'BACKUP_FAILED', describeDumpFailure(stderr, code, signal));
+  }
+}
+
+function describeDumpFailure(
+  stderr: string,
+  code: number | null,
+  signal: NodeJS.Signals | null,
+): string {
+  const detail = stderr.trim().replaceAll(env.DATABASE_URL, '[redacted]');
+  if (detail) return `pg_dump failed: ${detail}`;
+  if (signal) return `pg_dump was terminated (${signal}) after ${DUMP_TIMEOUT_MS / 1000}s`;
+  return `pg_dump exited with code ${code}`;
 }
 
 function formatUptime(seconds: number): string {
