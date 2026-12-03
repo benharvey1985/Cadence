@@ -146,3 +146,66 @@ jobs:
           --env DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test
           cadence-backend:ci
           npm run db:migrate:prod -w packages/backend
+      # HARD-02: boot against the PG17 service container and prove readiness,
+      # SPA delivery and non-root execution. Every assertion fails the job.
+      - name: Boot and assert health + SPA + non-root (HARD-02)
+        run: |
+          set -euo pipefail
+          docker run -d --name cadence-ci --network host \
+            -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=3000 \
+            -e DATABASE_URL=postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            cadence-backend:ci
+          trap 'docker logs cadence-ci || :; docker rm -f cadence-ci || :' EXIT
+          code=000
+          for _ in $(seq 1 60); do
+            if ! code=$(curl -s -o /tmp/health.json -w '%{http_code}' http://localhost:3000/api/health); then
+              code=000
+            fi
+            if [ "$code" = "200" ]; then break; fi
+            sleep 1
+          done
+          cat /tmp/health.json 2>/dev/null || :
+          test "$code" = "200"
+          grep -q '"db":"connected"' /tmp/health.json
+          curl -fsS http://localhost:3000/ | grep -q 'id="root"'
+          test "$(docker exec cadence-ci id -u)" = "1001"
+      # HARD-02: an unreachable database must yield 503 while the process and
+      # the SPA keep serving — a degraded instance is not a dead one.
+      - name: Readiness 503 with an unreachable database (HARD-02)
+        run: |
+          set -euo pipefail
+          docker run -d --name cadence-nodb --network host \
+            -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=3100 \
+            -e DATABASE_URL=postgres://x:y@127.0.0.1:1/cadence \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            cadence-backend:ci
+          trap 'docker logs cadence-nodb || :; docker rm -f cadence-nodb || :' EXIT
+          code=000
+          for _ in $(seq 1 30); do
+            if ! code=$(curl -s -o /tmp/health-nodb.json -w '%{http_code}' http://localhost:3100/api/health); then
+              code=000
+            fi
+            if [ "$code" = "503" ]; then break; fi
+            sleep 1
+          done
+          cat /tmp/health-nodb.json 2>/dev/null || :
+          test "$code" = "503"
+          grep -q '"db":"error"' /tmp/health-nodb.json
+          curl -fsS http://localhost:3100/ | grep -q 'id="root"'
+          test "$(docker exec cadence-nodb id -u)" = "1001"
+      # HARD-02: assert the resolved compose model, not raw YAML, so env
+      # interpolation is exercised. --profile dev is required for web to appear.
+      - name: Compose contract (HARD-02)
+        run: |
+          set -euo pipefail
+          DB_PASSWORD=x JWT_SECRET=0123456789abcdef0123456789abcdef \
+            docker compose --profile dev config --format json > /tmp/compose.json
+          node -e '
+            const c = require("/tmp/compose.json");
+            if (c.services.web.profiles?.includes("dev") !== true) throw new Error("web is not behind the dev profile");
+            if (!(c.services.backend.depends_on.db.condition === 'service_healthy')) throw new Error("backend is not gated on db health");
+            if (c.services.backend.healthcheck !== undefined) throw new Error("backend overrides the image HEALTHCHECK");
+            if (!c.volumes.cadence_backups) throw new Error("cadence_backups volume missing");
+            console.log("compose contract ok");
+          '
