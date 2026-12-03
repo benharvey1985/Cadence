@@ -1,6 +1,11 @@
 node_modules
 .git
 .gitignore
+packages/mobile
+.planning
+graphify-out
+packages/web/dist
+packages/backend/dist
 *.ts
 !packages/backend/src/**/*.ts
 tests/
