@@ -1,5 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../../api/client';
+import {
+  formatSize,
+  preparedView,
+  type PrepareRestoreResponse,
+} from './restore-panel';
 
 interface BackupFile {
   filename: string;
@@ -88,17 +93,69 @@ const createBtnDisabled: React.CSSProperties = {
   cursor: 'not-allowed',
 };
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+const secondaryBtn: React.CSSProperties = {
+  ...btnBase,
+  background: 'var(--color-gray-100)',
+  color: 'var(--color-gray-700)',
+};
+
+const panelStyle: React.CSSProperties = {
+  margin: '16px 20px',
+  padding: '16px',
+  border: '1px solid var(--color-gray-200)',
+  borderRadius: 'var(--radius-md)',
+  background: 'var(--color-gray-50)',
+};
+
+const panelHeaderStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '12px',
+  marginBottom: '12px',
+};
+
+const panelTitleStyle: React.CSSProperties = {
+  fontSize: '15px',
+  fontWeight: 600,
+  color: 'var(--color-gray-900)',
+};
+
+const commandStyle: React.CSSProperties = {
+  margin: 0,
+  padding: '10px 12px',
+  background: 'var(--color-gray-900)',
+  color: 'var(--color-white)',
+  borderRadius: 'var(--radius-md)',
+  fontSize: '13px',
+  overflowX: 'auto',
+  whiteSpace: 'pre-wrap',
+  wordBreak: 'break-all',
+};
+
+const panelMetaStyle: React.CSSProperties = {
+  marginTop: '8px',
+  fontSize: '13px',
+  color: 'var(--color-gray-500)',
+};
+
+const noticeStyle: React.CSSProperties = {
+  marginTop: '12px',
+  padding: '10px 12px',
+  background: '#fffbeb',
+  color: '#92400e',
+  borderRadius: 'var(--radius-md)',
+  fontSize: '13px',
+};
 
 export default function AdminBackups() {
   const [backups, setBackups] = useState<BackupFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const [prepared, setPrepared] = useState<PrepareRestoreResponse | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const fetchBackups = useCallback(async () => {
     setLoading(true);
@@ -137,6 +194,39 @@ export default function AdminBackups() {
     }
   };
 
+  const handlePrepareRestore = async (filename: string) => {
+    setPreparing(filename);
+    setError(null);
+    setCopied(false);
+    try {
+      const response = await api.post<PrepareRestoreResponse>(
+        '/admin/restore/prepare',
+        { filename },
+      );
+      setPrepared(response.data);
+    } catch (err: unknown) {
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? (err as { message: string }).message
+        : 'Failed to prepare restore';
+      setError(msg);
+    } finally {
+      setPreparing(null);
+    }
+  };
+
+  const handleCopyCommand = async () => {
+    if (!prepared) return;
+    try {
+      await navigator.clipboard.writeText(preparedView(prepared).copyText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Could not copy automatically. Select the command and copy it manually.');
+    }
+  };
+
+  const view = prepared ? preparedView(prepared) : null;
+
   return (
     <div style={containerStyle}>
       <div style={headerStyle}>
@@ -156,6 +246,20 @@ export default function AdminBackups() {
         </div>
       )}
 
+      {view && (
+        <div style={panelStyle}>
+          <div style={panelHeaderStyle}>
+            <div style={panelTitleStyle}>Restore prepared: {view.filename}</div>
+            <button style={createBtn} onClick={handleCopyCommand}>
+              {copied ? 'Copied' : 'Copy command'}
+            </button>
+          </div>
+          <pre style={commandStyle}>{view.command}</pre>
+          <div style={panelMetaStyle}>{view.meta}</div>
+          <div style={noticeStyle}>{view.notice}</div>
+        </div>
+      )}
+
       {loading ? (
         <div style={loadingStyle}>Loading backups...</div>
       ) : backups.length === 0 ? (
@@ -167,6 +271,7 @@ export default function AdminBackups() {
               <th style={thStyle}>Filename</th>
               <th style={thStyle}>Size</th>
               <th style={thStyle}>Created</th>
+              <th style={thStyle}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -175,6 +280,15 @@ export default function AdminBackups() {
                 <td style={tdStyle}>{backup.filename}</td>
                 <td style={tdStyle}>{formatSize(backup.sizeBytes)}</td>
                 <td style={tdStyle}>{new Date(backup.createdAt).toLocaleString()}</td>
+                <td style={tdStyle}>
+                  <button
+                    style={preparing === backup.filename ? createBtnDisabled : secondaryBtn}
+                    onClick={() => handlePrepareRestore(backup.filename)}
+                    disabled={preparing === backup.filename}
+                  >
+                    {preparing === backup.filename ? 'Preparing...' : 'Prepare restore'}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
