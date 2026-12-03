@@ -452,6 +452,43 @@ describe('Plan Routes', () => {
       });
     });
 
+    it('clears the target race time with an explicit null', async () => {
+      const createPayload = {
+        templateId: '550e8400-e29b-41d4-a716-446655440000',
+        raceDate: '2026-09-20',
+        daysPerWeek: 4,
+        durationWeeks: 12,
+        targetRaceTime: '1:10:00',
+      };
+      mockCreate.mockResolvedValueOnce({ id: 'plan-uuid-1', targetRaceTimeSeconds: 4200 });
+      const createRes = await api('/api/plans', {
+        method: 'POST',
+        body: JSON.stringify(createPayload),
+        headers: authHeader,
+      });
+      expect(createRes.status).toBe(201);
+      expect(mockCreate).toHaveBeenCalledWith('user-1', expect.objectContaining({ targetRaceTime: '1:10:00' }));
+
+      mockUpdate.mockResolvedValueOnce({ id: 'plan-uuid-1', targetRaceTimeSeconds: null });
+      const clearRes = await api('/api/plans/plan-uuid-1', {
+        method: 'PUT',
+        body: JSON.stringify({ targetRaceTime: null }),
+        headers: authHeader,
+      });
+      expect(clearRes.status).toBe(200);
+      expect(mockUpdate).toHaveBeenCalledWith('plan-uuid-1', 'user-1', { targetRaceTime: null });
+
+      mockGetWithSchedule.mockResolvedValueOnce({
+        id: 'plan-uuid-1',
+        targetRaceTimeSeconds: null,
+        targetProjection: null,
+      });
+      const getRes = await api('/api/plans/plan-uuid-1', { headers: authHeader });
+      expect(getRes.status).toBe(200);
+      expect(getRes.body.data.targetRaceTimeSeconds).toBeNull();
+      expect(getRes.body.data.targetProjection).toBeNull();
+    });
+
     it('returns 400 for malformed target race time', async () => {
       const res = await api('/api/plans/plan-uuid-1', {
         method: 'PUT',

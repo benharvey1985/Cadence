@@ -308,7 +308,11 @@ export class PlanService {
       if (input.preferredLongRunDay !== undefined) fieldsToUpdate.preferredLongRunDay = input.preferredLongRunDay;
       if (input.targetRacePace !== undefined) fieldsToUpdate.targetRacePace = input.targetRacePace;
       // Target time is not schedule-relevant: no scheduleVersion bump, no plan_revisions row.
-      if (input.targetRaceTime !== undefined) fieldsToUpdate.targetRaceTimeSeconds = parseDuration(input.targetRaceTime);
+      if (input.targetRaceTime !== undefined) {
+        fieldsToUpdate.targetRaceTimeSeconds = input.targetRaceTime === null
+          ? null
+          : parseDuration(input.targetRaceTime);
+      }
       if (input.experienceLevel !== undefined) fieldsToUpdate.experienceLevel = input.experienceLevel;
       if (input.timeZone !== undefined) fieldsToUpdate.timeZone = input.timeZone;
 

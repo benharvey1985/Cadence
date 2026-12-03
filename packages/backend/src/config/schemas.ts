@@ -82,7 +82,7 @@ export const updatePlanSchema = z.object({
   experienceLevel: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
   preferredLongRunDay: z.number().int().min(0).max(6).optional(),
   targetRacePace: racePaceField.optional(),
-  targetRaceTime: raceTimeField.optional(),
+  targetRaceTime: raceTimeField.nullable().optional(),
   timeZone: z.string().optional(),
 });
 

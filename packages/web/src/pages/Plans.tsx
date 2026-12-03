@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { api } from '../api/client';
@@ -967,6 +967,7 @@ export default function Plans() {
   const [editTargetRaceTime, setEditTargetRaceTime] = useState('');
   const [deletePlanId, setDeletePlanId] = useState<string | null>(null);
   const [sharePlanId, setSharePlanId] = useState<string | null>(null);
+  const shareTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [shareEmail, setShareEmail] = useState('');
   const [shareSubmitting, setShareSubmitting] = useState(false);
   const [shareFieldError, setShareFieldError] = useState<string | null>(null);
@@ -1035,7 +1036,8 @@ export default function Plans() {
     setPlanActionError(null);
   };
 
-  const openSharePanel = (planId: string) => {
+  const openSharePanel = (planId: string, trigger: HTMLButtonElement | null) => {
+    shareTriggerRef.current = trigger;
     setEditPlanId(null);
     setDeletePlanId(null);
     setSharePlanId(planId);
@@ -1047,16 +1049,17 @@ export default function Plans() {
   };
 
   const closeSharePanel = () => {
-    const triggerId = sharePlanId;
+    const trigger = shareTriggerRef.current;
+    shareTriggerRef.current = null;
     setSharePlanId(null);
     setShareEmail('');
     setShareFieldError(null);
     setShareError(null);
     setShareErrorRefresh(false);
     setShareSuccessEmail(null);
-    if (triggerId) {
+    if (trigger) {
       window.requestAnimationFrame(() => {
-        document.getElementById(`share-plan-${triggerId}`)?.focus();
+        trigger.focus();
       });
     }
   };
@@ -1297,17 +1300,17 @@ export default function Plans() {
   const sharePlan = allPlans.find((plan) => plan.id === sharePlanId)
     ?? (activePlan?.id === sharePlanId ? activePlan : null);
 
-  const renderPlanActions = (plan: Plan) => {
+  const renderPlanActions = (plan: Plan, scope: 'active' | 'list') => {
     const isActive = plan.status === 'active';
     const isPaused = plan.status === 'paused';
     return (
       <div style={styles.actionRow}>
         <button
-          id={`share-plan-${plan.id}`}
+          id={`share-plan-${scope}-${plan.id}`}
           type="button"
           style={styles.rowAction}
           aria-expanded={sharePlanId === plan.id}
-          onClick={() => openSharePanel(plan.id)}
+          onClick={(event) => openSharePanel(plan.id, event.currentTarget)}
         >
           Share
         </button>
@@ -1436,7 +1439,7 @@ export default function Plans() {
             >
               View Week
             </Link>
-            {renderPlanActions(activePlan)}
+            {renderPlanActions(activePlan, 'active')}
           </div>
         </section>
         <RaceGoalPanel
@@ -1499,7 +1502,7 @@ export default function Plans() {
                       <span style={styles.status}>{plan.status}</span>
                     </div>
                   </div>
-                  {renderPlanActions(plan)}
+                  {renderPlanActions(plan, 'list')}
                 </div>
               );
             })}
