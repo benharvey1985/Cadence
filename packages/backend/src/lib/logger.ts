@@ -23,6 +23,15 @@ function buildLogger(): pino.Logger {
   if (env.NODE_ENV === 'production') {
     const rotating = createRotatingFileStream(join(env.LOG_DIR, 'cadence.log'), LOG_ROTATE_BYTES);
     if (rotating) {
+      // pino.multistream never listens for 'error' on a user-supplied stream, so
+      // an unhandled 'error' event aborts the process (CR-01). The stream itself
+      // swallows write failures; this listener is the last-resort guard.
+      rotating.on('error', (err: Error) => {
+        process.stdout.write(
+          `${JSON.stringify({ level: 'warn', msg: `log file stream error: ${err.message}` })}\n`,
+        );
+      });
+
       // pino 10 only accepts a destination as the second argument; a `stream`
       // key inside the options object is ignored and logs silently go to
       // stdout alone (verified against pino 10.3.1).
