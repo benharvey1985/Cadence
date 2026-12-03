@@ -170,6 +170,10 @@ jobs:
           grep -q '"db":"connected"' /tmp/health.json
           curl -fsS http://localhost:3000/ | grep -q 'id="root"'
           test "$(docker exec cadence-ci id -u)" = "1001"
+          # OPS-03: assert the body the booted container actually serves, not
+          # the workflow text. Any shape/PII/bucket violation fails the job.
+          curl -fsS http://localhost:3000/api/metrics > /tmp/metrics.json
+          node ci/assert-metrics.mjs /tmp/metrics.json
       # HARD-02: an unreachable database must yield 503 while the process and
       # the SPA keep serving — a degraded instance is not a dead one.
       - name: Readiness 503 with an unreachable database (HARD-02)
