@@ -5,17 +5,17 @@ milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
 status: executing
-stopped_at: Completed 12-03-PLAN.md
-last_updated: "2026-12-03T18:52:24.308Z"
+stopped_at: Completed 12-04-PLAN.md
+last_updated: "2026-12-03T19:05:30.312Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 12 execution started
-state_head: 4e6111fa708dc1ad8cbd3b63db94b942f7e53a62
+state_head: 2acad0221ca76104250d495671cb6738a5f4d234
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 21
-  percent: 81
+  completed_plans: 22
+  percent: 83
 ---
 
 # STATE: Cadence
@@ -42,11 +42,11 @@ progress:
 ## Current Position
 
 Phase: 12 (Ops & Observability) — EXECUTING
-Plan: 3 of 7
+Plan: 4 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 12 execution started
 
-Progress: [████████░░] 81%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
@@ -75,6 +75,7 @@ Progress: [████████░░] 81%
 |------|----------|-------|-------|
 | Phase 12 P01 | 3min | 3 tasks | 10 files |
 | Phase 12 P03 | 4 min | 3 tasks | 8 files |
+| Phase 12 P04 | 10min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -124,8 +125,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T18:52:24.117Z
-**Stopped at:** Completed 12-03-PLAN.md
+**Last session:** 2026-12-03T19:05:30.118Z
+**Stopped at:** Completed 12-04-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -155,3 +156,6 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 - [Phase 12]: Production pino dual-writes to stdout and LOG_DIR/cadence.log through multistream, with the file sink built only when NODE_ENV=production so tests never create /var/log/cadence (D-15)
 - [Phase 12]: pino 10 takes the destination as its second argument; a stream key inside options is silently ignored, which is why the dual-write test, not the typechecker, caught it
 - [Phase 12]: LOG_DIR is a validated absolute path defaulting to /var/log/cadence, owned by UID 1001 in the image and mounted as the cadence_logs volume; the admin viewer reads env.LOG_DIR so writer and reader cannot diverge
+- [Phase 12]: restore.sh applies the dump with -f "$BACKUP_DIR/$filename" inside one psql --single-transaction, after evicting other backends outside the transaction and setting lock_timeout inside it — piping the dump to stdin would silently disable atomicity
+- [Phase 12]: Every one-off compose run call gets < /dev/null: real docker consumes inherited stdin and otherwise swallows the typed restore confirmation (the fake-docker tests now consume stdin too, so removing the redirect fails 4 tests)
+- [Phase 12]: The restore integration suite is phase-scoped and skips with a named reason when host psql/pg_dump is absent or older than the server; the same SQL files were proven manually against postgres:17-alpine 17.12 in a container
