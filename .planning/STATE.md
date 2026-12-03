@@ -5,17 +5,17 @@ milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
 status: executing
-stopped_at: Phase 12 context gathered
-last_updated: "2026-12-03T18:26:36.232Z"
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-12-03T18:45:11.237Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 12 planning complete
-state_head: afae841c11e914f25f31da5ed1caad62edf6549f
+last_activity_desc: Phase 12 execution started
+state_head: 79b7787cfb1dd24ffbbda62c1d56de99786605aa
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 19
-  percent: 73
+  completed_plans: 20
+  percent: 77
 ---
 
 # STATE: Cadence
@@ -41,12 +41,12 @@ progress:
 
 ## Current Position
 
-Phase: 12 (Ops & Observability) — READY TO EXECUTE
-Plan: Not started
+Phase: 12 (Ops & Observability) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-12-03 — Phase 12 planning complete
+Last activity: 2026-12-03 — Phase 12 execution started
 
-Progress: [███████░░░] 73%
+Progress: [████████░░] 77%
 
 ## Performance Metrics
 
@@ -69,6 +69,11 @@ Progress: [███████░░░] 73%
 | Phase 11 P02 | 2min | 2 tasks | 6 files |
 | Phase 11 P03 | 6min | 2 tasks | 4 files |
 | Phase 11 P04 | 9min | 2 tasks | 1 files |
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 12 P01 | 3min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -118,9 +123,9 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T17:27:13.469Z
-**Stopped at:** Phase 12 context gathered
-**Resume file:** .planning/phases/12-ops-observability/12-CONTEXT.md
+**Last session:** 2026-12-03T18:45:11.042Z
+**Stopped at:** Completed 12-01-PLAN.md
+**Resume file:** None
 
 ### Current Focus
 
@@ -142,3 +147,7 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 ---
 
 *State captured: 2026-11-30 — v1.1 roadmap created*
+
+## Decisions
+
+- [Phase 12]: Maintenance is an in-memory flag cleared by restart, with a guard that exempts /api/health and /api/metrics so 503s only hit mutations — D-02 asked for a single-process mode that clears on restart; no cleanup code or stale marker file can survive, and the allowlist keeps operator visibility during a restore

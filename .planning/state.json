@@ -66,13 +66,13 @@
     {
       "number": "12",
       "name": "Ops & Observability",
-      "status": "pending"
+      "status": "in_progress"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 6 of 6 · 73% · executing"
+    "reason": "Phase 6 of 6 · 77% · executing"
   },
-  "updated_at": "2026-12-03T18:26:36.254Z"
+  "updated_at": "2026-12-03T18:45:06.590Z"
 }
