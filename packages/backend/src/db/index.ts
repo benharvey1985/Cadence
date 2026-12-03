@@ -8,6 +8,9 @@ const pool = new Pool({
   connectionString: env.DATABASE_URL,
   max: 20,
   idleTimeoutMillis: 30000,
+  // Bound the readiness probe: without this a blackholed/overloaded Postgres
+  // leaves /api/health pending forever instead of returning 503.
+  connectionTimeoutMillis: 5000,
 });
 
 // Without this listener an idle client error (e.g. Postgres restart) is an
