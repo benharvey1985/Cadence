@@ -5,6 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { httpLogger } from './lib/logger';
 import { maintenanceGuard } from './lib/maintenance';
+import { normalizePath, recordHttp } from './lib/metrics';
 import { env } from './config/env';
 import routes from './routes';
 import { errorHandler } from './middleware/error.middleware';
@@ -19,6 +20,24 @@ app.use(cors({ origin: env.CORS_ORIGIN }));
 
 // Request logging
 app.use(httpLogger);
+
+// HTTP metrics: record on finish so the middleware can never alter a response.
+// Mounted before the guard so maintenance 503s are counted too. The class is
+// captured pre-routing: Express rewrites req.url inside a mounted router, and
+// 'finish' can fire before it restores the original path.
+app.use((req, res, next) => {
+  const path = req.path;
+  if (path === '/api/metrics') {
+    next();
+    return;
+  }
+  const started = performance.now();
+  res.on('finish', () => {
+    recordHttp(normalizePath(path), res.statusCode, performance.now() - started);
+  });
+  next();
+});
+
 
 // Maintenance mode: after logging so 503s are visible, before body parsing so
 // an oversized/malformed body is never read during a restore.
