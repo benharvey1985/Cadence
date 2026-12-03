@@ -615,20 +615,23 @@ If `vi.spyOn(db, 'execute')` fails (method not writable), mock the module instea
 | A5 | `vite build`'s `sourcemap: true` staying public is acceptable for an MIT self-hosted app | Pitfalls 13 | If not, gate sourcemaps; no functional impact. |
 | A6 | Admin health page uses `/api/admin/health` (not `/api/health`), so a 503 on the public health route does not break it | Pitfall 1 | Verified by grep of `packages/web/src`; if a consumer appears later, it must treat 503 as unhealthy. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should the existing `production-image-smoke` job be extended or a new job added?**
    - What we know: the existing job already builds the image and has a PG17 service container; D-05 says "add a CI job" with boot assertions.
    - What's unclear: whether the user wants strict literal job separation at the cost of a second ~2-minute image build.
    - Recommendation: extend and rename the existing job (one build, migrate + boot + assertions). If strict separation is required, add a new job with the same steps; budget +2 min per PR.
+   - **RESOLVED:** extend the existing `production-image-smoke` job without renaming it (branch-protection check names stay stable) — Plan 11-04, Tasks 1-2.
 
 2. **Does `data.status` become `"degraded"` or stay `"ok"` on 503?**
    - What we know: no code consumer reads `data.status`; docs only show the healthy example.
    - Recommendation: `"ok"` / `"degraded"` is clearer for operators; update `docs/DEPLOYMENT.md` and `docs/CONFIGURATION.md` accordingly. Keeping `"ok"` is the minimal diff.
+   - **RESOLVED:** use `"ok"` on 200 and `"degraded"` on 503 — Plan 11-01 Task 1 (route), documented in Plan 11-03 Task 2.
 
 3. **Does the dev `web` profile need `depends_on: backend: condition: service_healthy`?**
    - What we know: it works (verified) but adds a ~10-30 s wait to the dev loop; CONTEXT calls it cosmetic.
    - Recommendation: keep the list form (`depends_on: [backend]`) or upgrade to `service_healthy`; either passes HARD-02 (backend gating is what matters).
+   - **RESOLVED:** keep the existing list-form `depends_on: [backend]` for the dev profile — Plan 11-03 Task 1 (backend→db `service_healthy` gating is what HARD-02 requires).
 
 ## Sources
 
