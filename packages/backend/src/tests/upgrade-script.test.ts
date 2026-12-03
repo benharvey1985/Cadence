@@ -49,6 +49,16 @@ case "$*" in
   *"up -d --no-deps"*)
     exit "\${FAKE_UP_EXIT:-0}"
     ;;
+  *.cadence-backup-probe*)
+    # The script proves BACKUP_DIR survives --rm by writing a probe in one
+    # container and reading it in a second.
+    case "$*" in
+      *"test -f"*) printf 'yes\\n' ;;
+      *"rm -f"*) rm -f "$BACKUP_DIR/$last" ;;
+      *) : > "$BACKUP_DIR/$last" ;;
+    esac
+    exit 0
+    ;;
 esac
 exit 0
 `;
@@ -140,6 +150,88 @@ async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Prom
   }
 }
 
+describe('scripts/lib/common.sh load_compose_env (CR-02)', () => {
+  const COMMON = resolve(REPO_ROOT, 'scripts/lib/common.sh');
+
+  // Compose precedence: an exported value beats .env, so the tests must start
+  // from an environment where these keys are genuinely absent.
+  const withoutComposeVars = (): NodeJS.ProcessEnv => {
+    const env = { ...process.env };
+    for (const key of ['BACKUP_DIR', 'PORT', 'LOG_DIR']) delete env[key];
+    return env;
+  };
+
+  const probe = (root: string) => `set -euo pipefail
+source ${JSON.stringify(COMMON)}
+ROOT=${JSON.stringify(root)}
+load_compose_env
+printf '%s|%s|%s\\n' "\${BACKUP_DIR:-}" "\${PORT:-}" "\${LOG_DIR:-}"`;
+
+  const runShell = (script: string, env: NodeJS.ProcessEnv): Promise<RunResult> =>
+    new Promise((resolvePromise, reject) => {
+      const child = spawn('bash', ['-c', script], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += String(chunk);
+      });
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderr += String(chunk);
+      });
+      child.once('error', reject);
+      child.once('close', (code) =>
+        resolvePromise({ code, stdout, stderr, argv: '', health: '', stateFile: '' }),
+      );
+    });
+
+  it('loads BACKUP_DIR, PORT and LOG_DIR from .env', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cadence-env-'));
+    try {
+      await writeFile(
+        join(root, '.env'),
+        '# operator config\nBACKUP_DIR=/data/backups\nPORT=8080\nexport LOG_DIR="/var/log/cadence"\n',
+      );
+
+      const result = await runShell(probe(root), withoutComposeVars());
+
+      expect(result.stderr).toBe('');
+      expect(result.code).toBe(0);
+      expect(result.stdout.trim()).toBe('/data/backups|8080|/var/log/cadence');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps an exported value over .env, matching Compose precedence', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cadence-env-'));
+    try {
+      await writeFile(join(root, '.env'), 'BACKUP_DIR=/data/backups\nPORT=8080\n');
+
+      const result = await runShell(probe(root), {
+        ...withoutComposeVars(),
+        BACKUP_DIR: '/shell/backups',
+      });
+
+      expect(result.code).toBe(0);
+      expect(result.stdout.trim()).toBe('/shell/backups|8080|');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('is a no-op when .env is absent', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cadence-env-'));
+    try {
+      const result = await runShell(probe(root), withoutComposeVars());
+
+      expect(result.code).toBe(0);
+      expect(result.stdout.trim()).toBe('||');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('scripts/upgrade.sh', () => {
   it('backs up before migrating, recreates the backend, and writes the state file', async () => {
     await withHarness(async ({ backupDir, run }) => {
@@ -159,6 +251,10 @@ describe('scripts/upgrade.sh', () => {
       // D-10: never build or pull.
       expect(result.argv).not.toMatch(/(^|\s)build(\s|$)/);
       expect(result.argv).not.toContain('git pull');
+
+      // CR-02: BACKUP_DIR comes from the Compose environment (mount target),
+      // never a host-only `-e` override that can diverge from the volume.
+      expect(result.argv).not.toContain('-e BACKUP_DIR');
 
       const backups = await readdir(backupDir);
       expect(backups).toHaveLength(1);

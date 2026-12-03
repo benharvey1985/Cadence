@@ -238,6 +238,13 @@ Backups are written to the directory named by `BACKUP_DIR` (default `/var/backup
 - A custom `BACKUP_DIR` must point at a directory that already exists and is writable by UID 1001. Docker only seeds ownership for the default path baked into the image, so create the directory and give it UID 1001 ownership on the host (bind mount) or from a one-off root container before starting the backend.
 - Changing `BACKUP_DIR` after first use mounts a new, empty volume; existing dumps stay in the previous volume.
 
+`scripts/restore.sh` and `scripts/upgrade.sh` resolve `BACKUP_DIR` and `PORT` the
+same way Compose does — an exported value wins, otherwise they are read from
+`.env` — and they never pass a host-only `-e BACKUP_DIR`. Before taking a
+snapshot they prove the path survives a `--rm` container (write a probe in one
+container, read it from a second), so a snapshot can never be written to an
+image-only directory that disappears with the container.
+
 > **Warning:** `docker compose down -v` deletes the `cadence_backups` volume along with `postgres_data`. Use `docker compose down` (without `-v`) for normal operation.
 
 `pg_dump` runs asynchronously (`spawn`, no shell) with a 5-minute timeout. The

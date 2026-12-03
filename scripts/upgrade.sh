@@ -15,6 +15,10 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
+# Resolve BACKUP_DIR/PORT exactly as Compose does (shell first, then .env). The
+# container reads BACKUP_DIR from the Compose environment, never from `-e`, so
+# the value and the cadence_backups mount target cannot diverge.
+load_compose_env
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/cadence}"
 PORT="${PORT:-3000}"
 HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-60}"
@@ -25,13 +29,14 @@ STATE_FILE="${UPGRADE_STATE_FILE:-$ROOT/.upgrade-state.json}"
 trap 'printf "upgrade aborted\n" >&2; exit 130' INT TERM
 
 require_docker
+require_persistent_backup_dir
 
 backup_name="cadence-backup-preupgrade-$(date -u +%Y%m%dT%H%M%SZ).sql"
 
 # 1. Mandatory pre-upgrade backup. A failure or an empty file aborts before
 # anything can migrate the live database (T-12-14).
 dump_status=0
-dump_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
+dump_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
   umask 077
   exec pg_dump --no-password "$DATABASE_URL" > "$BACKUP_DIR/$1"
 ' sh "$backup_name" < /dev/null 2>&1) || dump_status=$?
@@ -41,7 +46,7 @@ if [ "$dump_status" -ne 0 ]; then
 fi
 
 size_status=0
-compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$backup_name" < /dev/null >/dev/null 2>&1 || size_status=$?
+compose run --rm --no-deps -T --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$backup_name" < /dev/null >/dev/null 2>&1 || size_status=$?
 if [ "$size_status" -ne 0 ]; then
   die 4 "pre-upgrade backup is empty; aborting before migration (backup: $BACKUP_DIR/$backup_name)"
 fi

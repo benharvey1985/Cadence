@@ -10,6 +10,9 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
+# Resolve BACKUP_DIR/PORT exactly as Compose does (shell first, then .env), and
+# stop forcing BACKUP_DIR with `-e`: the mounted volume target is what matters.
+load_compose_env
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/cadence}"
 PORT="${PORT:-3000}"
 NEWEST_SQL="SELECT COALESCE(max(created_at)::text, 'none') || '|' || COALESCE(extract(epoch FROM max(created_at))::bigint, 0) FROM workout_logs"
@@ -29,11 +32,12 @@ case "$filename" in
 esac
 
 require_docker
+require_persistent_backup_dir
 
 # 2. Re-validate where the backup volume is actually mounted. A header-only check
 # cannot detect truncation, so the trailing completion sentinel is required too.
 validate_status=0
-validate_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
+validate_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
   set -e
   file="$BACKUP_DIR/$1"
   test -f "$file" || { echo "backup not found: $1" >&2; exit 1; }
@@ -50,7 +54,7 @@ fi
 # schema. `listBackups()` only shows cadence-backup-*.sql, so the name matches it.
 snapshot_name="cadence-backup-prerestore-$(date -u +%Y%m%dT%H%M%SZ).sql"
 dump_status=0
-dump_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
+dump_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
   umask 077
   exec pg_dump --no-password "$DATABASE_URL" > "$BACKUP_DIR/$1"
 ' sh "$snapshot_name" < /dev/null 2>&1) || dump_status=$?
@@ -60,14 +64,14 @@ if [ "$dump_status" -ne 0 ]; then
 fi
 
 snapshot_status=0
-compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$snapshot_name" < /dev/null >/dev/null 2>&1 || snapshot_status=$?
+compose run --rm --no-deps -T --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$snapshot_name" < /dev/null >/dev/null 2>&1 || snapshot_status=$?
 if [ "$snapshot_status" -ne 0 ]; then
   die 4 "pre-restore snapshot is empty; database unchanged (snapshot: $snapshot_name)"
 fi
 
 # 4. Show what is about to be replaced, and how stale the chosen backup is (D-08).
 stats_status=0
-stats_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
+stats_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
   f="$BACKUP_DIR/$1"
   printf "size=%s\n" "$(stat -c %s "$f")"
   printf "mtime=%s\n" "$(stat -c %Y "$f")"
@@ -110,7 +114,7 @@ apply_sql=$(cat "$ROOT/scripts/sql/restore-apply.sql")
 terminate_sql=$(cat "$ROOT/scripts/sql/terminate-backends.sql")
 
 apply_status=0
-apply_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
+apply_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
   set -e
   psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "$2"
   exec psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction \
@@ -122,7 +126,7 @@ if [ "$apply_status" -ne 0 ]; then
 fi
 
 # 7. Post-restore checks: the data is there and the app answers.
-row_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_USERS_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
+row_count=$(compose run --rm --no-deps -T --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_USERS_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
 case "$row_count" in
   '' | *[!0-9]*) die 7 'post-restore check failed: could not count users' ;;
 esac
@@ -135,7 +139,7 @@ if ! curl -fsS "http://localhost:$PORT/api/health" >/dev/null 2>&1; then
 fi
 
 # A backup older than the running image needs a migration before it is consistent.
-ledger_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_LEDGER_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
+ledger_count=$(compose run --rm --no-deps -T --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_LEDGER_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
 image_migrations=$(ls "$ROOT/packages/backend/migrations"/*.sql 2>/dev/null | wc -l | tr -d '[:space:]')
 case "$ledger_count" in
   '' | *[!0-9]*) ;;

@@ -52,6 +52,14 @@ case "$*" in
     printf '%s\\n' "\${FAKE_ROW_COUNT:-1}"
     exit 0
     ;;
+  *.cadence-backup-probe*)
+    case "$*" in
+      *"test -f"*) printf 'yes\\n' ;;
+      *"rm -f"*) rm -f "$BACKUP_DIR/$last" ;;
+      *) : > "$BACKUP_DIR/$last" ;;
+    esac
+    exit 0
+    ;;
 esac
 exit 0
 `;
@@ -148,6 +156,8 @@ describe('scripts/restore.sh', () => {
       expect(result.argv).toContain('DROP SCHEMA IF EXISTS drizzle CASCADE');
       expect(result.argv).toContain("-f");
       expect(result.argv).toContain(FILENAME);
+      // CR-02: no host-only BACKUP_DIR override; the mount target rules.
+      expect(result.argv).not.toContain('-e BACKUP_DIR');
 
       const snapshots = await readdir(backupDir);
       expect(snapshots).toHaveLength(1);
