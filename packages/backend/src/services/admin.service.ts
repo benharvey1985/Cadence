@@ -10,7 +10,7 @@ import { env } from '../config/env';
 import { AppError } from '../middleware/error.middleware';
 
 const BACKUP_DIR = env.BACKUP_DIR;
-const LOG_DIR = process.env.LOG_DIR || '.';
+const LOG_DIR = env.LOG_DIR;
 const DUMP_TIMEOUT_MS = 300_000;
 const STDERR_LIMIT = 8 * 1024;
 

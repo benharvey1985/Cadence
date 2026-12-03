@@ -15,6 +15,10 @@ const envSchema = z.object({
     .string()
     .startsWith('/', 'BACKUP_DIR must be an absolute path')
     .default('/var/backups/cadence'),
+  LOG_DIR: z
+    .string()
+    .startsWith('/', 'LOG_DIR must be an absolute path')
+    .default('/var/log/cadence'),
 });
 
 const parsed = envSchema.safeParse(process.env);
