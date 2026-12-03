@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [test/phase-12-ci]
   pull_request:
     branches: [main]
 
