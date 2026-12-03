@@ -2,14 +2,18 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { isMaintenance } from '../lib/maintenance';
+import { recordDbProbe } from '../lib/metrics';
 
 const router = Router();
 
 router.get('/', async (_req, res) => {
   let dbStatus = 'connected';
+  const started = performance.now();
   try {
     await db.execute(sql`SELECT 1`);
+    recordDbProbe(true, performance.now() - started);
   } catch {
+    recordDbProbe(false, performance.now() - started);
     dbStatus = 'error';
   }
 
