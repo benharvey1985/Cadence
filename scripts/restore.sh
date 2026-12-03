@@ -40,7 +40,7 @@ validate_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entry
   test -s "$file" || { echo "backup is empty: $1" >&2; exit 1; }
   head -c 64 "$file" | grep -q "PostgreSQL database dump" || { echo "not a pg_dump plain-SQL dump: $1" >&2; exit 1; }
   tail -c 256 "$file" | grep -q "PostgreSQL database dump complete" || { echo "dump is truncated (no completion sentinel): $1" >&2; exit 1; }
-' sh "$filename" 2>&1) || validate_status=$?
+' sh "$filename" < /dev/null 2>&1) || validate_status=$?
 if [ "$validate_status" -ne 0 ]; then
   printf '%s\n' "$validate_out" | redact >&2
   die 3 "backup validation failed: $filename (database unchanged)"
@@ -53,14 +53,14 @@ dump_status=0
 dump_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c '
   umask 077
   exec pg_dump --no-password "$DATABASE_URL" > "$BACKUP_DIR/$1"
-' sh "$snapshot_name" 2>&1) || dump_status=$?
+' sh "$snapshot_name" < /dev/null 2>&1) || dump_status=$?
 if [ "$dump_status" -ne 0 ]; then
   printf '%s\n' "$dump_out" | redact >&2
   die 4 "pre-restore snapshot failed; database unchanged (snapshot: $snapshot_name)"
 fi
 
 snapshot_status=0
-compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$snapshot_name" >/dev/null 2>&1 || snapshot_status=$?
+compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'test -s "$BACKUP_DIR/$1"' sh "$snapshot_name" < /dev/null >/dev/null 2>&1 || snapshot_status=$?
 if [ "$snapshot_status" -ne 0 ]; then
   die 4 "pre-restore snapshot is empty; database unchanged (snapshot: $snapshot_name)"
 fi
@@ -72,7 +72,7 @@ stats_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoi
   printf "size=%s\n" "$(stat -c %s "$f")"
   printf "mtime=%s\n" "$(stat -c %Y "$f")"
   psql "$DATABASE_URL" -X -tAc "$2"
-' sh "$filename" "$NEWEST_SQL" 2>/dev/null) || stats_status=$?
+' sh "$filename" "$NEWEST_SQL" < /dev/null 2>/dev/null) || stats_status=$?
 if [ "$stats_status" -ne 0 ]; then
   die 4 "could not read backup metadata; database unchanged"
 fi
@@ -115,14 +115,14 @@ apply_out=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoi
   psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "$2"
   exec psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction \
     -c "SET lock_timeout = 30000" -c "$1" -f "$BACKUP_DIR/$3"
-' sh "$apply_sql" "$terminate_sql" "$filename" 2>&1) || apply_status=$?
+' sh "$apply_sql" "$terminate_sql" "$filename" < /dev/null 2>&1) || apply_status=$?
 if [ "$apply_status" -ne 0 ]; then
   printf '%s\n' "$apply_out" | redact >&2
   die 6 "restore failed and was rolled back; database unchanged"
 fi
 
 # 7. Post-restore checks: the data is there and the app answers.
-row_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_USERS_SQL" 2>/dev/null | tr -d '[:space:]') || true
+row_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_USERS_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
 case "$row_count" in
   '' | *[!0-9]*) die 7 'post-restore check failed: could not count users' ;;
 esac
@@ -135,7 +135,7 @@ if ! curl -fsS "http://localhost:$PORT/api/health" >/dev/null 2>&1; then
 fi
 
 # A backup older than the running image needs a migration before it is consistent.
-ledger_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_LEDGER_SQL" 2>/dev/null | tr -d '[:space:]') || true
+ledger_count=$(compose run --rm --no-deps -T -e BACKUP_DIR="$BACKUP_DIR" --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_LEDGER_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
 image_migrations=$(ls "$ROOT/packages/backend/migrations"/*.sql 2>/dev/null | wc -l | tr -d '[:space:]')
 case "$ledger_count" in
   '' | *[!0-9]*) ;;

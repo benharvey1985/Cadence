@@ -15,6 +15,9 @@ const PORT = '3999';
 // The apply call is recognised by --single-transaction; nothing else reaches it.
 const FAKE_DOCKER = `#!/bin/sh
 printf '%s\\n' "$*" >> "$ARGV_LOG"
+# Real docker consumes the stdin it inherits; mimic that so the script must pass
+# /dev/null to the one-off calls and leave stdin for the typed confirmation.
+cat >/dev/null 2>&1 || true
 last=""
 for arg in "$@"; do last="$arg"; done
 case "$*" in
