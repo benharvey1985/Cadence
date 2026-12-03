@@ -3,21 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
 status: executing
-stopped_at: Phase 11 context gathered
-last_updated: "2026-12-03T13:49:17.551Z"
+stopped_at: Completed 11-02-PLAN.md
+last_updated: "2026-12-03T13:55:19.632Z"
 last_activity: 2026-12-03
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 19
-  completed_plans: 16
-  percent: 84
+  completed_plans: 17
+  percent: 89
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plan 01 complete)
+**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plans 01-02 complete)
 
 ---
 
@@ -38,11 +38,11 @@ progress:
 ## Current Position
 
 Phase: 11 (deployment-hardening) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-12-03
 
-Progress: [████████░░] 84%
+Progress: [█████████░] 89%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [████████░░] 84%
 | Phase 10 P05 | 35min | 3 tasks | 4 files |
 | Phase 10.1 P01 | 4min | 3 tasks | 8 files |
 | Phase 11 P01 | 3min | 2 tasks | 4 files |
+| Phase 11 P02 | 2min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 10.1]: `targetRaceTime: null` clears the stored target; `undefined` still means unchanged (WR-05)
 - [Phase 11]: `/api/health` returns 503 with `data.status: "degraded"` when the DB probe fails — a readiness body, not an `AppError`, so the image HEALTHCHECK (`r.ok`) now fails for real while the `{data,error}` envelope stays intact
 - [Phase 11]: The pg pool registers an `'error'` listener that logs `logger.error({err}, 'idle database client error')`; without it a Postgres restart kills the process before a 503 can be served
+- [Phase 11]: `prod-deps` copies only root + backend `package.json` so `--omit=dev` yields a 36.4 MB backend-only tree instead of 114 MB with React
+- [Phase 11]: `BACKUP_DIR` is read from the validated `env` object, not `process.env`, so a bad value fails at startup (ASVS V5) rather than at backup time
+- [Phase 11]: The image builds the web SPA in `builder` and ships `packages/web/dist` at the path `app.ts` resolves, keeping production a single container
 
 ### Blockers
 
@@ -103,19 +107,18 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T13:49:17.551Z
-**Stopped at:** Completed 11-01-PLAN.md
+**Last session:** 2026-12-03T13:55:19.625Z
+**Stopped at:** Completed 11-02-PLAN.md
 **Resume file:** None
 
 ### Current Focus
 
-Phase 11 execution — plan 01 complete: `/api/health` is a real readiness signal (503/degraded on DB failure) and the pg pool survives idle-client errors.
+Phase 11 execution — plans 01-02 complete: `/api/health` is a real readiness signal (503/degraded on DB failure), the pg pool survives idle-client errors, and the single production image builds the SPA with backend-only runtime deps, `pg_dump`, a UID-1001 backup directory and a validated `BACKUP_DIR`.
 
 ### Next Actions
 
-1. Execute plan 11-02 (Dockerfile multi-stage image)
-2. Execute plans 11-03 / 11-04
-3. Verify Phase 11 (`/gsd-verify-work 11`)
+1. Execute plan 11-03 (Compose profiles, health gating, backup volume) and 11-04 (CI image smoke + docs)
+2. Verify Phase 11 (`/gsd-verify-work 11`)
 
 ### Environment Notes
 
