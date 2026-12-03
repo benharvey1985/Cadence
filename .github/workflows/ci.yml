@@ -99,11 +99,37 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci --frozen-lockfile
+      # ubuntu-latest ships psql 16 against the PG17 service, and
+      # restore.integration skips itself when the client is missing or older
+      # (WR-01). Install the matching client so the suite actually runs.
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          psql --version
+          pg_dump --version
       # migration.integration covers fresh/legacy/adoption/drift/no-op;
       # restore.integration runs the exact restore SQL against the same PG17.
       # Step-level env survives the `cd`; an inline `VAR=... cd ...` prefix would
       # bind to `cd` only and leave vitest without RUN_DB_TESTS (#verify-12).
-      - run: cd packages/backend && npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts
+      # A skipped suite is a failed job: a green run that silently skipped the
+      # restore proof is exactly the defect WR-01 describes.
+      - name: Migration and restore integration (no skips)
+        run: |
+          cd packages/backend
+          npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts \
+            --reporter=json --outputFile=/tmp/vitest-integration.json
+          node -e "
+          const r = require('/tmp/vitest-integration.json');
+          const skipped = (r.numPendingTests || 0) + (r.numTodoTests || 0);
+          if (skipped > 0) {
+            console.error('integration tests skipped: ' + skipped + ' — restore.integration must run against PG17');
+            process.exit(1);
+          }
+          console.log('integration tests ran without skips');
+          "
         env:
           RUN_DB_TESTS: '1'
           DATABASE_URL: postgres://cadence_test:cadence_test@localhost:5432/cadence_test
