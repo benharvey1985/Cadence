@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
-status: ready_to_plan
-stopped_at: Phase 10.1 complete (1/1) — ready to discuss Phase 11
-last_updated: 2026-12-03T08:32:40.731Z
+status: planning
+stopped_at: Phase 11 context gathered
+last_updated: "2026-12-03T11:18:48.221Z"
 last_activity: 2026-12-03
 progress:
   total_phases: 6
@@ -100,9 +100,9 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T08:29:18.872Z
-**Stopped at:** Completed 10.1-01-PLAN.md (runner-depth gap closure); Phase 10.1 ready to verify
-**Resume file:** None
+**Last session:** 2026-12-03T11:18:48.214Z
+**Stopped at:** Phase 11 context gathered
+**Resume file:** .planning/phases/11-deployment-hardening/11-CONTEXT.md
 
 ### Current Focus
 
