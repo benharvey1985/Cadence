@@ -6,6 +6,18 @@ import { AppError } from '../middleware/error.middleware';
 /** The one apply path (D-03): the API only ever prints this command. */
 export const RESTORE_SCRIPT = './scripts/restore.sh';
 
+/** Every name createBackup() produces, and nothing a shell could interpret. */
+const FILENAME_PATTERN = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * Single-quote a value for a POSIX shell. The prepared command is the product's
+ * primary UX and is pasted into an operator shell, so the filename must be
+ * inert even if it somehow reached this point with shell syntax (CR-03).
+ */
+export function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
 const HEAD_BYTES = 64;
 const TAIL_BYTES = 256;
 const PLAIN_HEADER = '--\n-- PostgreSQL database dump';
@@ -38,6 +50,14 @@ export async function validateBackupForRestore(filename: string): Promise<Restor
       400,
       'RESTORE_INVALID',
       'Backup filename must be a plain file name inside the backup directory, not a path',
+    );
+  }
+
+  if (!FILENAME_PATTERN.test(filename)) {
+    throw new AppError(
+      400,
+      'RESTORE_INVALID',
+      'Backup filename may only contain letters, digits, dots, underscores and hyphens',
     );
   }
 

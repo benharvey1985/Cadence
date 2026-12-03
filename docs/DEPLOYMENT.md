@@ -296,11 +296,12 @@ the command the docs describe cannot drift.
    ```
 
    ```json
-   {"data":{"command":"./scripts/restore.sh cadence-backup-2026-12-03T19-00-00-000Z.sql","filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql","backup":{"sizeBytes":20480,"createdAt":"2026-12-03T19:00:00.000Z"},"mode":"maintenance"},"error":null}
+   {"data":{"command":"./scripts/restore.sh 'cadence-backup-2026-12-03T19-00-00-000Z.sql'","filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql","backup":{"sizeBytes":20480,"createdAt":"2026-12-03T19:00:00.000Z"},"mode":"maintenance"},"error":null}
    ```
 
    Preparing validates the file — it must resolve inside `BACKUP_DIR`, be
-   non-empty, and carry both the `PostgreSQL database dump` banner and the
+   non-empty, have a filename limited to letters, digits, `.`, `_` and `-`, and
+   carry both the `PostgreSQL database dump` banner and the
    trailing `PostgreSQL database dump complete` sentinel — and then puts the
    application in **maintenance mode**: `POST`/`PUT`/`PATCH`/`DELETE` return
    `503 MAINTENANCE`, reads before the apply keep working, and `/api/health`
@@ -308,7 +309,7 @@ the command the docs describe cannot drift.
    `400 RESTORE_INVALID` (or `404 RESTORE_NOT_FOUND`) and changes no state.
 
 2. Run the returned command from the repository root and type the exact filename
-   at the prompt:
+   at the prompt (the filename is single-quoted so it cannot carry shell syntax):
 
    ```bash
    ./scripts/restore.sh cadence-backup-2026-12-03T19-00-00-000Z.sql
