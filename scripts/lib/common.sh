@@ -3,8 +3,8 @@
 set -euo pipefail
 
 COMMON_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# scripts/lib -> repo root, which is also the Compose project directory.
-ROOT="$(cd -- "$COMMON_DIR/.." && pwd)"
+# scripts/lib -> scripts -> repo root, which is also the Compose project directory.
+ROOT="$(cd -- "$COMMON_DIR/../.." && pwd)"
 
 die() {
   local code="$1"
