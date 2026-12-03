@@ -324,23 +324,28 @@ What the script guarantees:
 - **A pre-restore snapshot first.** It dumps the current database to
   `BACKUP_DIR/cadence-backup-prerestore-<UTC>.sql` and aborts if that dump fails
   or is empty. That file is the undo path and appears in the admin backup list.
-- **One transaction.** It terminates other client backends, then runs
+- **One transaction, with the backend stopped.** It stops the backend (the only
+  client, and the one thing that could reconnect through the pool and hold an
+  `ACCESS SHARE` lock), terminates any other client backends, then runs
   `DROP SCHEMA public CASCADE; DROP SCHEMA drizzle CASCADE; CREATE SCHEMA public;`
   and the dump inside `psql --single-transaction -v ON_ERROR_STOP=1`, with a 30 s
   lock timeout. Any error rolls the whole restore back; the database is unchanged.
-- **Maintenance until restart.** The in-memory flag is not cleared by the script.
-  Restart the backend after a successful restore to return to normal mode.
-- **A post-restore check.** It requires a non-empty `users` table and a `2xx`
-  `/api/health`, and tells you when the restored ledger is older than the image's
-  migrations — apply them with `db:migrate:prod` before serving traffic.
+  The backend is started again whether the apply committed or rolled back.
+- **Maintenance ends with the restart.** The in-memory flag is not cleared
+  explicitly; the script restarts the backend after applying, which clears it.
+- **A post-restore check.** It requires the restored `users` table to hold at
+  least as many rows as the dump contains and a `2xx` `/api/health` (polled, since
+  the backend has just been restarted), and tells you when the restored ledger is
+  older than the image's migrations — apply them with `db:migrate:prod` before
+  serving traffic.
 
 Limits, stated plainly:
 
 - Only files inside the `BACKUP_DIR` volume are restorable. A dump elsewhere on
   the host must be copied into the volume first.
-- Reads can fail for the seconds the apply holds the schema lock: the restore
-  terminates other backends and takes `ACCESS EXCLUSIVE` while it drops and
-  recreates the schema. Maintenance mode blocks writes, not that brief window.
+- Writes are refused and reads fail while the apply runs: the script stops the
+  backend, so it answers nothing between the stop and the restart after the
+  transaction. The window is the duration of the restore itself.
 - Directory-format (`pg_dump -Fd`) and compressed dumps are rejected; restore
   needs a plain SQL file.
 - A backup older than the running image restores an older ledger. Follow the

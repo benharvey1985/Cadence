@@ -2,8 +2,9 @@
 # Restore a backup into the live Cadence database — the only apply path (D-03).
 #
 # Safety order: validate inside the container -> mandatory pre-restore snapshot ->
-# typed filename confirmation -> terminate other backends -> one transaction that
-# drops public+drizzle and replays the dump -> post-restore checks.
+# typed filename confirmation -> stop the backend -> terminate other backends ->
+# one transaction that drops public+drizzle and replays the dump -> start the
+# backend -> post-restore checks.
 #
 # Exit codes: 2 usage, 3 validation, 4 snapshot, 5 confirmation, 6 psql, 7 post-check.
 set -euo pipefail
@@ -15,11 +16,20 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 load_compose_env
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/cadence}"
 PORT="${PORT:-3000}"
+HEALTH_ATTEMPTS="${HEALTH_ATTEMPTS:-60}"
+HEALTH_INTERVAL="${HEALTH_INTERVAL:-1}"
 NEWEST_SQL="SELECT COALESCE(max(created_at)::text, 'none') || '|' || COALESCE(extract(epoch FROM max(created_at))::bigint, 0) FROM workout_logs"
 COUNT_USERS_SQL='SELECT count(*) FROM users'
 COUNT_LEDGER_SQL='SELECT count(*) FROM drizzle.__drizzle_migrations'
 
-trap 'printf "restore aborted — database unchanged\n" >&2; exit 130' INT TERM
+# Set once the backend has been stopped for the apply, so an interruption can
+# bring it back (the database is one transaction and rolls itself back).
+backend_stopped=0
+restart_backend() {
+  compose up -d --no-deps --no-build backend < /dev/null >/dev/null 2>&1
+}
+
+trap 'if [ "$backend_stopped" = 1 ]; then restart_backend || true; fi; printf "restore aborted — database unchanged\n" >&2; exit 130' INT TERM
 
 # 1. Usage and filename shape (defence on top of the API's D-06 check).
 if [ "$#" -ne 1 ]; then
@@ -107,9 +117,19 @@ if [ "$answer" != "$filename" ]; then
   die 5 "confirmation did not match; database unchanged"
 fi
 
-# 6. Apply. The URL is expanded only inside the container, so it never reaches the
-# host's argv or `ps`. Termination runs outside the transaction; lock_timeout inside
-# it turns a racing connection into a clean rollback instead of a hang.
+# 6. Quiesce the backend, then apply. Maintenance blocks writes but every read
+# reconnects through the pool: a single ACCESS SHARE inside the terminate -> DROP
+# window makes DROP SCHEMA wait for lock_timeout and rolls the restore back
+# (WR-04). Stopping the only client removes the race; the script starts it again
+# whatever the outcome. The URL is expanded only inside the container, so it
+# never reaches the host's argv or `ps`.
+quiesce_status=0
+compose stop backend < /dev/null >/dev/null 2>&1 || quiesce_status=$?
+if [ "$quiesce_status" -ne 0 ]; then
+  die 6 "could not stop the backend before applying; database unchanged"
+fi
+backend_stopped=1
+
 apply_sql=$(cat "$ROOT/scripts/sql/restore-apply.sql")
 terminate_sql=$(cat "$ROOT/scripts/sql/terminate-backends.sql")
 
@@ -121,11 +141,20 @@ apply_out=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
     -c "SET lock_timeout = 30000" -c "$1" -f "$BACKUP_DIR/$3"
 ' sh "$apply_sql" "$terminate_sql" "$filename" < /dev/null 2>&1) || apply_status=$?
 if [ "$apply_status" -ne 0 ]; then
+  restart_backend || true
+  backend_stopped=0
   printf '%s\n' "$apply_out" | redact >&2
   die 6 "restore failed and was rolled back; database unchanged"
 fi
 
-# 7. Post-restore checks: the data is there and the app answers.
+if ! restart_backend; then
+  backend_stopped=0
+  die 6 "restore applied but the backend could not be restarted; run: docker compose up -d --no-deps backend"
+fi
+backend_stopped=0
+
+# 7. Post-restore checks: the data is there and the app answers. The backend was
+# just recreated, so its readiness is polled rather than sampled once.
 row_count=$(compose run --rm --no-deps -T --entrypoint sh backend -c 'psql "$DATABASE_URL" -X -tAc "$2"' sh "$filename" "$COUNT_USERS_SQL" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
 case "$row_count" in
   '' | *[!0-9]*) die 7 'post-restore check failed: could not count users' ;;
@@ -134,7 +163,15 @@ if [ "$row_count" -le 0 ]; then
   die 7 'post-restore check failed: users table is empty'
 fi
 
-if ! curl -fsS "http://localhost:$PORT/api/health" >/dev/null 2>&1; then
+health_ok=0
+for _ in $(seq 1 "$HEALTH_ATTEMPTS"); do
+  if curl -fsS "http://localhost:$PORT/api/health" >/dev/null 2>&1; then
+    health_ok=1
+    break
+  fi
+  sleep "$HEALTH_INTERVAL"
+done
+if [ "$health_ok" -ne 1 ]; then
   die 7 "post-restore check failed: http://localhost:$PORT/api/health did not return 2xx"
 fi
 

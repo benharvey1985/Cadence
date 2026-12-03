@@ -110,6 +110,8 @@ async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Prom
           PATH: `${bin}:${process.env.PATH ?? ''}`,
           BACKUP_DIR: backupDir,
           PORT,
+          HEALTH_ATTEMPTS: '2',
+          HEALTH_INTERVAL: '0',
           ARGV_LOG: argvLog,
           HEALTH_LOG: healthLog,
           ...options.env,
@@ -158,6 +160,16 @@ describe('scripts/restore.sh', () => {
       expect(result.argv).toContain(FILENAME);
       // CR-02: no host-only BACKUP_DIR override; the mount target rules.
       expect(result.argv).not.toContain('-e BACKUP_DIR');
+
+      // WR-04: the backend is stopped before the destructive transaction and
+      // started again afterwards, so no pool read can hold a lock through DROP.
+      const argvLines = result.argv.trim().split('\n');
+      const stopIndex = argvLines.findIndex((l) => l.includes('stop backend'));
+      const applyIndex = argvLines.findIndex((l) => l.includes('--single-transaction'));
+      const startIndex = argvLines.findIndex((l) => l.includes('up -d --no-deps'));
+      expect(stopIndex).toBeGreaterThanOrEqual(0);
+      expect(applyIndex).toBeGreaterThan(stopIndex);
+      expect(startIndex).toBeGreaterThan(applyIndex);
 
       const snapshots = await readdir(backupDir);
       expect(snapshots).toHaveLength(1);
@@ -224,7 +236,7 @@ describe('scripts/restore.sh', () => {
     });
   });
 
-  it('exits 6 with redacted stderr when psql fails', async () => {
+  it('exits 6 with redacted stderr when psql fails, and restarts the backend', async () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], {
         stdin: `${FILENAME}\n`,
@@ -233,6 +245,8 @@ describe('scripts/restore.sh', () => {
       expect(result.code).toBe(6);
       expect(result.stderr).not.toContain('postgres://');
       expect(result.stderr).toContain('[redacted-url]');
+      // A rolled-back restore must not leave the instance down (WR-04).
+      expect(result.argv).toContain('up -d --no-deps');
     });
   });
 
@@ -255,7 +269,8 @@ describe('scripts/restore.sh', () => {
       });
       expect(result.code).toBe(7);
       expect(result.argv).toContain('--single-transaction');
-      expect(result.health.trim().split('\n')).toHaveLength(1);
+      // The health probe is polled after the backend restart; two attempts here.
+      expect(result.health.trim().split('\n').length).toBeGreaterThanOrEqual(2);
     });
   });
 });
