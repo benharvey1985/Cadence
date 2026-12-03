@@ -2,22 +2,22 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
-status: executing
-stopped_at: Completed 10-05-PLAN.md (runner depth UI); Phase 10 ready to verify
-last_updated: "2026-12-03T08:24:04.350Z"
-last_activity: 2026-12-03 -- Phase 10.1 execution started
+status: verifying
+stopped_at: Completed 10.1-01-PLAN.md (runner-depth gap closure); Phase 10.1 ready to verify
+last_updated: "2026-12-03T08:29:18.879Z"
+last_activity: 2026-12-03
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 15
-  completed_plans: 14
-  percent: 50
+  completed_plans: 15
+  percent: 67
 ---
 
 # STATE: Cadence
 
-**Last updated:** 2026-12-02
-**Current state:** v1.1 milestone — Phases 8-10 complete (Phase 10: 5/5 plans, verification passed, UAT 3/3); Phase 11 not started
+**Last updated:** 2026-12-03
+**Current state:** v1.1 milestone — Phase 10 complete (5/5 plans, verification passed, UAT 3/3); Phase 10.1 gap-closure plan 01 complete, ready for verification
 
 ---
 
@@ -39,10 +39,10 @@ progress:
 
 Phase: 10.1 (runner-depth-gap-closure) — EXECUTING
 Plan: 1 of 1
-Status: Executing Phase 10.1
-Last activity: 2026-12-03 -- Phase 10.1 execution started
+Status: Phase complete — ready for verification
+Last activity: 2026-12-03
 
-Progress: [██████░░░░] 60%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Progress: [██████░░░░] 60%
 | Phase 10 P03 | 9min | 2 tasks | 6 files |
 | Phase 10 P04 | 6min | 2 tasks | 7 files |
 | Phase 10 P05 | 35min | 3 tasks | 4 files |
+| Phase 10.1 P01 | 4min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,10 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 10]: Race goal panel fetches GET /plans/:id/projection and refetches when targetRaceTimeSeconds changes, so target edits refresh without a reload
 - [Phase 10]: Celebration live region mounts empty and fills on the next frame; optimistic dismiss never restores on ack failure so the backend ledger stays the source of truth
 - [Phase 10]: Plan list rows show `Shared with you` because GET /plans returns raw plan rows without the sharer relation — a `Shared by {name}` join is a Phase 11 follow-up
+- [Phase 10.1]: Share preserves the source race date and rebases the start date to `raceDate - (durationWeeks*7 - 1)` — the recipient's calendar goal no longer moves (G-01)
+- [Phase 10.1]: Share recipients resolve case-insensitively with createdAt/id ordering and fail closed with 409 `RECIPIENT_AMBIGUOUS` when more than one account matches (CR-01)
+- [Phase 10.1]: PR celebrations require a strictly slower *earlier* run; equal pace never celebrates, and id ties are stable via the final order-by tie-break (WR-01/WR-02)
+- [Phase 10.1]: `targetRaceTime: null` clears the stored target; `undefined` still means unchanged (WR-05)
 
 ### Blockers
 
@@ -95,23 +100,23 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-02T08:37:38.838Z
-**Stopped at:** Completed 10-05-PLAN.md (runner depth UI); Phase 10 ready to verify
+**Last session:** 2026-12-03T08:29:18.872Z
+**Stopped at:** Completed 10.1-01-PLAN.md (runner-depth gap closure); Phase 10.1 ready to verify
 **Resume file:** None
 
 ### Current Focus
 
-Phase 10 executing — 10-01 (migration 0004 + projection service), 10-02 (target time + projection API), 10-03 (plan sharing), 10-04 (milestone celebrations) and 10-05 (web UI) are complete.
+Phase 10.1 gap closure — plan 01 complete: deterministic improvement-only PR celebrations, case-safe idempotent share preserving the race date, clearable target race time, and unique share-panel DOM ids.
 
 ### Next Actions
 
-1. Verify Phase 10 (UI backstops: 360px action row, long toast title, long share plan name)
+1. Verify Phase 10.1 (share twice to confirm one copy; share a mixed-case email; confirm the race date is preserved)
 2. Plan Phase 11 (Deployment Hardening)
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/Desktop - Ben’s Mac mini/CodeProjects/Testing/Cadence`
-- Backend tests: `cd packages/backend && npx vitest run` (510 passed / 49 skipped)
+- Backend tests: `cd packages/backend && npx vitest run` (515 passed / 49 skipped)
 - Migration matrix: `RUN_DB_TESTS=1 npx vitest run src/tests/migration.integration.test.ts` (PG17 via `cadence-db-1`)
 - Web verification: `npm run typecheck -w packages/web && npm run build -w packages/web`
 - Date: 2026-12-02

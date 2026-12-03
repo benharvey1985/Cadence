@@ -87,10 +87,10 @@
   2. Sharing to a case-variant email reaches the intended account or fails loudly; it never silently picks a different one.
   3. A shared copy targets the same race date as its source, and re-sharing the same plan does not create a second copy.
   4. A target race time can be cleared, and the Plans page has no duplicate share-panel ids.
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] 10.1-01-PLAN.md — PR semantics, share identity/date/idempotency, clearable target time, share-panel DOM ids
+- [x] 10.1-01-PLAN.md — PR semantics, share identity/date/idempotency, clearable target time, share-panel DOM ids
 
 ### Phase 11: Deployment Hardening
 **Goal**: Self-hosters get production images containing only production dependencies and a Compose stack whose health checks gate dependent startup.
