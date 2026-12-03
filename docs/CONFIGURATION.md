@@ -20,7 +20,7 @@ All environment variables are read from the process environment at startup. A `.
 | `JWT_REFRESH_EXPIRES_IN` | No | `7d` | Refresh token lifetime. Uses the same duration format. |
 | `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
-| `LOG_DIR` | No | `.` (current directory) | Directory where the log viewer reads `cadence.log`. Only used by the admin log viewer feature; does not affect pino output destination. |
+| `LOG_DIR` | No | `/var/log/cadence` | Absolute directory for the rotating `cadence.log` sink and the admin log viewer. In production pino writes here as well as to stdout, and `GET /api/admin/logs` reads `cadence.log` from it. A relative or empty value fails startup validation. The image creates the default path and gives it UID 1001 ownership; Docker Compose mounts the `cadence_logs` volume at this path. |
 | `BACKUP_DIR` | No | `/var/backups/cadence` | Absolute directory path where admin `pg_dump` backups are written. Must be writable by UID 1001 inside the container. A relative or empty value fails startup validation. Docker Compose mounts the `cadence_backups` named volume at this path. |
 
 ### Web environment variables
@@ -50,7 +50,8 @@ The application does not use a standalone configuration file. All configuration 
 - `JWT_ACCESS_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN`: validated as strings
 - `LOG_LEVEL`: validated as a strict enum (`fatal`, `error`, `warn`, `info`, `debug`, `trace`)
 - `CORS_ORIGIN`: validated as a string
-- `BACKUP_DIR`: validated as a string with a default of `/var/backups/cadence`
+- `BACKUP_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/backups/cadence`
+- `LOG_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/log/cadence`
 
 On validation failure, the application prints field-level errors to stderr and exits with code 1.
 
@@ -73,8 +74,8 @@ The project includes a `docker-compose.yml` at the project root for local develo
 **`backend`** — Node.js application:
 - Builds from the project `Dockerfile`
 - Port: `3000` (configurable via `PORT` environment variable)
-- Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`, `BACKUP_DIR`
-- Mounts the `cadence_backups` named volume at `${BACKUP_DIR:-/var/backups/cadence}`
+- Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`, `BACKUP_DIR`, `LOG_DIR`
+- Mounts the `cadence_backups` named volume at `${BACKUP_DIR:-/var/backups/cadence}` and the `cadence_logs` named volume at `${LOG_DIR:-/var/log/cadence}`
 - Depends on the `db` service with a health check condition
 - Inherits the image `HEALTHCHECK`; Compose does not define a second one
 
@@ -202,8 +203,22 @@ Configured via `LOG_LEVEL`. The valid levels in increasing severity order are:
 
 ### Output
 
-- **Production**: Logs are written as newline-delimited JSON to stdout. This is the default pino output and is compatible with log aggregation systems (e.g., Loki, Datadog, Papertrail).
-- **Development**: When `NODE_ENV` is `development`, pino automatically uses `pino-pretty` with colorized output for human-readable log lines in the terminal.
+- **Production**: Logs are newline-delimited JSON, written to **both** stdout and
+  `LOG_DIR/cadence.log` (default `/var/log/cadence`) via a pino multistream. The
+  stdout copy is compatible with log aggregation systems (e.g., Loki, Datadog,
+  Papertrail); the file copy feeds the admin log viewer.
+- **Development**: When `NODE_ENV` is `development`, pino uses `pino-pretty` with
+  colorized output for human-readable log lines in the terminal and does not write
+  the file.
+- If `LOG_DIR` is not writable, the process emits one warning to stdout and
+  continues stdout-only rather than crashing at import time.
+
+### File rotation
+
+`cadence.log` rotates at ~10 MB. The active file is renamed to `cadence.log.1`
+and a new `cadence.log` is started; one previous file is kept, older entries are
+not retained. The rotating sink counts bytes and rotates on a newline boundary, so
+a JSON line is never split across files.
 
 ### HTTP request logging
 
@@ -211,9 +226,17 @@ The `pino-http` middleware logs every HTTP request with method, URL, status code
 
 ### Admin log viewer
 
-The admin log viewer at `GET /api/admin/logs` reads a file named `cadence.log` from the directory specified by the `LOG_DIR` environment variable (defaults to the current working directory). This feature is independent of pino's stdout output and is intended for setups where logs are also written to a file.
+The admin log viewer at `GET /api/admin/logs` reads `cadence.log` from the
+directory named by `LOG_DIR` (default `/var/log/cadence`). It reads the same file
+pino writes in production, so no separate file-output configuration is required.
 
-<!-- VERIFY: LOG_DIR default value is the current working directory of the Node.js process, which may vary by deployment. -->
+Because the writer keeps only one previous file, the viewer cannot show entries
+that have already rotated into `cadence.log.1`. Read them from the container when
+needed:
+
+```bash
+docker compose exec backend sh -c 'cat "$LOG_DIR/cadence.log.1"'
+```
 
 ## Backup Configuration
 

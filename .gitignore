@@ -22,7 +22,8 @@ logs/
 # Test coverage
 coverage/
 
-# Upgrade breadcrumb written by scripts/upgrade.sh (D-11)
+# Upgrade state
+# Breadcrumb written by scripts/upgrade.sh (D-11): image id, backup filename, timestamp
 .upgrade-state.json
 
 # OS files
