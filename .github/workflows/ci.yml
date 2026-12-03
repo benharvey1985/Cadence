@@ -199,13 +199,24 @@ jobs:
       - name: Compose contract (HARD-02)
         run: |
           set -euo pipefail
-          DB_PASSWORD=x JWT_SECRET=0123456789abcdef0123456789abcdef \
-            docker compose --profile dev config --format json > /tmp/compose.json
+          export DB_PASSWORD=x JWT_SECRET=0123456789abcdef0123456789abcdef
+          docker compose --profile dev config --format json > /tmp/compose.json
           node -e '
             const c = require("/tmp/compose.json");
             if (c.services.web.profiles?.includes("dev") !== true) throw new Error("web is not behind the dev profile");
             if (!(c.services.backend.depends_on.db.condition === 'service_healthy')) throw new Error("backend is not gated on db health");
             if (c.services.backend.healthcheck !== undefined) throw new Error("backend overrides the image HEALTHCHECK");
             if (!c.volumes.cadence_backups) throw new Error("cadence_backups volume missing");
+            const mount = (c.services.backend.volumes || []).find((v) => v.source === "cadence_backups");
+            if (!mount) throw new Error("backend does not mount cadence_backups");
+            if (mount.target !== c.services.backend.environment.BACKUP_DIR) throw new Error("BACKUP_DIR and cadence_backups target diverged");
             console.log("compose contract ok");
           '
+          # The default stack is db + backend; web must not start without --profile dev.
+          docker compose config --services > /tmp/compose-services.txt
+          grep -qx backend /tmp/compose-services.txt
+          if grep -qx web /tmp/compose-services.txt; then
+            echo "web leaked into the default service set" >&2
+            exit 1
+          fi
+          echo "default services ok"
