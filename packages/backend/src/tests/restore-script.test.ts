@@ -52,6 +52,10 @@ case "$*" in
     printf '%s\\n' "\${FAKE_ROW_COUNT:-1}"
     exit 0
     ;;
+  *"COPY public[.]users"*)
+    printf '%s\\n' "\${FAKE_DUMP_USERS:-1}"
+    exit 0
+    ;;
   *.cadence-backup-probe*)
     case "$*" in
       *"test -f"*) printf 'yes\\n' ;;
@@ -258,6 +262,31 @@ describe('scripts/restore.sh', () => {
       });
       expect(result.code).toBe(7);
       expect(result.argv).toContain('--single-transaction');
+    });
+  });
+
+  it('accepts a legitimately empty dump and never reports it as a failed restore (WR-06)', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run([FILENAME], {
+        stdin: `${FILENAME}\n`,
+        env: { FAKE_DUMP_USERS: '0', FAKE_ROW_COUNT: '0' },
+      });
+
+      expect(result.stderr).toBe('');
+      expect(result.code).toBe(0);
+      expect(result.argv).toContain('--single-transaction');
+    });
+  });
+
+  it('exits 7 when the restore loses rows the dump had (WR-06)', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run([FILENAME], {
+        stdin: `${FILENAME}\n`,
+        env: { FAKE_DUMP_USERS: '3', FAKE_ROW_COUNT: '1' },
+      });
+
+      expect(result.code).toBe(7);
+      expect(result.stderr).toContain('users table has 1 rows, the dump contains 3');
     });
   });
 

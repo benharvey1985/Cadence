@@ -60,6 +60,16 @@ if [ "$validate_status" -ne 0 ]; then
   die 3 "backup validation failed: $filename (database unchanged)"
 fi
 
+# Read the dump's own public.users row count now, before anything destructive, so
+# a legitimately empty instance restores cleanly instead of failing the
+# post-check after the schema has already been replayed (WR-06).
+expected_users=$(compose run --rm --no-deps -T --entrypoint sh backend -c '
+  awk '\''/^COPY public[.]users /{b=1;next} b && $0=="\\."{b=0} b{n++} END{print n+0}'\'' "$BACKUP_DIR/$1"
+' sh "$filename" < /dev/null 2>/dev/null | tr -d '[:space:]') || true
+case "$expected_users" in
+  '' | *[!0-9]*) die 3 "could not read the users row count from $filename; database unchanged" ;;
+esac
+
 # 3. Mandatory pre-restore snapshot into BACKUP_DIR, before anything can drop a
 # schema. `listBackups()` only shows cadence-backup-*.sql, so the name matches it.
 snapshot_name="cadence-backup-prerestore-$(date -u +%Y%m%dT%H%M%SZ).sql"
@@ -159,8 +169,10 @@ row_count=$(compose run --rm --no-deps -T --entrypoint sh backend -c 'psql "$DAT
 case "$row_count" in
   '' | *[!0-9]*) die 7 'post-restore check failed: could not count users' ;;
 esac
-if [ "$row_count" -le 0 ]; then
-  die 7 'post-restore check failed: users table is empty'
+# The dump's own count was read before the apply: fewer rows than that means the
+# restore did not land, while a valid empty dump (0) passes.
+if [ "$row_count" -lt "$expected_users" ]; then
+  die 7 "post-restore check failed: users table has $row_count rows, the dump contains $expected_users"
 fi
 
 health_ok=0

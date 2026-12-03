@@ -360,7 +360,7 @@ Restore exit codes:
 | `4` | Pre-restore snapshot failed or is empty; metadata could not be read |
 | `5` | Typed confirmation did not match the filename |
 | `6` | `psql` failed; the transaction was rolled back |
-| `7` | Post-restore check failed (empty `users`, unhealthy probe) |
+| `7` | Post-restore check failed (fewer `users` rows than the dump, unhealthy probe) |
 
 ## Updating
 
