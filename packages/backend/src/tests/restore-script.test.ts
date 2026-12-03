@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { defaultMigrationsFolder } from '../db/migration-files';
 
-const SCRIPT = fileURLToPath(new URL('../../../../scripts/restore.sh', import.meta.url));
+// packages/backend/migrations -> repo root, independent of the test runner's cwd.
+const REPO_ROOT = resolve(dirname(defaultMigrationsFolder()), '..', '..');
+const SCRIPT = resolve(REPO_ROOT, 'scripts/restore.sh');
 const FILENAME = 'cadence-backup-2026-12-03T00-00-00-000Z.sql';
 const PORT = '3999';
 
