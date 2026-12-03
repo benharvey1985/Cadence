@@ -517,18 +517,35 @@ export class PlanService {
           throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
         }
 
-        const [recipient] = await tx.select({ id: users.id }).from(users)
-          .where(and(sql`lower(${users.email}) = lower(${input.recipientEmail})`, eq(users.isActive, true)))
-          .limit(1);
-        if (!recipient) {
+        const recipientEmail = input.recipientEmail.trim().toLowerCase();
+        const recipients = await tx.select({ id: users.id }).from(users)
+          .where(and(sql`lower(${users.email}) = ${recipientEmail}`, eq(users.isActive, true)))
+          .orderBy(users.createdAt, users.id)
+          .limit(2);
+        if (recipients.length === 0) {
           throw new AppError(404, 'RECIPIENT_NOT_FOUND', 'Recipient not found');
         }
+        if (recipients.length > 1) {
+          throw new AppError(409, 'RECIPIENT_AMBIGUOUS', 'Multiple accounts match this email address');
+        }
+        const recipient = recipients[0]!;
         if (recipient.id === userId) {
           throw new AppError(400, 'CANNOT_SHARE_WITH_SELF', 'Cannot share a plan with yourself');
         }
 
-        const nextStartDate = getDefaultBeginnerStartDate();
-        const nextRaceDate = addDaysUtc(nextStartDate, source.durationWeeks * 7 - 1);
+        // Re-sharing is idempotent: return the existing paused copy.
+        const [existingCopy] = await tx.select({ id: plans.id }).from(plans)
+          .where(and(
+            eq(plans.userId, recipient.id),
+            eq(plans.sharedFromPlanId, source.id),
+            eq(plans.status, 'paused'),
+          ))
+          .limit(1);
+        if (existingCopy) return existingCopy.id;
+
+        // Preserve the source race date and rebase the weeks so the copy still ends on race day.
+        const nextRaceDate = source.raceDate;
+        const nextStartDate = addDaysUtc(source.raceDate, -(source.durationWeeks * 7 - 1));
 
         const [newPlan] = await tx.insert(plans).values({
           userId: recipient.id,

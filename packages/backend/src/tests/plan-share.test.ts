@@ -69,7 +69,8 @@ type InsertCall = { table: unknown; values: Record<string, unknown> };
 
 function setupShareTransaction(options: {
   source?: typeof source | null;
-  recipient?: { id: string } | null;
+  recipient?: Array<{ id: string }> | null;
+  existingCopy?: { id: string } | null;
   weeks?: typeof sourceWeeks;
   workouts?: typeof sourceWorkouts;
   insertError?: unknown;
@@ -78,7 +79,8 @@ function setupShareTransaction(options: {
   const updates: Array<{ table: unknown }> = [];
   const selectQueue: unknown[][] = [
     options.source === undefined ? [source] : options.source === null ? [] : [options.source],
-    options.recipient === undefined ? [{ id: 'recipient-1' }] : options.recipient === null ? [] : [options.recipient],
+    options.recipient === undefined ? [{ id: 'recipient-1' }] : options.recipient ?? [],
+    options.existingCopy ? [options.existingCopy] : [],
     options.weeks ?? sourceWeeks,
     options.workouts ?? sourceWorkouts,
   ];
@@ -161,10 +163,32 @@ describe('PlanService.share', () => {
   );
 
   it('returns 400 CANNOT_SHARE_WITH_SELF when the recipient is the owner', async () => {
-    const { inserts } = setupShareTransaction({ recipient: { id: 'user-1' } });
+    const { inserts } = setupShareTransaction({ recipient: [{ id: 'user-1' }] });
 
     await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'me@example.com' }))
       .rejects.toMatchObject({ statusCode: 400, code: 'CANNOT_SHARE_WITH_SELF' });
+    expect(inserts).toHaveLength(0);
+  });
+
+  it('rejects an ambiguous case-insensitive recipient match with 409', async () => {
+    const { inserts } = setupShareTransaction({
+      recipient: [{ id: 'recipient-1' }, { id: 'recipient-2' }],
+    });
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'Friend@Example.com' }))
+      .rejects.toMatchObject({
+        statusCode: 409,
+        code: 'RECIPIENT_AMBIGUOUS',
+        message: 'Multiple accounts match this email address',
+      });
+    expect(inserts).toHaveLength(0);
+  });
+
+  it('returns the existing paused copy on a repeat share without inserting', async () => {
+    const { inserts } = setupShareTransaction({ existingCopy: { id: 'existing-copy' } });
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
+      .resolves.toBe('existing-copy');
     expect(inserts).toHaveLength(0);
   });
 
@@ -179,6 +203,8 @@ describe('PlanService.share', () => {
       userId: 'recipient-1',
       templateId: 'template-1',
       name: 'Marathon Build',
+      raceDate: '2026-04-01',
+      startDate: '2026-01-08',
       status: 'paused',
       scheduleVersion: 1,
       daysPerWeek: 4,
