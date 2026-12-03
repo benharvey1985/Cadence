@@ -14,7 +14,7 @@ updated: 2026-12-03T19:45:00Z
 
 ### 1. Live restore against a real Compose volume
 expected: prepare a restore, run `./scripts/restore.sh <filename>`, then `GET /api/plans` serves the seeded data; the pre-restore snapshot remains in the volume and the backend reports healthy.
-result: [pending]
+result: passed (2026-12-03) — prepare returned `./scripts/restore.sh <file>` + `mode: maintenance`; POST during maintenance → 503 `MAINTENANCE`; `restore.sh` exit 0; marker user present before restore was gone after; plans 11 and ledger 5 preserved; `cadence-backup-prerestore-20261203T232712Z.sql` (187,474 B) in the volume; health back to `mode: normal`; `GET /api/plans` 200 and `GET /api/admin/users` served 23 restored rows.
 
 ### 2. First CI run of the migration matrix
 expected: `postgresql-client-17` installs, `restore.integration` and `migration.integration` execute (pending + todo = 0), proving SC1 "app serves restored data" and the in-transaction rollback.
@@ -27,9 +27,9 @@ result: [pending]
 ## Summary
 
 total: 3
-passed: 0
+passed: 1
 issues: 0
-pending: 3
+pending: 2
 skipped: 0
 blocked: 0
 
