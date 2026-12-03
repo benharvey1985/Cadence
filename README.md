@@ -33,8 +33,11 @@ The commands below are for a **fresh database** and use the production image, no
 git clone https://github.com/benharvey1985/Cadence.git
 cd Cadence
 
-# Copy environment template and edit configuration
+# Copy the environment template and generate the empty secrets it ships
 cp .env.example .env
+sed -i.bak '/^DB_PASSWORD=/d; /^JWT_SECRET=/d' .env && rm -f .env.bak
+printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 24)" "$(openssl rand -hex 64)" >> .env
 
 # Build the new production image, then start only PostgreSQL
 docker compose build --no-cache backend

@@ -25,8 +25,12 @@ cd cadence
 # 2. Install all workspace dependencies
 npm install
 
-# 3. Copy the environment template
+# 3. Copy the environment template and fill in the empty secrets
 cp .env.example .env
+#    DB_PASSWORD and JWT_SECRET are empty in the template on purpose:
+#    DB_PASSWORD=$(openssl rand -hex 24)
+#    JWT_SECRET=$(openssl rand -hex 64)
+#    Uncomment DATABASE_URL and use the same DB_PASSWORD for direct npm runs.
 
 # 4. Start the database (PostgreSQL via Docker)
 docker compose up -d db
