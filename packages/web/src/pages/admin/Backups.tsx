@@ -2,7 +2,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../../api/client';
 import {
   formatSize,
+  prepareErrorNotice,
   preparedView,
+  type PrepareErrorNotice,
   type PrepareRestoreResponse,
 } from './restore-panel';
 
@@ -148,6 +150,20 @@ const noticeStyle: React.CSSProperties = {
   fontSize: '13px',
 };
 
+const errorBannerStyle: React.CSSProperties = {
+  padding: '12px 20px',
+  background: '#fef2f2',
+  color: '#991b1b',
+  fontSize: '14px',
+};
+
+const maintenanceBannerStyle: React.CSSProperties = {
+  padding: '12px 20px',
+  background: '#fffbeb',
+  color: '#92400e',
+  fontSize: '14px',
+};
+
 export default function AdminBackups() {
   const [backups, setBackups] = useState<BackupFile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,6 +171,7 @@ export default function AdminBackups() {
   const [error, setError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState<string | null>(null);
   const [prepared, setPrepared] = useState<PrepareRestoreResponse | null>(null);
+  const [prepareError, setPrepareError] = useState<PrepareErrorNotice | null>(null);
   const [copied, setCopied] = useState(false);
 
   const fetchBackups = useCallback(async () => {
@@ -197,6 +214,7 @@ export default function AdminBackups() {
   const handlePrepareRestore = async (filename: string) => {
     setPreparing(filename);
     setError(null);
+    setPrepareError(null);
     setCopied(false);
     try {
       const response = await api.post<PrepareRestoreResponse>(
@@ -205,10 +223,13 @@ export default function AdminBackups() {
       );
       setPrepared(response.data);
     } catch (err: unknown) {
+      const code = err && typeof err === 'object' && 'code' in err
+        ? String((err as { code: unknown }).code)
+        : 'HTTP_ERROR';
       const msg = err && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
+        ? String((err as { message: unknown }).message)
         : 'Failed to prepare restore';
-      setError(msg);
+      setPrepareError(prepareErrorNotice(code, msg));
     } finally {
       setPreparing(null);
     }
@@ -232,18 +253,22 @@ export default function AdminBackups() {
       <div style={headerStyle}>
         <div style={titleStyle}>Database Backups</div>
         <button
-          style={creating ? createBtnDisabled : createBtn}
+          style={creating || prepared ? createBtnDisabled : createBtn}
           onClick={handleCreateBackup}
-          disabled={creating}
+          disabled={creating || prepared !== null}
         >
           {creating ? 'Creating...' : 'Create Backup'}
         </button>
       </div>
 
-      {error && (
-        <div style={{ padding: '12px 20px', background: '#fef2f2', color: '#991b1b', fontSize: '14px' }}>
-          {error}
-        </div>
+      {prepareError?.kind === 'maintenance' && (
+        <div style={maintenanceBannerStyle}>{prepareError.text}</div>
+      )}
+
+      {error && <div style={errorBannerStyle}>{error}</div>}
+
+      {prepareError?.kind === 'error' && (
+        <div style={errorBannerStyle}>{prepareError.text}</div>
       )}
 
       {view && (

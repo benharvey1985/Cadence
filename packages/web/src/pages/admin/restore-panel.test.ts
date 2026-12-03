@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatSize,
   maintenanceNotice,
+  prepareErrorNotice,
   preparedView,
   type PrepareRestoreResponse,
 } from './restore-panel';
@@ -50,5 +51,19 @@ describe('formatSize', () => {
 describe('maintenanceNotice', () => {
   it('requires typing the exact filename', () => {
     expect(maintenanceNotice('cadence.sql')).toContain('type cadence.sql exactly');
+  });
+});
+
+describe('prepareErrorNotice', () => {
+  it('maps MAINTENANCE to the maintenance banner with the restart path', () => {
+    const notice = prepareErrorNotice('MAINTENANCE', 'Maintenance in progress');
+    expect(notice.kind).toBe('maintenance');
+    expect(notice.text).toContain('restart');
+  });
+
+  it('keeps every other API message verbatim', () => {
+    const notice = prepareErrorNotice('RESTORE_NOT_FOUND', 'Backup not found');
+    expect(notice.kind).toBe('error');
+    expect(notice.text).toBe('Backup not found');
   });
 });

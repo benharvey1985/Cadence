@@ -35,6 +35,28 @@ export function maintenanceNotice(filename: string): string {
   );
 }
 
+export interface PrepareErrorNotice {
+  kind: 'maintenance' | 'error';
+  text: string;
+}
+
+/**
+ * A 503 MAINTENANCE is a state, not a failure: show the restart path instead
+ * of an opaque error. Every other API code keeps the server's message.
+ */
+export function prepareErrorNotice(code: string, message: string): PrepareErrorNotice {
+  if (code === 'MAINTENANCE') {
+    return {
+      kind: 'maintenance',
+      text:
+        'A restore is already prepared. The backend stays in maintenance mode ' +
+        'until it restarts, and writes keep returning 503 MAINTENANCE. Restart ' +
+        'the backend to clear it, then prepare a restore again.',
+    };
+  }
+  return { kind: 'error', text: message };
+}
+
 export function preparedView(prepared: PrepareRestoreResponse): PreparedView {
   return {
     filename: prepared.filename,
