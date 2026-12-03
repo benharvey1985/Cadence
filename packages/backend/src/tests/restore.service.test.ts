@@ -162,10 +162,15 @@ describe('validateBackupForRestore', () => {
     expect(shellQuote("a'b")).toBe("'a'\\''b'");
   });
 
-  it('accepts the older banner form that starts with \\restrict', async () => {
-    const filename = 'restrict-first.sql';
-    await writeBackup(filename, `\\restrict fixture\n${HEADER}SELECT 1;\n${FOOTER}`);
+  it('rejects a dump whose header does not start with the pg_dump banner', async () => {
+    // pg_dump 17 always writes the banner before \restrict (the committed
+    // fixture proves it), and restore.sh requires the same banner first.
+    await writeBackup('restrict-first.sql', `\\restrict fixture\n${HEADER}SELECT 1;\n${FOOTER}`);
 
-    await expect(validateBackupForRestore(filename)).resolves.toMatchObject({ filename });
+    await expect(validateBackupForRestore('restrict-first.sql')).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'RESTORE_INVALID',
+      message: expect.stringContaining('not a pg_dump plain-SQL file'),
+    });
   });
 });

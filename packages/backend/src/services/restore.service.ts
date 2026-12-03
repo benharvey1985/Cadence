@@ -21,8 +21,6 @@ export function shellQuote(value: string): string {
 const HEAD_BYTES = 64;
 const TAIL_BYTES = 256;
 const PLAIN_HEADER = '--\n-- PostgreSQL database dump';
-const RESTRICT_HEADER = '\\restrict ';
-const BANNER = '-- PostgreSQL database dump';
 const COMPLETE_SENTINEL = 'PostgreSQL database dump complete';
 
 export interface RestoreBackup {
@@ -122,10 +120,9 @@ export async function validateBackupForRestore(filename: string): Promise<Restor
       'Backup is gzip-compressed; decompress the dump first',
     );
   }
-  const isPlainDump =
-    headText.startsWith(PLAIN_HEADER) ||
-    (headText.startsWith(RESTRICT_HEADER) && headText.includes(BANNER));
-  if (!isPlainDump) {
+  // Banner-first, exactly like restore.sh's first-64-bytes check: pg_dump 17
+  // writes the banner before \restrict, so there is no other accepted form.
+  if (!headText.startsWith(PLAIN_HEADER)) {
     throw new AppError(
       400,
       'RESTORE_INVALID',
