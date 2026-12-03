@@ -38,7 +38,7 @@ jobs:
       - run: npm ci --frozen-lockfile
       - name: Check verification reports
         run: |
-          node -e "
+          node <<'NODE'
           const fs = require('fs');
           const path = require('path');
           const phasesDir = '.planning/phases';
@@ -49,8 +49,7 @@ jobs:
             const phaseDir = path.join(phasesDir, dir);
             const plans = fs.readdirSync(phaseDir).filter(f => f.endsWith('-PLAN.md'));
             const summaries = fs.readdirSync(phaseDir).filter(f => f.endsWith('-SUMMARY.md'));
-            // Only phases that have actually been executed (at least one SUMMARY) must
-            // carry a passing VERIFICATION.md. A merely-planned phase is not complete yet.
+            // Only executed phases (at least one SUMMARY) must carry a passing VERIFICATION.md.
             if (plans.length > 0 && summaries.length > 0) {
               const ver = fs.readdirSync(phaseDir).find(f => f.endsWith('-VERIFICATION.md'));
               if (!ver) {
@@ -58,11 +57,9 @@ jobs:
                 missing++;
               } else {
                 const content = fs.readFileSync(path.join(phaseDir, ver), 'utf8');
-                // Accept the template's own formats: frontmatter `status: passed`,
-                // body `**Status:** passed`, and the legacy literal `Status: passed`.
                 const passed =
-                  /(^|\\n)status:\\s*passed\\s*($|\\n)/i.test(content) ||
-                  /(^|\\n)\\*\\*Status:\\*\\*\\s*passed/i.test(content) ||
+                  /(^|\n)status:\s*passed\s*($|\n)/i.test(content) ||
+                  /(^|\n)\*\*Status:\*\*\s*passed/i.test(content) ||
                   content.includes('Status: passed');
                 if (!passed) {
                   console.error('FAILED:', dir, 'VERIFICATION.md does not report passed status');
@@ -73,7 +70,7 @@ jobs:
           }
           if (missing > 0) process.exit(1);
           console.log('All executed phases have passing VERIFICATION.md');
-          "
+          NODE
 
   migration-matrix:
     name: Migration matrix (fresh/legacy/adoption/drift/no-op)
@@ -245,7 +242,7 @@ jobs:
           node -e '
             const c = require("/tmp/compose.json");
             if (c.services.web.profiles?.includes("dev") !== true) throw new Error("web is not behind the dev profile");
-            if (!(c.services.backend.depends_on.db.condition === 'service_healthy')) throw new Error("backend is not gated on db health");
+            if (!(c.services.backend.depends_on.db.condition === "service_healthy")) throw new Error("backend is not gated on db health");
             if (c.services.backend.healthcheck !== undefined) throw new Error("backend overrides the image HEALTHCHECK");
             if (!c.volumes.cadence_backups) throw new Error("cadence_backups volume missing");
             const mount = (c.services.backend.volumes || []).find((v) => v.source === "cadence_backups");
