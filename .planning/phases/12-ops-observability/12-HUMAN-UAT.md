@@ -18,7 +18,7 @@ result: passed (2026-12-03) — prepare returned `./scripts/restore.sh <file>` +
 
 ### 2. First CI run of the migration matrix
 expected: `postgresql-client-17` installs, `restore.integration` and `migration.integration` execute (pending + todo = 0), proving SC1 "app serves restored data" and the in-transaction rollback.
-result: [pending]
+result: passed (2026-12-03, run 47228759668) — `Migration matrix (fresh/legacy/adoption/drift/no-op)` success with "Migration and restore integration (no skips)"; `Production image migration smoke` and `Upgrade from previous-release fixture` (build → seed → migrate → ledger → boot/health/SPA → BACKUP_DIR probe) also success. Only `Verification gate` failed, correctly, because Phase 12 is not `passed` yet.
 
 ### 3. Browser clipboard check
 expected: Prepare restore → Copy command; the copied text equals the shell-quoted API response, the maintenance banner appears, and Create Backup is disabled while prepared.
@@ -27,9 +27,9 @@ result: [pending]
 ## Summary
 
 total: 3
-passed: 1
+passed: 2
 issues: 0
-pending: 2
+pending: 1
 skipped: 0
 blocked: 0
 
