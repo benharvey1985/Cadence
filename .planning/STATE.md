@@ -5,16 +5,16 @@ milestone_name: Hardening & Depth
 current_phase: 12
 current_phase_name: Ops & Observability
 status: executing
-stopped_at: Completed 12-06-PLAN.md
-last_updated: "2026-12-03T19:16:11.883Z"
+stopped_at: Completed 12-05-PLAN.md
+last_updated: "2026-12-03T19:24:09.500Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 12 execution started
-state_head: a6003907d245c2aff2ac6720aba10aaf1fbeb1e8
+state_head: b6fc627e9042a7067522db548a4f12543fd30ce8
 progress:
   total_phases: 6
   completed_phases: 5
   total_plans: 26
-  completed_plans: 24
+  completed_plans: 25
   percent: 83
 ---
 
@@ -42,7 +42,7 @@ progress:
 ## Current Position
 
 Phase: 12 (Ops & Observability) — EXECUTING
-Plan: 6 of 7
+Plan: 7 of 7
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 12 execution started
 
@@ -78,6 +78,7 @@ Progress: [████████░░] 83%
 | Phase 12 P04 | 10min | 3 tasks | 6 files |
 | Phase 12 P02 | 4 min | 3 tasks | 9 files |
 | Phase 12 P06 | 2 min | 2 tasks | 3 files |
+| Phase 12 P05 | 6min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -127,8 +128,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T19:16:11.688Z
-**Stopped at:** Completed 12-06-PLAN.md
+**Last session:** 2026-12-03T19:24:09.309Z
+**Stopped at:** Completed 12-05-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -165,3 +166,6 @@ Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness s
 - [Phase 12]: GET /api/metrics is a pure read of in-process state: route classes are UUID/numeric -> :id and long token -> :token with a 50-class cap into 'other', buckets are 11 fixed keys that sum to the class count, and the DB probe latency/failures come only from the existing /api/health SELECT 1
 - [Phase 12]: Admin restore panel renders and copies preparedView(prepared).command verbatim; the web bundle never contains the script path (D-04, T-12-18)
 - [Phase 12]: 503 MAINTENANCE from prepare maps to a restart-path banner; other API codes keep their message, and Create Backup is disabled while prepared
+- [Phase 12]: upgrade.sh recreates with 'compose up -d --no-deps --no-build backend' because plain up would build the missing image, violating D-10; a missing image fails loudly instead of compiling a dirty tree
+- [Phase 12]: The committed previous-release fixture is generated with pg_dump --restrict-key=cadencefixture plus fixed seed timestamps, so two regenerations are byte-identical; the generator receives MIGRATIONS_FOLDER from its wrapper and CI runs psql from the built image for \restrict support
+- [Phase 12]: upgrade.sh writes .upgrade-state.json (gitignored, path overridable via UPGRADE_STATE_FILE for tests) with image digest, backup filename and timestamp, and prints restore.sh rollback steps; CI proves the old dump migrates to ledger=5 with the seeded plan intact, then boots to health+SPA
