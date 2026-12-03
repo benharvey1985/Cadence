@@ -47,8 +47,9 @@ COPY --from=builder --chown=cadence:nodejs /app/packages/backend/package.json ./
 COPY --from=builder --chown=cadence:nodejs /app/packages/web/dist ./packages/web/dist
 COPY --from=builder --chown=cadence:nodejs /app/package.json ./package.json
 
-# Writable backup directory owned by the runtime user
-RUN mkdir -p /var/backups/cadence && chown -R cadence:nodejs /var/backups/cadence
+# Writable backup and log directories owned by the runtime user
+RUN mkdir -p /var/backups/cadence /var/log/cadence && \
+    chown -R cadence:nodejs /var/backups/cadence /var/log/cadence
 
 USER cadence
 EXPOSE 3000

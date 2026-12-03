@@ -34,8 +34,10 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       BACKUP_DIR: ${BACKUP_DIR:-/var/backups/cadence}
+      LOG_DIR: ${LOG_DIR:-/var/log/cadence}
     volumes:
       - cadence_backups:${BACKUP_DIR:-/var/backups/cadence}
+      - cadence_logs:${LOG_DIR:-/var/log/cadence}
     depends_on:
       db:
         condition: service_healthy
@@ -57,3 +59,4 @@ services:
 volumes:
   postgres_data:
   cadence_backups:
+  cadence_logs:
