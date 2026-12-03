@@ -1,11 +1,13 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Hardening & Depth
+current_phase: 12
 status: ready_to_plan
-stopped_at: Phase 11 complete (4/4) — ready to discuss Phase 12
-last_updated: 2026-12-03T14:27:04.184Z
+stopped_at: Phase 12 context gathered
+last_updated: "2026-12-03T17:27:13.679Z"
 last_activity: 2026-12-03
+state_head: 83776052e97f8b1a4a1dac10ed27f629af9d13d7
 progress:
   total_phases: 6
   completed_phases: 5
@@ -114,9 +116,9 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T14:11:40.851Z
-**Stopped at:** Completed 11-04-PLAN.md
-**Resume file:** None
+**Last session:** 2026-12-03T17:27:13.469Z
+**Stopped at:** Phase 12 context gathered
+**Resume file:** .planning/phases/12-ops-observability/12-CONTEXT.md
 
 ### Current Focus
 
