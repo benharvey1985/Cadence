@@ -121,7 +121,7 @@ Plans:
   3. An unhealthy service is surfaced as unhealthy rather than silently running.
   4. The production container runs as a non-root user and its health endpoint responds.
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 Plans:
 **Wave 1**
 
@@ -130,7 +130,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 11-03-PLAN.md — compose dev profile, backup volume, operator docs (HARD-02)
+- [x] 11-03-PLAN.md — compose dev profile, backup volume, operator docs (HARD-02)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -169,7 +169,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
-| 11 — Deployment Hardening | v1.1 | 2/4 | In Progress|  |
+| 11 — Deployment Hardening | v1.1 | 3/4 | In Progress|  |
 | 12 — Ops & Observability | v1.1 | 0/? | Not started | - |
 
 ---

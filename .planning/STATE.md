@@ -3,21 +3,21 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
 status: executing
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-12-03T13:55:19.632Z"
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-12-03T14:01:49.179Z"
 last_activity: 2026-12-03
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 19
-  completed_plans: 17
-  percent: 89
+  completed_plans: 18
+  percent: 67
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plans 01-02 complete)
+**Current state:** v1.1 milestone — Phases 8, 9, 10, 10.1 complete; Phase 11 executing (plans 01-03 complete)
 
 ---
 
@@ -38,11 +38,11 @@ progress:
 ## Current Position
 
 Phase: 11 (deployment-hardening) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-12-03
 
-Progress: [█████████░] 89%
+Progress: [██████████] 95%
 
 ## Performance Metrics
 
@@ -63,6 +63,8 @@ Progress: [█████████░] 89%
 | Phase 10.1 P01 | 4min | 3 tasks | 8 files |
 | Phase 11 P01 | 3min | 2 tasks | 4 files |
 | Phase 11 P02 | 2min | 2 tasks | 6 files |
+| Phase 11 P03 | 6min | 2 tasks | 4 files |
+| Phase 11 P03 | 6min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -88,6 +90,9 @@ All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisio
 - [Phase 11]: `prod-deps` copies only root + backend `package.json` so `--omit=dev` yields a 36.4 MB backend-only tree instead of 114 MB with React
 - [Phase 11]: `BACKUP_DIR` is read from the validated `env` object, not `process.env`, so a bad value fails at startup (ASVS V5) rather than at backup time
 - [Phase 11]: The image builds the web SPA in `builder` and ships `packages/web/dist` at the path `app.ts` resolves, keeping production a single container
+- [Phase 11]: A plain `docker compose up` starts only `db` + `backend`; the Vite `web` service is behind `profiles: [dev]`
+- [Phase 11]: `backend` has no compose-level healthcheck — the image `HEALTHCHECK` stays the single health source and gates dependents
+- [Phase 11]: `BACKUP_DIR` and the `cadence_backups` volume target use the same `${BACKUP_DIR:-/var/backups/cadence}` interpolation, so backups cannot land in the container layer
 
 ### Blockers
 
@@ -107,17 +112,17 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T13:55:19.625Z
-**Stopped at:** Completed 11-02-PLAN.md
+**Last session:** 2026-12-03T14:01:14Z
+**Stopped at:** Completed 11-03-PLAN.md
 **Resume file:** None
 
 ### Current Focus
 
-Phase 11 execution — plans 01-02 complete: `/api/health` is a real readiness signal (503/degraded on DB failure), the pg pool survives idle-client errors, and the single production image builds the SPA with backend-only runtime deps, `pg_dump`, a UID-1001 backup directory and a validated `BACKUP_DIR`.
+Phase 11 execution — plans 01-03 complete: `/api/health` is a real readiness signal, the single production image builds the SPA, and Compose now runs db + backend by default with `web` behind the `dev` profile, `cadence_backups` at `BACKUP_DIR`, and docs matching the shipped topology.
 
 ### Next Actions
 
-1. Execute plan 11-03 (Compose profiles, health gating, backup volume) and 11-04 (CI image smoke + docs)
+1. Execute plan 11-04 (CI image boot, readiness and compose contract)
 2. Verify Phase 11 (`/gsd-verify-work 11`)
 
 ### Environment Notes
