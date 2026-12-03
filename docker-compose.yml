@@ -31,11 +31,15 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 3000
       HOST: 0.0.0.0
+      BACKUP_DIR: ${BACKUP_DIR:-/var/backups/cadence}
+    volumes:
+      - cadence_backups:${BACKUP_DIR:-/var/backups/cadence}
     depends_on:
       db:
         condition: service_healthy
 
   web:
+    profiles: [dev]
     build:
       context: .
       dockerfile: Dockerfile.web
@@ -50,3 +54,4 @@ services:
 
 volumes:
   postgres_data:
+  cadence_backups:
