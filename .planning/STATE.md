@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Hardening & Depth
-status: ready_to_plan
-stopped_at: Phase 10 complete (5/5) — ready to discuss Phase 11
-last_updated: 2026-12-02T10:12:10.178Z
-last_activity: 2026-12-02
+status: executing
+stopped_at: Completed 10-05-PLAN.md (runner depth UI); Phase 10 ready to verify
+last_updated: "2026-12-03T08:24:04.350Z"
+last_activity: 2026-12-03 -- Phase 10.1 execution started
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 3
-  total_plans: 14
+  total_plans: 15
   completed_plans: 14
-  percent: 60
+  percent: 50
 ---
 
 # STATE: Cadence
@@ -37,10 +37,10 @@ progress:
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-02
+Phase: 10.1 (runner-depth-gap-closure) — EXECUTING
+Plan: 1 of 1
+Status: Executing Phase 10.1
+Last activity: 2026-12-03 -- Phase 10.1 execution started
 
 Progress: [██████░░░░] 60%
 
