@@ -13,7 +13,9 @@ Runners can create a training plan, log their workouts, and see their progress �
 **Shipped:** v1.1 Hardening & Depth (2026-12-04) — 7 phases, 27 plans.
 Deployment hardened (single non-root image, Compose health gating, 503 readiness), plan engine extended (intermediate/advanced templates, adaptation, pacing), runner depth (projection, sharing, celebrations), and operator ops (restore, upgrade, metrics, structured logs). A milestone audit closed four blockers (feed producer, mobile UUID ids, decimal sync, web token refresh); ten medium/low findings remain as named tech debt in `.planning/v1.1-MILESTONE-AUDIT.md`.
 
-**Next Milestone:** v1.2 Hardening II (Phases 13-14) — finish the audit: sync tombstones/cursor, httpOnly refresh cookie, visibility rules, share index, operator and lean findings. See `.planning/REQUIREMENTS.md`.
+**Shipped:** v1.2 Hardening II (2026-12-04) — 2 phases, 7 plans. Offline sync is now correct (tombstones, delta cursor, created vs updated), sessions use an httpOnly refresh cookie, visibility rules are enforced in SQL, sharing is race-free, operators get a deterministic upgrade image and a container-only restore path, and the remaining lean findings are closed.
+
+**Next Milestone Goals:** not yet defined. Run `/gsd-new-milestone`.
 
 ## Requirements
 
@@ -127,4 +129,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-12-04 — v1.2 created from the audit findings*
+*Last updated: 2026-12-04 — v1.2 Hardening II shipped*

@@ -1,5 +1,21 @@
 # Milestones
 
+## v1.2 Hardening II (Shipped: 2026-12-04)
+
+**Phases completed:** 2 phases, 10 plans, 26 tasks
+
+**Key accomplishments:**
+- sync_tombstones (PK table+record, cascade FK, user+deleted index), a user-scoped tombstone service, timestamptz sync columns, four cursor indexes, and a green post-0007 migration contract.
+- Workout deletes now write an owner-correct tombstone in the same transaction, a repeated created push updates instead of returning 409, and pushed workout deletions are accepted while plan tables stay read-only.
+- Pull is now a database-cursored delta with a 10 s overlap, no LIMIT, SQL-scoped weeks/workouts and a tombstone-backed deleted list, so deletions arrive, records stop disappearing and WatermelonDB gets real created/updated buckets.
+- Plan deletion and schedule regeneration now tombstone every removed week and workout before the foreign-key cascade, archiving bumps `updated_at` so it reaches the next pull, and startup prunes tombstones older than 90 days.
+- Web refresh credential moved into an httpOnly SameSite=Lax `/api/auth` cookie with a cookie/body response split, a Sec-Fetch-Site CSRF gate, an unthrottled refresh route, and a mobile logout that finally revokes.
+- Web SPA now holds its access token only in memory and boots every page from the httpOnly refresh cookie; Playwright specs authenticate through a mocked `/auth/refresh` instead of seeded localStorage.
+- One 0008 migration adds a partial unique index on (user_id, shared_from_plan_id) and activity_entries.club_id, and plan sharing now resolves concurrent shares to one copy via ON CONFLICT instead of a check-then-insert race
+- Server-side comment, club and feed visibility is enforced in SQL and proven against real PostgreSQL, with private clubs returning 404 and leaderboards dropping skipped runs while keeping legacy NULL outcomes
+
+---
+
 ## v1.1 Hardening & Depth (Shipped: 2026-12-04)
 
 **Phases completed:** 7 phases, 27 plans, 69 tasks
