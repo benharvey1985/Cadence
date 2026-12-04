@@ -4,18 +4,18 @@ milestone: v1.2
 milestone_name: Hardening II
 current_phase: 14
 current_phase_name: session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
-current_plan: 3 of 6
+current_plan: 4 of 6
 status: executing
-stopped_at: Completed 14-03-PLAN.md
-last_updated: "2026-12-04T10:02:20.099Z"
+stopped_at: Completed 14-05-PLAN.md
+last_updated: "2026-12-04T10:11:08.125Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: e8091cfee8a9aaa3ce5c22f4936a75efd8c5088a
+state_head: 96b1b7fa12361daaa8581ed34e4df16b83dc4af7
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # STATE: Cadence
@@ -41,7 +41,7 @@ progress:
 
 ## Current Position
 
-Current Plan: 3 of 6
+Current Plan: 4 of 6
 Phase: 14 — session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 14 Plan 01 complete
@@ -85,6 +85,7 @@ Last activity: 2026-12-04 — Phase 14 Plan 01 complete
 | Phase 13 P04 | 8min | 3 tasks | 9 files |
 | Phase 14 P01 | 4 | 3 tasks | 11 files |
 | Phase 14 P03 | 8min | 3 tasks | 11 files |
+| Phase 14 P05 | 6min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -134,8 +135,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T10:02:20.034Z
-**Stopped at:** Completed 14-03-PLAN.md
+**Last session:** 2026-12-04T10:11:08.006Z
+**Stopped at:** Completed 14-05-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -195,6 +196,9 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 14]: /auth/refresh is no longer IP-rate-limited (web bootstrap); login/register keep the limiter
 - [Phase 14]: COOKIE_SECURE overrides the Secure flag; default is NODE_ENV === production, with a documented plain-HTTP LAN escape hatch
 - [Phase 14]: One 0008 migration carries both the plan-share partial unique index and activity_entries.club_id; drizzle onConflictDoNothing takes `where`, not `targetWhere`
+- [Phase 14]: restore-apply.sh is POSIX sh, not bash: the production image has no bash and the delegated command uses --entrypoint sh
+- [Phase 14]: restore.sh propagates the apply container's 3/4/5/6/7 unchanged; the prepared command needs no typed prompt because prepare flips maintenance
+- [Phase 14]: The image chmods /app/scripts a-w as well as a+rX: cadence ownership alone let UID 1001 rewrite the scripts (T-14-19)
 
 ## Operator Next Steps
 

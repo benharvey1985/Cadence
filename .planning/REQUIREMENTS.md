@@ -16,7 +16,7 @@
 
 ## Operator and lean
 
-- [ ] **OPS-04**: `upgrade.sh` records the backend image deterministically (audit W1); the prepared restore command works from a container-only checkout (W9).
+- [x] **OPS-04**: `upgrade.sh` records the backend image deterministically (audit W1); the prepared restore command works from a container-only checkout (W9).
 - [ ] **LEAN-01**: Orphan routes are either wired to a caller or removed (audit W8); race-day pacing reaches a user surface or is documented as API-only (W2).
 - [ ] **LEAN-02**: Club leaderboard excludes skipped runs (W7); Phase 10 verification frontmatter/body agree (W10).
 
