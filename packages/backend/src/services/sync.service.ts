@@ -132,23 +132,22 @@ export function assertPushAllowed(changes: PushPayload | null): void {
       throw new AppError(403, 'PLAN_SYNC_READ_ONLY', `${tableName} cannot be changed through sync`);
     }
   }
-
-  const workoutDeletes = changes.workout_logs?.deleted;
-  if (Array.isArray(workoutDeletes) && workoutDeletes.length > 0) {
-    throw new AppError(403, 'WORKOUT_LOG_DELETE_FORBIDDEN', 'Workout log deletions are not allowed through sync');
-  }
 }
 
 function validationError(error: { flatten: () => { fieldErrors: Record<string, unknown> } }) {
   return new AppError(400, 'VALIDATION_ERROR', 'Invalid synced workout log', error.flatten().fieldErrors);
 }
 
-function recordId(record: Record<string, unknown>): string {
-  const id = record.id;
-  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+/** One UUID validator for record ids and push delete ids. */
+function parseRecordId(value: unknown): string {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
     throw new AppError(400, 'VALIDATION_ERROR', 'A valid workout log id is required');
   }
-  return id;
+  return value;
+}
+
+function recordId(record: Record<string, unknown>): string {
+  return parseRecordId(record.id);
 }
 
 export class SyncService {
@@ -273,7 +272,10 @@ export class SyncService {
         return { id, input: parsed.data as UpdateWorkoutLogInput };
       });
 
-    if (created.length === 0 && updated.length === 0) return;
+    const deleted = (Array.isArray(workoutChanges.deleted) ? workoutChanges.deleted : [])
+      .map((raw) => parseRecordId(raw));
+
+    if (created.length === 0 && updated.length === 0 && deleted.length === 0) return;
 
     try {
       await db.transaction(async (tx) => {
@@ -286,7 +288,16 @@ export class SyncService {
             throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id belongs to another user');
           }
           if (existing) {
-            throw new AppError(409, 'DUPLICATE_WORKOUT_LOG', 'Workout log id already exists');
+            // WatermelonDB: a repeated created id is an update, never an error.
+            const parsed = updateWorkoutLogSchema.safeParse(record.input);
+            if (!parsed.success) throw validationError(parsed.error);
+            await WorkoutLogService.updateInTransaction(
+              tx,
+              record.id,
+              userId,
+              parsed.data as UpdateWorkoutLogInput,
+            );
+            continue;
           }
           await WorkoutLogService.createInTransaction(tx, userId, record.input, record.id);
         }
@@ -300,6 +311,11 @@ export class SyncService {
             throw new AppError(400, 'WORKOUT_LOG_ID_NOT_OWNED', 'Workout log id does not belong to user');
           }
           await WorkoutLogService.updateInTransaction(tx, record.id, userId, record.input);
+        }
+
+        // Missing and foreign ids are ignored; deleteInTransaction returns false.
+        for (const id of deleted) {
+          await WorkoutLogService.deleteInTransaction(tx, id, userId, { ignoreMissing: true });
         }
       });
     } catch (error) {

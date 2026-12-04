@@ -578,9 +578,10 @@ describeDatabase('lane B workout/safety/sync/dashboard integration (PostgreSQL 1
     await expectAppError(SyncService.push({
       plans: { created: [{ id: randomUUID() }], updated: [], deleted: [] },
     }, current.user.id), 403, 'PLAN_SYNC_READ_ONLY');
-    await expectAppError(SyncService.push({
+    // WatermelonDB contract: deleting an id that does not exist is ignored.
+    await expect(SyncService.push({
       workout_logs: { created: [], updated: [], deleted: [randomUUID()] },
-    }, current.user.id), 403, 'WORKOUT_LOG_DELETE_FORBIDDEN');
+    }, current.user.id)).resolves.toBeUndefined();
 
     const workout = current.workouts[0]!;
     const id = randomUUID();

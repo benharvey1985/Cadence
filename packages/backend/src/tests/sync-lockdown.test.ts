@@ -72,10 +72,10 @@ describe('sync write lockdown', () => {
     }
   });
 
-  it('rejects workout-log deletions', () => {
+  it('allows workout-log deletions', () => {
     expect(() => assertPushAllowed({
       workout_logs: { ...emptyChanges, deleted: ['550e8400-e29b-41d4-a716-446655440000'] },
-    })).toThrowError(AppError);
+    })).not.toThrow();
   });
 
   it('allows pull-only payloads, empty protected sections, and workout-log writes', () => {
