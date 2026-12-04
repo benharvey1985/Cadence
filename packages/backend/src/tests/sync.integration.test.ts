@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, gt, inArray } from 'drizzle-orm';
 import { db, pool } from '../db';
 import { users } from '../db/schema/users';
 import { friendships } from '../db/schema/friendships';
@@ -40,6 +40,7 @@ function expectNoDuplicates(changes: PullResult['changes']) {
 describeDatabase('sync push and delete propagation', () => {
   const userIds: string[] = [];
   let templateId: string;
+  let beginnerTemplateId: string;
 
   async function createUser(label: string) {
     const [user] = await db.insert(users).values({
@@ -91,6 +92,9 @@ describeDatabase('sync push and delete propagation', () => {
     await seedTemplates();
     const [template] = await db.select({ id: planTemplates.id }).from(planTemplates).limit(1);
     templateId = template!.id;
+    const [beginnerTemplate] = await db.select({ id: planTemplates.id }).from(planTemplates)
+      .where(eq(planTemplates.slug, 'beginner-5k-time')).limit(1);
+    beginnerTemplateId = beginnerTemplate!.id;
   });
 
   afterAll(async () => {
@@ -396,5 +400,80 @@ describeDatabase('sync push and delete propagation', () => {
       expect(repeated.changes[table].deleted).toEqual(second.changes[table].deleted);
     }
     expectNoDuplicates(repeated.changes);
+  });
+
+  it('tombstones removed weeks and workouts when an edit regenerates the future schedule', async () => {
+    const user = await createUser('regenerate');
+
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
+    start.setUTCDate(start.getUTCDate() - 14);
+    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+    const startDate = start.toISOString().slice(0, 10);
+
+    const plan = await PlanService.create(user.id, {
+      templateId: beginnerTemplateId,
+      raceDate: '2027-06-01',
+      startDate,
+      daysPerWeek: 3,
+      durationWeeks: 12,
+    });
+    const planId = plan.id;
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const daysDiff = Math.floor((today.getTime() - start.getTime()) / 86_400_000);
+    const currentWeek = Math.max(0, Math.floor(daysDiff / 7) + 1);
+    expect(currentWeek).toBeGreaterThan(1);
+
+    const weeksBefore = await db.select().from(planWeeks).where(eq(planWeeks.planId, planId));
+    const removedWeekIds = weeksBefore
+      .filter((week) => week.weekNumber > currentWeek)
+      .map((week) => week.id);
+    expect(removedWeekIds.length).toBeGreaterThan(0);
+    const removedWorkouts = await db.select().from(planWorkouts)
+      .where(inArray(planWorkouts.planWeekId, removedWeekIds));
+    expect(removedWorkouts.length).toBeGreaterThan(0);
+
+    await PlanService.update(planId, user.id, { durationWeeks: 10 });
+
+    const pulled = await SyncService.pull(null, user.id);
+    for (const weekId of removedWeekIds) {
+      expect(pulled.changes.plan_weeks.deleted).toContain(weekId);
+      expect(ids(pulled.changes, 'plan_weeks', 'created')).not.toContain(weekId);
+      expect(ids(pulled.changes, 'plan_weeks', 'updated')).not.toContain(weekId);
+    }
+    for (const workout of removedWorkouts) {
+      expect(pulled.changes.plan_workouts.deleted).toContain(workout.id);
+      expect(ids(pulled.changes, 'plan_workouts', 'created')).not.toContain(workout.id);
+      expect(ids(pulled.changes, 'plan_workouts', 'updated')).not.toContain(workout.id);
+    }
+
+    const replacements = await db.select().from(planWeeks)
+      .where(and(eq(planWeeks.planId, planId), gt(planWeeks.weekNumber, currentWeek)));
+    expect(replacements.length).toBeGreaterThan(0);
+    for (const week of replacements) {
+      expect(ids(pulled.changes, 'plan_weeks', 'created')).toContain(week.id);
+      expect(removedWeekIds).not.toContain(week.id);
+    }
+  });
+
+  it('bumps an archived plan past the cursor so the archive reaches the next pull', async () => {
+    const user = await createUser('archive');
+    const first = await createPlanWithWeeks(user.id, 1, 1);
+    const backdated = new Date(Date.now() - 60_000);
+    await db.update(plans)
+      .set({ status: 'active', createdAt: backdated, updatedAt: backdated })
+      .where(eq(plans.id, first.plan.id));
+
+    const before = await SyncService.pull(null, user.id);
+
+    const second = await createPlanWithWeeks(user.id, 1, 1);
+    await PlanService.update(second.plan.id, user.id, { status: 'active' });
+
+    const after = await SyncService.pull(before.timestamp, user.id);
+    const archived = after.changes.plans.updated.find((plan) => plan.id === first.plan.id);
+    expect(archived?.status).toBe('archived');
+    expect(ids(after.changes, 'plans', 'created')).not.toContain(first.plan.id);
   });
 });

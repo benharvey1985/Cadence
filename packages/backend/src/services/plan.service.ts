@@ -292,7 +292,7 @@ export class PlanService {
         if (otherActivePlans.length > 0) {
           for (const other of otherActivePlans) {
             await tx.update(plans)
-              .set({ status: 'archived' })
+              .set({ status: 'archived', updatedAt: sql`now()` })
               .where(eq(plans.id, other.id));
           }
         }
@@ -344,7 +344,9 @@ export class PlanService {
           toScheduleVersion: newScheduleVersion,
           generatorVersion: row.generatorVersion,
           rulesVersion: '1',
-          action: 'schedule_edit',
+          // The revision table only admits progress/repeat/reduce, and a
+          // schedule edit leaves the stage unchanged, so it records 'repeat'.
+          action: 'repeat',
           reasonCodes: ['schedule_edit'],
           asOfDate: new Date().toISOString().slice(0, 10),
           currentStageBefore: row.currentStage,
@@ -522,7 +524,8 @@ export class PlanService {
         .where(and(eq(plans.userId, userId), eq(plans.status, 'active'), ne(plans.id, newPlan.id)))
         .limit(1000);
       for (const other of otherActive) {
-        await tx.update(plans).set({ status: 'archived' }).where(eq(plans.id, other.id));
+        // Bump updated_at so the archive crosses the sync cursor (T-13-15).
+        await tx.update(plans).set({ status: 'archived', updatedAt: sql`now()` }).where(eq(plans.id, other.id));
       }
 
       return newPlan.id;
@@ -894,17 +897,26 @@ export class PlanService {
   }
 
   private static async regenerateFutureSchedule(tx: any, planId: string, currentWeek: number) {
+    const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
+
     const futureWeeks = await tx.select({ id: planWeeks.id }).from(planWeeks)
       .where(and(eq(planWeeks.planId, planId), gt(planWeeks.weekNumber, currentWeek)))
       .limit(1000);
 
     if (futureWeeks.length > 0) {
       const futureWeekIds = futureWeeks.map((w: { id: string }) => w.id);
+      // Tombstone the removed schedule before deleting it; replacements get new
+      // ids, so a tombstone can never shadow a live row (T-13-14).
+      const removedWorkouts = await tx.select({ id: planWorkouts.id }).from(planWorkouts)
+        .where(inArray(planWorkouts.planWeekId, futureWeekIds));
+      await insertTombstones(tx, plan.userId, [
+        ...futureWeekIds.map((id: string) => ({ table: 'plan_weeks' as const, id })),
+        ...removedWorkouts.map((workout: { id: string }) => ({ table: 'plan_workouts' as const, id: workout.id })),
+      ]);
       await tx.delete(planWorkouts).where(inArray(planWorkouts.planWeekId, futureWeekIds));
       await tx.delete(planWeeks).where(inArray(planWeeks.id, futureWeekIds));
     }
 
-    const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
     const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.id, plan.templateId)).limit(1);
 
     if (isSupportedBeginnerPlan(plan)) {

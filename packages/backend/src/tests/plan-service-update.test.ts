@@ -123,11 +123,11 @@ describe('PlanService.update preview invalidation', () => {
     };
     const { set } = setupUpdate([row]);
 
-    // regenerateFutureSchedule: no future weeks, plan row, template config,
+    // regenerateFutureSchedule: plan row, then no future weeks; template config,
     // then generateLegacyScheduleFrom: no future weeks (current week is past)
     mockSelect
-      .mockReturnValueOnce(selectChain([]))
       .mockReturnValueOnce(selectChain([row]))
+      .mockReturnValueOnce(selectChain([]))
       .mockReturnValueOnce(selectChain([{
         config: {
           phases: {
