@@ -145,7 +145,9 @@ export class AuthService {
     await db.delete(refreshTokens)
       .where(and(eq(refreshTokens.userId, user.id), lt(refreshTokens.expiresAt, new Date())));
 
+    // The id is the jti: refresh lookup and rotation are keyed on it.
     await db.insert(refreshTokens).values({
+      id: jti,
       userId: user.id,
       tokenHash: jti,
       expiresAt,

@@ -1,69 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="100%" role="img" aria-labelledby="howTitle howDesc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="100%" role="img" aria-labelledby="howTitle howDesc">
   <title id="howTitle">How Cadence decides your next training stage</title>
-  <desc id="howDesc">Three steps: check in after each session with outcome, actual minutes, RPE, soreness and pain or illness flags; evaluate the last three sessions in a fixed priority order from medical red flag through injury or illness lock, missing data, red fatigue, amber, to green progression; then advance one stage, hold, or lock. You approve every schedule change and see the reasoning first.</desc>
+  <desc id="howDesc">Three steps. First, check in after each session with outcome, actual minutes, RPE, soreness and pain or illness flags. Second, evaluate the last three sessions in a fixed priority order: medical red flag, injury or illness lock, missing session or check-in, red fatigue, amber response, then green progression. Third, advance one stage, hold, or lock until cleared. You approve every schedule change and see the reasoning first.</desc>
 
-  <rect width="1200" height="380" fill="#ffffff"/>
-  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <clipPath id="howClip"><rect width="1200" height="420" rx="24"/></clipPath>
+  </defs>
 
-    <!-- step 1 -->
-    <rect x="56" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
-    <text x="71" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">1</text>
-    <text x="100" y="78" font-size="25" font-weight="700" fill="#111827">Check in</text>
+  <g clip-path="url(#howClip)">
+    <rect width="1200" height="420" fill="#f8fafc"/>
+    <rect x="0.5" y="0.5" width="1199" height="419" rx="23.5" fill="none" stroke="#e2e8f0"/>
 
-    <text x="56" y="126" font-size="21" fill="#4b5563">Outcome: done or partial</text>
-    <text x="56" y="158" font-size="21" fill="#4b5563">Actual minutes</text>
-    <text x="56" y="190" font-size="21" fill="#4b5563">RPE 1–10 · soreness 0–10</text>
-    <text x="56" y="222" font-size="21" fill="#4b5563">Pain and illness flags</text>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <!-- step 1 -->
+      <rect x="60" y="54" width="38" height="32" rx="9" fill="#e6edff"/>
+      <text x="79" y="77" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#1d4ed8">01</text>
+      <text x="112" y="79" font-size="26" font-weight="700" letter-spacing="-0.6" fill="#0f172a">Check in</text>
 
-    <!-- arrow -->
-    <line x1="348" y1="190" x2="390" y2="190" stroke="#d1d5db" stroke-width="1.5"/>
-    <polyline points="382,184 390,190 382,196" fill="none" stroke="#d1d5db" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="60" y="136" font-size="21" fill="#334155">Outcome: done or partial</text>
+      <text x="60" y="168" font-size="21" fill="#334155">Actual minutes</text>
+      <text x="60" y="200" font-size="21" fill="#334155">RPE 1–10 · soreness 0–10</text>
+      <text x="60" y="232" font-size="21" fill="#334155">Pain and illness flags</text>
 
-    <!-- step 2 -->
-    <rect x="400" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
-    <text x="415" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">2</text>
-    <text x="444" y="78" font-size="25" font-weight="700" fill="#111827">Evaluate three sessions</text>
+      <!-- arrow -->
+      <line x1="398" y1="84" x2="412" y2="84" stroke="#cbd5e1" stroke-width="2"/>
+      <polyline points="406,78 412,84 406,90" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <text x="400" y="112" font-size="16" letter-spacing="0.6" fill="#9ca3af">CHECKED IN THIS ORDER</text>
+      <!-- step 2 -->
+      <rect x="430" y="54" width="38" height="32" rx="9" fill="#e6edff"/>
+      <text x="449" y="77" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#1d4ed8">02</text>
+      <text x="482" y="79" font-size="26" font-weight="700" letter-spacing="-0.6" fill="#0f172a">Evaluate 3 sessions</text>
 
-    <circle cx="405" cy="137" r="4" fill="#b91c1c"/>
-    <text x="420" y="143" font-size="20" fill="#4b5563">Medical red flag</text>
+      <text x="430" y="124" font-size="18" font-weight="600" letter-spacing="1.2" fill="#64748b">CHECKED IN THIS ORDER</text>
 
-    <circle cx="405" cy="165" r="4" fill="#b91c1c"/>
-    <text x="420" y="171" font-size="20" fill="#4b5563">Injury or illness lock</text>
+      <rect x="430" y="145" width="6" height="20" rx="3" fill="#b91c1c"/>
+      <text x="450" y="163" font-size="20" fill="#334155">Medical red flag</text>
 
-    <circle cx="405" cy="193" r="4" fill="#9ca3af"/>
-    <text x="420" y="199" font-size="20" fill="#4b5563">Missing session or check-in</text>
+      <rect x="430" y="175" width="6" height="20" rx="3" fill="#b91c1c"/>
+      <text x="450" y="193" font-size="20" fill="#334155">Injury or illness lock</text>
 
-    <circle cx="405" cy="221" r="4" fill="#b91c1c"/>
-    <text x="420" y="227" font-size="20" fill="#4b5563">Red fatigue</text>
+      <rect x="430" y="205" width="6" height="20" rx="3" fill="#64748b"/>
+      <text x="450" y="223" font-size="20" fill="#334155">Missing session or check-in</text>
 
-    <circle cx="405" cy="249" r="4" fill="#d97706"/>
-    <text x="420" y="255" font-size="20" fill="#4b5563">Amber response</text>
+      <rect x="430" y="235" width="6" height="20" rx="3" fill="#b91c1c"/>
+      <text x="450" y="253" font-size="20" fill="#334155">Red fatigue response</text>
 
-    <circle cx="405" cy="277" r="4" fill="#15803d"/>
-    <text x="420" y="283" font-size="20" fill="#4b5563">Green progression</text>
+      <rect x="430" y="265" width="6" height="20" rx="3" fill="#b45309"/>
+      <text x="450" y="283" font-size="20" fill="#334155">Amber response</text>
 
-    <!-- arrow -->
-    <line x1="768" y1="190" x2="810" y2="190" stroke="#d1d5db" stroke-width="1.5"/>
-    <polyline points="802,184 810,190 802,196" fill="none" stroke="#d1d5db" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="430" y="295" width="6" height="20" rx="3" fill="#15803d"/>
+      <text x="450" y="313" font-size="20" fill="#334155">Green progression</text>
 
-    <!-- step 3 -->
-    <rect x="820" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
-    <text x="835" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">3</text>
-    <text x="864" y="78" font-size="25" font-weight="700" fill="#111827">Decide</text>
+      <!-- arrow -->
+      <line x1="768" y1="84" x2="782" y2="84" stroke="#cbd5e1" stroke-width="2"/>
+      <polyline points="776,78 782,84 776,90" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <rect x="820" y="112" width="300" height="40" rx="8" fill="#dcfce7"/>
-    <text x="836" y="138" font-size="21" font-weight="600" fill="#15803d">Advance one stage</text>
+      <!-- step 3 -->
+      <rect x="800" y="54" width="38" height="32" rx="9" fill="#e6edff"/>
+      <text x="819" y="77" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#1d4ed8">03</text>
+      <text x="852" y="79" font-size="26" font-weight="700" letter-spacing="-0.6" fill="#0f172a">Decide</text>
 
-    <rect x="820" y="164" width="300" height="40" rx="8" fill="#fef3c7"/>
-    <text x="836" y="190" font-size="21" font-weight="600" fill="#92400e">Hold the current stage</text>
+      <rect x="800" y="116" width="340" height="44" rx="10" fill="#dcfce7"/>
+      <text x="820" y="144" font-size="20" font-weight="600" fill="#15803d">Advance one stage</text>
 
-    <rect x="820" y="216" width="300" height="40" rx="8" fill="#fef2f2"/>
-    <text x="836" y="242" font-size="21" font-weight="600" fill="#b91c1c">Lock until cleared</text>
+      <rect x="800" y="170" width="340" height="44" rx="10" fill="#fef3c7"/>
+      <text x="820" y="198" font-size="20" font-weight="600" fill="#92400e">Hold the current stage</text>
 
-    <!-- footer -->
-    <line x1="56" y1="300" x2="1144" y2="300" stroke="#e5e7eb"/>
-    <text x="56" y="340" font-size="22" fill="#374151">You approve every schedule change — and see the reasoning first.</text>
+      <rect x="800" y="224" width="340" height="44" rx="10" fill="#fef2f2"/>
+      <text x="820" y="252" font-size="20" font-weight="600" fill="#b91c1c">Lock until cleared</text>
+
+      <text x="800" y="302" font-size="18" fill="#64748b">Missing data holds. It never adds catch-up</text>
+      <text x="800" y="326" font-size="18" fill="#64748b">work or removes a rest day.</text>
+
+      <!-- footer -->
+      <line x1="60" y1="356" x2="1140" y2="356" stroke="#e2e8f0"/>
+      <text x="60" y="392" font-size="21" fill="#334155">You approve every schedule change — and see the reasoning first.</text>
+    </g>
   </g>
 </svg>

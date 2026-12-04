@@ -1,5 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import {
+  Card,
+  EmptyState,
+  PageHeader,
+  primaryActionStyle,
+  secondaryActionStyle,
+} from '../components/ui';
 
 interface WorkoutInfo {
   id: string;
@@ -39,13 +47,6 @@ const containerStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '16px',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '24px',
-  fontWeight: 700,
-  color: 'var(--color-gray-900)',
-  margin: 0,
 };
 
 const loadingStyle: React.CSSProperties = {
@@ -188,16 +189,6 @@ const loadMoreStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
-const emptyStyle: React.CSSProperties = {
-  textAlign: 'center',
-  padding: '48px',
-  color: 'var(--color-gray-500)',
-  fontSize: '14px',
-  background: 'var(--color-white)',
-  borderRadius: 'var(--radius-md)',
-  boxShadow: 'var(--shadow-sm)',
-};
-
 function formatTimeAgo(dateStr: string): string {
   const now = Date.now();
   const date = new Date(dateStr).getTime();
@@ -309,12 +300,21 @@ export default function Feed() {
 
   return (
     <div style={containerStyle}>
-      <h1 style={titleStyle}>Activity Feed</h1>
+      <PageHeader
+        title="Activity Feed"
+        description="Workouts from the runners you follow and the clubs you belong to."
+      />
 
       {entries.length === 0 && !loading ? (
-        <div style={emptyStyle}>
-          No activity yet. Follow friends or join clubs to see their workouts!
-        </div>
+        <Card>
+          <EmptyState
+            title="Nothing in your feed yet"
+            description="The feed fills up as friends and club members log their runs. Add a runner or join a club to get started."
+          >
+            <Link to="/friends" style={primaryActionStyle}>Find friends</Link>
+            <Link to="/clubs" style={secondaryActionStyle}>Browse clubs</Link>
+          </EmptyState>
+        </Card>
       ) : (
         <>
           {entries.map((entry) => (

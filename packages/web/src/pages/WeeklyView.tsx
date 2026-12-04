@@ -5,6 +5,13 @@ import { CalendarGrid } from '../components/CalendarGrid';
 import { RecommendationCard } from '../components/RecommendationCard';
 import { SafetyLockBanner } from '../components/SafetyLockBanner';
 import { api } from '../api/client';
+import {
+  Card,
+  EmptyState,
+  PageHeader,
+  primaryActionStyle,
+  secondaryActionStyle,
+} from '../components/ui';
 import type { WeeklyData } from '../types/training';
 import {
   BEGINNER_GENERATOR_VERSION,
@@ -12,33 +19,14 @@ import {
   formatCalendarDate,
   getErrorMessage,
   getUtcWeekStart,
+  getUtcWeekStartForDate,
 } from '../utils/training';
 
 const styles: Record<string, CSSProperties> = {
   page: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '16px',
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: '8px 20px',
-  },
-  title: {
-    fontSize: '24px',
-    lineHeight: 1.25,
-    fontWeight: 700,
-    letterSpacing: '-0.02em',
-    color: 'var(--color-gray-900)',
-    marginBottom: '4px',
-  },
-  subtitle: {
-    color: 'var(--color-gray-600)',
-    fontSize: '13px',
-    lineHeight: 1.5,
+    gap: '20px',
   },
   link: {
     color: 'var(--color-primary)',
@@ -47,24 +35,24 @@ const styles: Record<string, CSSProperties> = {
     textUnderlineOffset: '3px',
   },
   planSummary: {
-    padding: '14px 16px',
+    padding: '18px 20px',
     background: 'var(--color-white)',
     border: '1px solid var(--color-gray-200)',
     borderRadius: 'var(--radius-lg)',
     boxShadow: 'var(--shadow-sm)',
   },
   term: {
-    color: 'var(--color-gray-600)',
+    color: 'var(--color-gray-500)',
     fontSize: '11px',
     lineHeight: 1.4,
     fontWeight: 600,
     textTransform: 'uppercase',
-    letterSpacing: '0.03em',
-    marginBottom: '3px',
+    letterSpacing: '0.07em',
+    marginBottom: '4px',
   },
   value: {
     color: 'var(--color-gray-900)',
-    fontSize: '13px',
+    fontSize: '14px',
     lineHeight: 1.45,
     fontWeight: 600,
     overflowWrap: 'anywhere',
@@ -74,24 +62,6 @@ const styles: Record<string, CSSProperties> = {
   },
   unsafe: {
     color: 'var(--color-red)',
-  },
-  empty: {
-    padding: '16px 18px',
-    border: '1px solid var(--color-gray-200)',
-    borderRadius: 'var(--radius-md)',
-    background: 'var(--color-white)',
-  },
-  emptyHeading: {
-    color: 'var(--color-gray-900)',
-    fontSize: '15px',
-    lineHeight: 1.4,
-    fontWeight: 650,
-    marginBottom: '4px',
-  },
-  emptyText: {
-    color: 'var(--color-gray-600)',
-    fontSize: '13px',
-    lineHeight: 1.5,
   },
   loading: {
     padding: '22px',
@@ -186,31 +156,50 @@ export default function WeeklyView() {
   const stageCount = activePlan?.rulesSnapshot?.stages.length ?? 9;
   const scheduleVersion = activePlan?.scheduleVersion ?? activePlan?.version;
   const weekPickerDate = new Date(`${currentWeekStart}T12:00:00`);
+  const weekEnd = addUtcDays(currentWeekStart, 6);
+  // The weekly endpoint can return the plan's sessions even when they fall
+  // outside the requested week, so scope them to the dates shown.
+  const weekHasSessions = Boolean(
+    weeklyData?.days.some((day) => {
+      if (day.workoutType === 'rest') return false;
+      const date = day.scheduledDate ?? addUtcDays(currentWeekStart, day.dayIndex);
+      return date >= currentWeekStart && date <= weekEnd;
+    }),
+  );
+  const weekHasFreeForm = Boolean(weeklyData && weeklyData.freeFormDays.length > 0);
+  const showSchedule = !weeklyData || Boolean(activePlan) || weekHasFreeForm;
+  // A plan that starts next Sunday leaves the current week as seven empty rest
+  // cards. Point at the first real week instead of rendering that grid.
+  const planStartsLater = Boolean(
+    activePlan && !weekHasSessions && currentWeekStart < getUtcWeekStartForDate(activePlan.startDate),
+  );
+  const showGrid = Boolean(weeklyData) && (weekHasSessions || weekHasFreeForm);
 
   return (
     <div style={styles.page}>
-      <header style={styles.header}>
-        <div>
-          <h1 style={styles.title}>{activePlan?.name ?? 'Weekly training'}</h1>
-          <p style={styles.subtitle}>
-            {weeklyData?.weekNumber
-              ? `Week ${weeklyData.weekNumber}${weeklyData.phase ? ` · ${weeklyData.phase}` : ''} · ${formatCalendarDate(currentWeekStart)}–${formatCalendarDate(addUtcDays(currentWeekStart, 6))}`
-              : 'Review your schedule, log each outcome, and see what changes next.'}
-          </p>
-        </div>
-        <Link to="/plans" style={styles.link}>Plan settings</Link>
-      </header>
+      <PageHeader
+        eyebrow="Training week"
+        title={activePlan?.name ?? 'Weekly training'}
+        description={
+          planStartsLater
+            ? `Before week 1 — the plan starts ${formatCalendarDate(activePlan!.startDate)}.`
+            : weeklyData?.weekNumber
+              ? `Week ${weeklyData.weekNumber}${weeklyData.phase ? ` · ${weeklyData.phase}` : ''}`
+              : 'Review your schedule, log each outcome, and see what changes next.'
+        }
+        action={<Link to="/plans" style={secondaryActionStyle}>Plan settings</Link>}
+      />
 
       {!loading && !error && !activePlan && (
-        <section style={styles.empty}>
-          <h2 style={styles.emptyHeading}>No active plan yet</h2>
-          <p style={styles.emptyText}>
-            Choose a training template to build your week. You can still log free-form runs here.
-          </p>
-          <Link to="/plans" style={{ ...styles.link, display: 'inline-block', marginTop: '8px' }}>
-            Choose a plan
-          </Link>
-        </section>
+        <Card>
+          <EmptyState
+            title="No active plan yet"
+            description="Choose a training template and Cadence builds your week from it. You can still log free-form runs without one."
+          >
+            <Link to="/plans" style={primaryActionStyle}>Choose a plan</Link>
+            <Link to="/log" style={secondaryActionStyle}>Log a workout</Link>
+          </EmptyState>
+        </Card>
       )}
 
       {!loading && !error && activePlan && (
@@ -251,11 +240,13 @@ export default function WeeklyView() {
         />
       )}
 
-      <WeekPicker
-        weekStart={weekPickerDate}
-        onPrevWeek={handlePrevWeek}
-        onNextWeek={handleNextWeek}
-      />
+      {showSchedule && (
+        <WeekPicker
+          weekStart={weekPickerDate}
+          onPrevWeek={handlePrevWeek}
+          onNextWeek={handleNextWeek}
+        />
+      )}
 
       {loading && (
         <div style={styles.loading} aria-busy="true" role="status">
@@ -281,25 +272,45 @@ export default function WeeklyView() {
         </div>
       )}
 
-      {!loading && !error && weeklyData && (
+      {!loading && !error && weeklyData && showSchedule && (
         <div style={styles.schedule}>
-          {weeklyData.days.length === 0 && (
-            <section style={styles.empty}>
-              <h2 style={styles.emptyHeading}>No sessions scheduled this week</h2>
-              <p style={styles.emptyText}>
-                This week is outside the current plan schedule. Free-form workout logging is still available.
-              </p>
-            </section>
+          {activePlan && !showGrid && (
+            <Card>
+              {planStartsLater ? (
+                <EmptyState
+                  title="This week is before your plan"
+                  description={`${activePlan.name} starts on ${formatCalendarDate(activePlan.startDate)}. Jump to that week to see your sessions.`}
+                >
+                  <button
+                    type="button"
+                    style={primaryActionStyle}
+                    onClick={() => setCurrentWeekStart(getUtcWeekStartForDate(activePlan.startDate))}
+                  >
+                    Go to week 1
+                  </button>
+                  <Link to="/log" style={secondaryActionStyle}>Log a workout</Link>
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  title="No sessions scheduled this week"
+                  description="This week is outside the current plan schedule. Free-form workout logging is still available."
+                >
+                  <Link to="/log" style={secondaryActionStyle}>Log a workout</Link>
+                </EmptyState>
+              )}
+            </Card>
           )}
-          <CalendarGrid
-            days={weeklyData.days}
-            weekStart={currentWeekStart}
-            activeSafetyLock={activeSafetyLock}
-            expandedDay={expandedDay}
-            onToggleExpand={handleToggleExpand}
-            freeFormDays={weeklyData.freeFormDays}
-          />
-          {isBeginnerPlan && activePlan && (
+          {showGrid && (
+            <CalendarGrid
+              days={weeklyData.days}
+              weekStart={currentWeekStart}
+              activeSafetyLock={activeSafetyLock}
+              expandedDay={expandedDay}
+              onToggleExpand={handleToggleExpand}
+              freeFormDays={weeklyData.freeFormDays}
+            />
+          )}
+          {isBeginnerPlan && activePlan && !planStartsLater && (
             <RecommendationCard
               key={recommendationRefreshKey}
               planId={activePlan.id}

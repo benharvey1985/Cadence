@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { Card, EmptyState, PageHeader, primaryActionStyle } from '../components/ui';
 
 interface UserInfo {
   id: string;
@@ -19,13 +20,6 @@ const containerStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '16px',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '24px',
-  fontWeight: 700,
-  color: 'var(--color-gray-900)',
-  margin: 0,
 };
 
 const loadingStyle: React.CSSProperties = {
@@ -98,16 +92,6 @@ const unreadBadgeStyle: React.CSSProperties = {
   minWidth: '20px',
 };
 
-const emptyStyle: React.CSSProperties = {
-  textAlign: 'center',
-  padding: '48px',
-  color: 'var(--color-gray-500)',
-  fontSize: '14px',
-  background: 'var(--color-white)',
-  borderRadius: 'var(--radius-md)',
-  boxShadow: 'var(--shadow-sm)',
-};
-
 function formatTimeAgo(dateStr: string): string {
   const now = Date.now();
   const date = new Date(dateStr).getTime();
@@ -158,12 +142,20 @@ export default function Messages() {
 
   return (
     <div style={containerStyle}>
-      <h1 style={titleStyle}>Messages</h1>
+      <PageHeader
+        title="Messages"
+        description="Direct conversations with the runners you train with."
+      />
 
       {conversations.length === 0 ? (
-        <div style={emptyStyle}>
-          No conversations yet. Go to the Friends page to start chatting!
-        </div>
+        <Card>
+          <EmptyState
+            title="No conversations yet"
+            description="Pick a friend and start a thread — messages stay on your own server."
+          >
+            <Link to="/friends" style={primaryActionStyle}>Find a runner</Link>
+          </EmptyState>
+        </Card>
       ) : (
         <div style={conversationListStyle}>
           {conversations.map((conv) => (
