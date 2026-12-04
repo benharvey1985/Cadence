@@ -46,11 +46,19 @@ describeDatabase('sync tombstones (PostgreSQL 17)', () => {
     const userA = await createUser('owner');
     const userB = await createUser('other');
     const recordId = randomUUID();
-    const now = new Date();
 
     await db.transaction(async (tx) => {
       await insertTombstones(tx, userA.id, [{ table: 'workout_logs', id: recordId }]);
     });
+
+    // Bound by the stored database timestamp; a JS-clock "now" lags the
+    // transaction's now() by microseconds and would exclude the fresh row.
+    const [stored] = await db.select({ deletedAt: syncTombstones.deletedAt })
+      .from(syncTombstones)
+      .where(and(eq(syncTombstones.userId, userA.id), eq(syncTombstones.recordId, recordId)));
+    // Bound just above the stored timestamp: a JS Date truncates the
+    // database's microseconds, so an exact bound would exclude the fresh row.
+    const now = new Date(stored!.deletedAt.getTime() + 1);
 
     const forA = await tombstonesSince(userA.id, null, now);
     expect(forA).toEqual([{ tableName: 'workout_logs', recordId }]);

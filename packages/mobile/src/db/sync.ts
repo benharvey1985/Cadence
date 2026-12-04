@@ -4,6 +4,11 @@ import { api } from '../api/client';
 
 let isSyncing = false;
 
+/** API errors carry a `code`; network and generic errors do not. */
+function hasErrorCode(error: unknown): error is { code: string | number } {
+  return typeof error === 'object' && error !== null && 'code' in error;
+}
+
 interface SyncChanges {
   created: Record<string, unknown>[];
   updated: Record<string, unknown>[];
@@ -76,7 +81,10 @@ export async function syncDatabase(): Promise<boolean> {
       return false;
     }
 
-    console.warn('[Sync] Sync failed:', error);
+    // Surface the server/api error code so a rejected push is diagnosable from device logs.
+    const code = hasErrorCode(error) ? error.code : undefined;
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[Sync] Sync failed (code=${String(code ?? 'unknown')}): ${message}`, error);
     return false;
   } finally {
     isSyncing = false;

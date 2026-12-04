@@ -125,12 +125,13 @@ jobs:
         run: |
           cd packages/backend
           npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts \
+            src/tests/sync.integration.test.ts src/tests/sync-tombstones.integration.test.ts \
             --reporter=json --outputFile=/tmp/vitest-integration.json
           node -e "
           const r = require('/tmp/vitest-integration.json');
           const skipped = (r.numPendingTests || 0) + (r.numTodoTests || 0);
           if (skipped > 0) {
-            console.error('integration tests skipped: ' + skipped + ' — restore.integration must run against PG17');
+            console.error('integration tests skipped: ' + skipped + ' — migration, restore and sync integration suites must run against PG17');
             process.exit(1);
           }
           console.log('integration tests ran without skips');

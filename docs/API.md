@@ -877,7 +877,34 @@ Mark a message as read.
 
 Synchronize local database changes with the server. Used by the mobile app's WatermelonDB integration.
 
-The request body contains the WatermelonDB push payload (created, updated, deleted records). The response contains the server's pull response (created, updated, deleted records since `lastPulledAt`).
+The request body carries a WatermelonDB push payload (`changes`, or `null` for a pull-only
+request) plus the cursor from the previous response (`lastPulledAt`, ISO-8601 or `null`).
+
+**Sync tables** — exactly these four; there is no `comments` table in the sync protocol:
+
+| Table | Deletable through push |
+|-------|------------------------|
+| `workout_logs` | yes |
+| `plans` | no (read-only through sync; manage plans through the plan endpoints) |
+| `plan_weeks` | no (read-only through sync) |
+| `plan_workouts` | no (read-only through sync) |
+
+**Pull** — `changes[table].created` holds rows whose server `created_at` is newer than
+`lastPulledAt`; `updated` holds every other changed row; `deleted` is an array of ids only
+(no record bodies). `lastPulledAt: null` returns the whole caller dataset. Pull is not
+paginated: one response carries the caller's entire delta.
+
+**Cursor** — `timestamp` is the database clock minus a 10 s overlap window, so a row committed
+while a pull is in flight is re-delivered on the next pull rather than lost. Clients must send
+the returned `timestamp` back unchanged; a cursor in the future is clamped to the database
+clock, an unparseable one is rejected with `400 INVALID_LAST_PULLED_AT`.
+
+**Push** — a `created` record whose id already exists on the server is applied as an update,
+which makes a retried push idempotent. Pushing changes for `plans`, `plan_weeks` or
+`plan_workouts` is rejected (`403 PLAN_SYNC_READ_ONLY`); those tables are server-generated.
+
+**Retention** — deletion tombstones are kept for 90 days and pruned on server startup by age
+only. A device that has been offline longer than 90 days must re-download its data.
 
 **Auth required**: Yes
 
@@ -889,7 +916,8 @@ The request body contains the WatermelonDB push payload (created, updated, delet
     "changes": {
       "workout_logs": { "created": [], "updated": [], "deleted": [] },
       "plans": { "created": [], "updated": [], "deleted": [] },
-      "comments": { "created": [], "updated": [], "deleted": [] }
+      "plan_weeks": { "created": [], "updated": [], "deleted": [] },
+      "plan_workouts": { "created": [], "updated": [], "deleted": [] }
     },
     "timestamp": "2026-07-18T12:00:00Z"
   },
