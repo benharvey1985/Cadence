@@ -11,9 +11,9 @@ Requirements for the Hardening & Depth milestone. Each maps to exactly one roadm
 
 - [x] **HARD-01**: Docker images are built with multi-stage Alpine stages and contain only production dependencies
 - [x] **HARD-02**: Docker Compose health checks gate dependent service startup and surface unhealthy services
-- [ ] **HARD-03**: The full backend test suite runs to completion locally and in CI without timing out
-- [ ] **HARD-04**: The plan duplicate endpoint has HTTP-level integration coverage
-- [ ] **HARD-05**: Each completed phase produces a verification report in its phase directory
+- [x] **HARD-03**: The full backend test suite runs to completion locally and in CI without timing out
+- [x] **HARD-04**: The plan duplicate endpoint has HTTP-level integration coverage
+- [x] **HARD-05**: Each completed phase produces a verification report in its phase directory
 
 ### Runner Features
 
@@ -23,9 +23,9 @@ Requirements for the Hardening & Depth milestone. Each maps to exactly one roadm
 
 ### Plan Engine v2
 
-- [ ] **ENG-01**: User can choose intermediate and advanced plan templates in addition to existing templates
-- [ ] **ENG-02**: Schedule adaptation accounts for missed workouts and reported injury signals without auto-advancing progression
-- [ ] **ENG-03**: Generated plans include race-day pacing guidance derived from the plan's target pace
+- [x] **ENG-01**: User can choose intermediate and advanced plan templates in addition to existing templates
+- [x] **ENG-02**: Schedule adaptation accounts for missed workouts and reported injury signals without auto-advancing progression
+- [x] **ENG-03**: Generated plans include race-day pacing guidance derived from the plan's target pace
 
 ### Ops & Deployment
 
@@ -70,15 +70,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | HARD-01 | Phase 11 | Complete |
 | HARD-02 | Phase 11 | Complete |
-| HARD-03 | Phase 8 | Pending |
-| HARD-04 | Phase 8 | Pending |
-| HARD-05 | Phase 8 | Pending |
+| HARD-03 | Phase 8 | Complete |
+| HARD-04 | Phase 8 | Complete |
+| HARD-05 | Phase 8 | Complete |
 | RUN-01 | Phase 10 | Complete |
 | RUN-02 | Phase 10 | Complete |
 | RUN-03 | Phase 10 | Complete |
-| ENG-01 | Phase 9 | Pending |
-| ENG-02 | Phase 9 | Pending |
-| ENG-03 | Phase 9 | Pending |
+| ENG-01 | Phase 9 | Complete |
+| ENG-02 | Phase 9 | Complete |
+| ENG-03 | Phase 9 | Complete |
 | OPS-01 | Phase 12 | Complete |
 | OPS-02 | Phase 12 | Complete |
 | OPS-03 | Phase 12 | Complete |
