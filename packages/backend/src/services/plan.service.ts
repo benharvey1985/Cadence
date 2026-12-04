@@ -42,6 +42,7 @@ import {
   type ProjectionLog,
   type ProjectionResult,
 } from './projection.service';
+import { insertTombstones } from './sync-tombstone.service';
 
 export type CreatePlanServiceInput = CreatePlanInput & {
   startDate?: string;
@@ -407,6 +408,23 @@ export class PlanService {
             'Plan cannot be deleted because it contains V1 workout logs. Archive the plan instead, or resolve the logs through the supported workout workflow before deleting.',
           );
         }
+
+        // Enumerate the children before the FK cascade removes them, so every
+        // removed id reaches the other devices as a tombstone (T-13-13).
+        const weeks = await tx.select({ id: planWeeks.id })
+          .from(planWeeks)
+          .where(eq(planWeeks.planId, planId));
+        const weekIds = weeks.map((week) => week.id);
+        const workouts = weekIds.length > 0
+          ? await tx.select({ id: planWorkouts.id })
+            .from(planWorkouts)
+            .where(inArray(planWorkouts.planWeekId, weekIds))
+          : [];
+        await insertTombstones(tx, userId, [
+          { table: 'plans' as const, id: planId },
+          ...weekIds.map((id) => ({ table: 'plan_weeks' as const, id })),
+          ...workouts.map((workout) => ({ table: 'plan_workouts' as const, id: workout.id })),
+        ]);
 
         try {
           const [deleted] = await tx.delete(plans)

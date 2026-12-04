@@ -15,6 +15,7 @@ import { runMigrations } from '../db/migrate';
 import { defaultMigrationsFolder } from '../db/migration-files';
 import { seedTemplates } from '../db/seed';
 import { WorkoutLogService } from '../services/workout-log.service';
+import { PlanService } from '../services/plan.service';
 import { SyncService, type PullResult } from '../services/sync.service';
 
 const describeDatabase = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
@@ -252,8 +253,34 @@ describeDatabase('sync push and delete propagation', () => {
     expect(tombstones).toHaveLength(0);
   });
 
-  it('returns the whole caller delta even when another user holds more than 500 rows', async () => {
-    const crowded = await createUser('crowded');
+  it('tombstones the plan, every week and every workout when a plan is deleted', async () => {
+    const owner = await createUser('cascade');
+    const seeded = await createPlanWithWeeks(owner.id, 2, 2);
+    const weekIds = seeded.weeks.map((week) => week.id);
+    const workoutIds = seeded.workouts.map((workout) => workout.id);
+
+    await PlanService.delete(seeded.plan.id, owner.id);
+
+    const pulled = await SyncService.pull(null, owner.id);
+
+    expect(pulled.changes.plans.deleted).toContain(seeded.plan.id);
+    expect(pulled.changes.plan_weeks.deleted).toEqual(expect.arrayContaining(weekIds));
+    expect(pulled.changes.plan_workouts.deleted).toEqual(expect.arrayContaining(workoutIds));
+
+    expect(ids(pulled.changes, 'plans', 'created')).not.toContain(seeded.plan.id);
+    expect(ids(pulled.changes, 'plans', 'updated')).not.toContain(seeded.plan.id);
+    for (const weekId of weekIds) {
+      expect(ids(pulled.changes, 'plan_weeks', 'created')).not.toContain(weekId);
+      expect(ids(pulled.changes, 'plan_weeks', 'updated')).not.toContain(weekId);
+    }
+    for (const workoutId of workoutIds) {
+      expect(ids(pulled.changes, 'plan_workouts', 'created')).not.toContain(workoutId);
+      expect(ids(pulled.changes, 'plan_workouts', 'updated')).not.toContain(workoutId);
+    }
+    expectNoDuplicates(pulled.changes);
+  });
+
+  it('returns the whole caller delta even when another user holds more than 500 rows', async () => {    const crowded = await createUser('crowded');
     const caller = await createUser('caller');
     const crowdedPlans = [
       await createPlanWithWeeks(crowded.id, 52, 5),
