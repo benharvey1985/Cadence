@@ -134,6 +134,46 @@ describeDatabase('sync push and delete propagation', () => {
     expect(tombstones).toHaveLength(0);
   });
 
+  it('returns a log as created, then updated, then deleted across three pulls', async () => {
+    const owner = await createUser('delta-owner');
+    const stranger = await createUser('delta-stranger');
+    const id = randomUUID();
+    // Backdated 60 s so the 10 s overlap window cannot reclassify the first pull.
+    const backdated = new Date(Date.now() - 60_000);
+
+    await db.insert(workoutLogs).values({
+      id,
+      userId: owner.id,
+      date: '2026-01-11',
+      distanceKm: '5.00',
+      durationMinutes: 30,
+      createdAt: backdated,
+      updatedAt: backdated,
+    });
+
+    const first = await SyncService.pull(null, owner.id);
+    expect(first.changes.workout_logs.created.map((row) => row.id)).toContain(id);
+    expect(first.changes.workout_logs.updated).toHaveLength(0);
+
+    await WorkoutLogService.update(id, owner.id, { durationMinutes: 32 });
+
+    const second = await SyncService.pull(first.timestamp, owner.id);
+    expect(second.changes.workout_logs.updated.map((row) => row.id)).toContain(id);
+    expect(second.changes.workout_logs.created.map((row) => row.id)).not.toContain(id);
+
+    await WorkoutLogService.delete(id, owner.id);
+
+    const third = await SyncService.pull(second.timestamp, owner.id);
+    expect(third.changes.workout_logs.deleted).toContain(id);
+    expect(third.changes.workout_logs.created.map((row) => row.id)).not.toContain(id);
+    expect(third.changes.workout_logs.updated.map((row) => row.id)).not.toContain(id);
+
+    const strangerPull = await SyncService.pull(null, stranger.id);
+    expect(strangerPull.changes.workout_logs.created.map((row) => row.id)).not.toContain(id);
+    expect(strangerPull.changes.workout_logs.updated.map((row) => row.id)).not.toContain(id);
+    expect(strangerPull.changes.workout_logs.deleted).not.toContain(id);
+  });
+
   it('ignores a pushed delete for another user\u2019s workout', async () => {
     const owner = await createUser('owner');
     const attacker = await createUser('attacker');

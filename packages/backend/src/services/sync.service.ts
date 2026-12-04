@@ -1,4 +1,5 @@
-import { eq, and, gt, sql } from 'drizzle-orm';
+import { eq, and, gt, lte, inArray, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { plans } from '../db/schema/plans';
@@ -12,6 +13,12 @@ import {
   type UpdateWorkoutLogInput,
 } from '../config/schemas';
 import { WorkoutLogService, mapWorkoutLogDbError } from './workout-log.service';
+import {
+  SYNC_TABLE_NAMES,
+  tombstonesSince,
+  type SyncTableName,
+  type Tombstone,
+} from './sync-tombstone.service';
 
 interface SyncChanges {
   created: Record<string, unknown>[];
@@ -33,7 +40,15 @@ export interface PullResult {
   timestamp: string;
 }
 
-const MAX_PULL_RECORDS = 500;
+/**
+ * Every pull re-reads the last 10 s before the response timestamp, so rows
+ * committed after the pull's clock read are re-delivered instead of lost.
+ */
+export const SYNC_CURSOR_OVERLAP_MS = 10_000;
+
+/** A sync row as Drizzle returns it: flat, with the server-owned timestamps. */
+export type SyncRow = { id: string; createdAt: Date; updatedAt: Date; [column: string]: unknown };
+
 const WORKOUT_LOG_WRITE_FIELDS = [
   'planWorkoutId',
   'date',
@@ -120,8 +135,87 @@ export function normalizePullChanges(changes: PullResult['changes']): PullResult
   };
 }
 
-export function assertPushAllowed(changes: PushPayload | null): void {
-  if (!changes) return;
+/** The cursor handed to the client: database time minus the overlap window. */
+export function resolveCursor(dbNow: Date, overlapMs: number = SYNC_CURSOR_OVERLAP_MS): Date {
+  return new Date(dbNow.getTime() - overlapMs);
+}
+
+/**
+ * WatermelonDB's documented split: a row is `created` when the client has never
+ * seen it (created_at after the cursor) and `updated` otherwise. Equal stamps
+ * belong to `updated`. A null cursor makes every row `created`.
+ */
+export function splitChanges<T extends { createdAt: Date }>(
+  rows: readonly T[],
+  lastPulledAt: Date | null,
+): { created: T[]; updated: T[] } {
+  if (lastPulledAt === null) return { created: [...rows], updated: [] };
+
+  const boundary = lastPulledAt.getTime();
+  const created: T[] = [];
+  const updated: T[] = [];
+  for (const row of rows) {
+    if (row.createdAt.getTime() > boundary) created.push(row);
+    else updated.push(row);
+  }
+  return { created, updated };
+}
+
+const SYNC_TABLE_SET: ReadonlySet<string> = new Set(SYNC_TABLE_NAMES);
+
+/**
+ * Group tombstones per table, dropping unknown tables and any id that is live in
+ * this same response (destroy runs after create/update on the client).
+ */
+export function buildDeletedIds(
+  tombstones: ReadonlyArray<Tombstone>,
+  liveIds: ReadonlySet<string>,
+): Record<SyncTableName, string[]> {
+  const deleted: Record<SyncTableName, string[]> = {
+    workout_logs: [],
+    plans: [],
+    plan_weeks: [],
+    plan_workouts: [],
+  };
+
+  for (const tombstone of tombstones) {
+    if (!SYNC_TABLE_SET.has(tombstone.tableName) || liveIds.has(tombstone.recordId)) continue;
+    deleted[tombstone.tableName as SyncTableName].push(tombstone.recordId);
+  }
+  return deleted;
+}
+
+/** Build the four-table changes object from rows already scoped to one user. */
+export function assemblePull(
+  rows: { [T in SyncTableName]: SyncRow[] },
+  tombstones: ReadonlyArray<Tombstone>,
+  lastPulledAt: Date | null,
+): PullResult['changes'] {
+  const liveIds = new Set<string>();
+  const tables = {} as Record<SyncTableName, { created: SyncRow[]; updated: SyncRow[] }>;
+
+  for (const table of SYNC_TABLE_NAMES) {
+    const split = splitChanges(rows[table], lastPulledAt);
+    tables[table] = split;
+    for (const row of [...split.created, ...split.updated]) liveIds.add(row.id);
+  }
+
+  const deleted = buildDeletedIds(tombstones, liveIds);
+  return {
+    workout_logs: { ...tables.workout_logs, deleted: deleted.workout_logs },
+    plans: { ...tables.plans, deleted: deleted.plans },
+    plan_weeks: { ...tables.plan_weeks, deleted: deleted.plan_weeks },
+    plan_workouts: { ...tables.plan_workouts, deleted: deleted.plan_workouts },
+  };
+}
+
+/** Half-open window: (lastPulledAt, dbNow], or everything up to dbNow. */
+function changedWindow(column: AnyPgColumn, after: Date | null, atOrBefore: Date) {
+  const upper = lte(column, atOrBefore);
+  return after === null ? upper : and(gt(column, after), upper);
+}
+
+export function assertPushAllowed(changes: PushPayload | null): void {  if (!changes) return;
 
   for (const tableName of ['plans', 'plan_weeks', 'plan_workouts']) {
     const tableChanges = changes[tableName];
@@ -152,92 +246,72 @@ function recordId(record: Record<string, unknown>): string {
 
 export class SyncService {
   /**
-   * Pull all records modified since lastPulledAt for the authenticated user.
+   * Pull every record changed since lastPulledAt for the authenticated user.
+   * The cursor comes from the database clock and lags it by the overlap window.
    */
   static async pull(lastPulledAt: string | null, userId: string): Promise<PullResult> {
-    const now = new Date().toISOString();
-    const timestamp = lastPulledAt ? new Date(lastPulledAt).toISOString() : new Date(0).toISOString();
-    const lastPulledDate = lastPulledAt ? new Date(lastPulledAt) : null;
+    // clock_timestamp() is the DB clock; raw execute returns it as text, so ask
+    // for epoch milliseconds and build the Date here.
+    const clock = await db.execute(
+      sql`SELECT (extract(epoch FROM clock_timestamp()) * 1000)::double precision AS now_ms`,
+    );
+    const dbNow = new Date(Number((clock.rows[0] as { now_ms: number | string }).now_ms));
 
-    // Query each table for records updated after lastPulledAt
-    const [workoutLogsData, plansData, planWeeksData, planWorkoutsData] = await Promise.all([
+    let lastPulledDate: Date | null = null;
+    if (lastPulledAt !== null) {
+      const parsed = new Date(lastPulledAt);
+      if (Number.isNaN(parsed.getTime())) {
+        throw new AppError(400, 'INVALID_LAST_PULLED_AT', 'Invalid lastPulledAt cursor');
+      }
+      // A cursor from the future can only hide changes; clamp it to the DB clock.
+      lastPulledDate = parsed.getTime() > dbNow.getTime() ? dbNow : parsed;
+    }
+
+    // Ownership for the two child tables is resolved in SQL, two hops from plans.
+    const userPlanIds = db.select({ id: plans.id }).from(plans).where(eq(plans.userId, userId));
+    const userWeekIds = db.select({ id: planWeeks.id }).from(planWeeks)
+      .where(inArray(planWeeks.planId, userPlanIds));
+
+    const [workoutLogRows, planRows, weekRows, workoutRows, tombstones] = await Promise.all([
       db.select()
         .from(workoutLogs)
-        .where(
-          and(
-            eq(workoutLogs.userId, userId),
-            lastPulledDate
-              ? gt(workoutLogs.updatedAt, lastPulledDate)
-              : sql`1=1`, // full initial sync
-          ),
-        )
-        .limit(MAX_PULL_RECORDS),
+        .where(and(
+          eq(workoutLogs.userId, userId),
+          changedWindow(workoutLogs.updatedAt, lastPulledDate, dbNow),
+        )),
 
       db.select()
         .from(plans)
-        .where(
-          and(
-            eq(plans.userId, userId),
-            lastPulledDate
-              ? gt(plans.updatedAt, lastPulledDate)
-              : sql`1=1`,
-          ),
-        )
-        .limit(MAX_PULL_RECORDS),
+        .where(and(
+          eq(plans.userId, userId),
+          changedWindow(plans.updatedAt, lastPulledDate, dbNow),
+        )),
 
       db.select()
         .from(planWeeks)
-        .where(
-          lastPulledDate
-            ? gt(planWeeks.updatedAt, lastPulledDate)
-            : sql`1=1`,
-        )
-        .limit(MAX_PULL_RECORDS),
+        .where(and(
+          inArray(planWeeks.planId, userPlanIds),
+          changedWindow(planWeeks.updatedAt, lastPulledDate, dbNow),
+        )),
 
       db.select()
         .from(planWorkouts)
-        .where(
-          lastPulledDate
-            ? gt(planWorkouts.updatedAt, lastPulledDate)
-            : sql`1=1`,
-        )
-        .limit(MAX_PULL_RECORDS),
+        .where(and(
+          inArray(planWorkouts.planWeekId, userWeekIds),
+          changedWindow(planWorkouts.updatedAt, lastPulledDate, dbNow),
+        )),
+
+      tombstonesSince(userId, lastPulledDate, dbNow),
     ]);
 
-    // For plan_weeks and plan_workouts, filter by user's plans
-    const userPlanIds = plansData.map((p) => p.id);
-
-    // Fetch plan IDs from the plan_weeks we got
-    const filteredPlanWeeks = planWeeksData.filter((pw) => userPlanIds.includes(pw.planId));
-    const filteredPlanWeekIds = filteredPlanWeeks.map((pw) => pw.id);
-    const filteredPlanWorkouts = planWorkoutsData.filter((pw) => filteredPlanWeekIds.includes(pw.planWeekId));
-
-    // Split into created vs updated — all returned as "created" for simplicity
-    // WatermelonDB expects { created, updated, deleted } per table
     return {
-      changes: normalizePullChanges({
-        workout_logs: {
-          created: workoutLogsData,
-          updated: [],
-          deleted: [],
-        },
-        plans: {
-          created: plansData,
-          updated: [],
-          deleted: [],
-        },
-        plan_weeks: {
-          created: filteredPlanWeeks,
-          updated: [],
-          deleted: [],
-        },
-        plan_workouts: {
-          created: filteredPlanWorkouts,
-          updated: [],
-          deleted: [],
-        },
-      }),
-      timestamp: now,
+      changes: normalizePullChanges(assemblePull({
+        workout_logs: workoutLogRows,
+        plans: planRows,
+        plan_weeks: weekRows,
+        plan_workouts: workoutRows,
+      }, tombstones, lastPulledDate)),
+      timestamp: resolveCursor(dbNow).toISOString(),
     };
   }
 
