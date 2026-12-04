@@ -6,7 +6,7 @@
 
 - ✅ **v1.0 MVP** — Phases 1-7 (shipped 2026-07-18) — [archive](.planning/milestones/1.0-ROADMAP.md)
 - ✅ **v1.1 Hardening & Depth** — Phases 8-12.1 (shipped 2026-12-04) — [archive](.planning/milestones/v1.1-ROADMAP.md)
-- 🚧 **v1.2 Hardening II** — Phases 13-14 (in progress)
+- ✅ **v1.2 Hardening II** — Phases 13-14 (shipped 2026-12-04) — [archive](.planning/milestones/v1.2-ROADMAP.md)
 
 ## Phases
 
@@ -38,8 +38,8 @@ Full phase detail: [v1.1 roadmap archive](.planning/milestones/v1.1-ROADMAP.md)
 
 </details>
 
-<details open>
-<summary>🚧 v1.2 Hardening II (Phases 13-14)</summary>
+<details>
+<summary>✅ v1.2 Hardening II (Phases 13-14) — SHIPPED 2026-12-04</summary>
 
 - [x] Phase 13: Sync correctness — tombstones, per-table cursor, created vs updated (4 plans) (completed 2026-12-04)
 - [x] Phase 14: Session & surface hardening — httpOnly refresh cookie, visibility rules, share index, operator/lean fixes (6 plans) (completed 2026-12-04)
@@ -126,4 +126,4 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1 → 13 �
 
 ---
 
-*Roadmap updated: 2026-12-04 — v1.1 shipped; v1.2 created from the ponytail audit*
+*Roadmap updated: 2026-12-04 — v1.2 Hardening II shipped*
