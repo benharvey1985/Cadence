@@ -36,6 +36,13 @@
       "when": 1796198693061,
       "tag": "0004_open_kid_colt",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796344270889,
+      "tag": "0005_hardening_indexes",
+      "breakpoints": true
     }
   ]
 }

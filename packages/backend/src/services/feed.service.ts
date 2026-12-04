@@ -4,6 +4,7 @@ import { workoutLogs } from '../db/schema/workout-logs';
 import { activityEntries } from '../db/schema/activity-entries';
 import { friendships } from '../db/schema/friendships';
 import { clubMembers } from '../db/schema/club-members';
+import { users } from '../db/schema/users';
 import { AppError } from '../middleware/error.middleware';
 
 export class FeedService {
@@ -89,41 +90,34 @@ export class FeedService {
     const results = hasMore ? entries.slice(0, limit) : entries;
     const nextCursor = hasMore ? results[results.length - 1].createdAt.toISOString() : null;
 
-    // Enrich with workout data and user info
-    const enriched = await Promise.all(
-      results.map(async (entry) => {
-        let workout = null;
-        if (entry.workoutLogId) {
-          const [wl] = await db.select({
+    // Enrich in two queries instead of two per entry (audit #8).
+    const workoutIds = [...new Set(results.map((e) => e.workoutLogId).filter((id): id is string => !!id))];
+    const userIds = [...new Set(results.map((e) => e.userId))];
+
+    const [workoutRows, userRows] = await Promise.all([
+      workoutIds.length
+        ? db.select({
             id: workoutLogs.id,
             date: workoutLogs.date,
             distanceKm: workoutLogs.distanceKm,
             durationMinutes: workoutLogs.durationMinutes,
             perceivedEffort: workoutLogs.perceivedEffort,
             notes: workoutLogs.notes,
-          })
-            .from(workoutLogs)
-            .where(eq(workoutLogs.id, entry.workoutLogId))
-            .limit(1);
-          workout = wl ?? null;
-        }
+          }).from(workoutLogs).where(inArray(workoutLogs.id, workoutIds))
+        : Promise.resolve([]),
+      userIds.length
+        ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds))
+        : Promise.resolve([]),
+    ]);
 
-        const [user] = await db.select({
-          id: sql`id`,
-          name: sql`name`,
-          email: sql`email`,
-        })
-          .from(sql`users`)
-          .where(sql`id = ${entry.userId}`)
-          .limit(1) as any;
+    const workoutById = new Map(workoutRows.map((w) => [w.id, w]));
+    const userById = new Map(userRows.map((u) => [u.id, u]));
 
-        return {
-          ...entry,
-          workout,
-          user,
-        };
-      }),
-    );
+    const enriched = results.map((entry) => ({
+      ...entry,
+      workout: entry.workoutLogId ? workoutById.get(entry.workoutLogId) ?? null : null,
+      user: userById.get(entry.userId) ?? null,
+    }));
 
     return { entries: enriched, nextCursor };
   }

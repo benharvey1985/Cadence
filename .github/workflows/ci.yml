@@ -22,6 +22,8 @@ jobs:
 
       - run: npm ci --frozen-lockfile
       - run: npm run typecheck -w packages/backend
+      - run: cd packages/web && npx tsc -b
+      - run: npm run typecheck -w packages/mobile
       - run: cd packages/backend && npx vitest run
 
   verification-gate:

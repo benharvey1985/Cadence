@@ -1,7 +1,8 @@
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, or } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutComments } from '../db/schema/workout-comments';
 import { workoutLogs } from '../db/schema/workout-logs';
+import { friendships } from '../db/schema/friendships';
 import { AppError } from '../middleware/error.middleware';
 
 export class CommentService {
@@ -16,10 +17,12 @@ export class CommentService {
       throw new AppError(404, 'WORKOUT_NOT_FOUND', 'Workout log not found');
     }
 
+    await this.assertCanView(workout.userId, _userId);
+
     return db.query.workoutComments.findMany({
       where: eq(workoutComments.workoutLogId, workoutLogId),
       with: {
-        user: { columns: { id: true, name: true, email: true } },
+        user: { columns: { id: true, name: true } },
       },
       orderBy: [desc(workoutComments.createdAt)],
     });
@@ -35,6 +38,8 @@ export class CommentService {
     if (!workout) {
       throw new AppError(404, 'WORKOUT_NOT_FOUND', 'Workout log not found');
     }
+
+    await this.assertCanView(workout.userId, userId);
 
     const [comment] = await db.insert(workoutComments).values({
       workoutLogId,
@@ -64,11 +69,29 @@ export class CommentService {
     return { message: 'Comment deleted' };
   }
 
+  /** Owner or an accepted friend may see/comment; the log itself is private. */
+  private static async assertCanView(ownerId: string, viewerId: string) {
+    if (ownerId === viewerId) return;
+    const [friendship] = await db.select({ id: friendships.id })
+      .from(friendships)
+      .where(and(
+        eq(friendships.status, 'accepted'),
+        or(
+          and(eq(friendships.requesterId, ownerId), eq(friendships.addresseeId, viewerId)),
+          and(eq(friendships.requesterId, viewerId), eq(friendships.addresseeId, ownerId)),
+        ),
+      ))
+      .limit(1);
+    if (!friendship) {
+      throw new AppError(403, 'FORBIDDEN', 'You cannot view or comment on this workout');
+    }
+  }
+
   private static async getById(commentId: string) {
     const [comment] = await db.query.workoutComments.findMany({
       where: eq(workoutComments.id, commentId),
       with: {
-        user: { columns: { id: true, name: true, email: true } },
+        user: { columns: { id: true, name: true } },
       },
     });
 

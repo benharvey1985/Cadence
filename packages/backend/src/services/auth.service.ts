@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db } from '../db';
 import { users } from '../db/schema/users';
@@ -29,25 +29,39 @@ interface AuthResult {
 export class AuthService {
   static async register(input: RegisterInput): Promise<AuthResult> {
     const email = input.email.trim().toLowerCase();
-    const existing = await db.select().from(users)
-      .where(sql`lower(${users.email}) = ${email}`).limit(1);
-    if (existing.length > 0) {
-      throw new AppError(409, 'EMAIL_EXISTS', 'A user with this email already exists');
-    }
-
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
 
-    // First registered user gets admin role
-    const existingUsers = await db.select({ id: users.id }).from(users).limit(1);
-    const isAdmin = existingUsers.length === 0;
+    let user: typeof users.$inferSelect;
+    try {
+      user = await db.transaction(async (tx) => {
+        // Serialise "first user becomes admin" and the duplicate-email check so
+        // two concurrent registrations cannot both win (audit #5).
+        await tx.execute(sql`LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE`);
 
-    const [user] = await db.insert(users).values({
-      email,
-      passwordHash,
-      name: input.name ?? null,
-      isAdmin,
-      isActive: true,
-    }).returning();
+        const [existing] = await tx.select({ id: users.id }).from(users)
+          .where(sql`lower(${users.email}) = ${email}`).limit(1);
+        if (existing) {
+          throw new AppError(409, 'EMAIL_EXISTS', 'A user with this email already exists');
+        }
+
+        const existingUsers = await tx.select({ id: users.id }).from(users).limit(1);
+        const isAdmin = existingUsers.length === 0;
+
+        const [created] = await tx.insert(users).values({
+          email,
+          passwordHash,
+          name: input.name ?? null,
+          isAdmin,
+          isActive: true,
+        }).returning();
+        return created;
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') {
+        throw new AppError(409, 'EMAIL_EXISTS', 'A user with this email already exists');
+      }
+      throw err;
+    }
 
     return this.generateTokenPair(user);
   }
@@ -62,6 +76,10 @@ export class AuthService {
     const valid = await bcrypt.compare(input.password, user.passwordHash);
     if (!valid) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+
+    if (!user.isActive) {
+      throw new AppError(401, 'ACCOUNT_DISABLED', 'This account has been disabled');
     }
 
     return this.generateTokenPair(user);
@@ -96,8 +114,8 @@ export class AuthService {
       .where(eq(refreshTokens.id, payload.jti));
 
     const [user] = await db.select().from(users).where(eq(users.id, payload.sub)).limit(1);
-    if (!user) {
-      throw new AppError(401, 'USER_NOT_FOUND', 'User not found');
+    if (!user || !user.isActive) {
+      throw new AppError(401, 'USER_NOT_FOUND', 'User not found or disabled');
     }
 
     return this.generateTokenPair(user);
@@ -122,6 +140,10 @@ export class AuthService {
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
+
+    // Keep the table bounded: drop this user's expired rows on issue.
+    await db.delete(refreshTokens)
+      .where(and(eq(refreshTokens.userId, user.id), lt(refreshTokens.expiresAt, new Date())));
 
     await db.insert(refreshTokens).values({
       userId: user.id,
