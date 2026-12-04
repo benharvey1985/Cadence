@@ -6,11 +6,61 @@ interface ApiResponse<T> {
   meta?: Record<string, unknown>;
 }
 
+let refreshPromise: Promise<boolean> | null = null;
+
 function getToken(): string | null {
   return localStorage.getItem('accessToken');
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
+function clearTokens() {
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+}
+
+async function refreshSession(): Promise<boolean> {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) return false;
+
+  try {
+    // Bare fetch: going through request() would recurse on the 401 that started this.
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) throw new Error('Refresh failed');
+
+    const body = await res.json() as { data?: { accessToken?: string; refreshToken?: string } };
+    const accessToken = body?.data?.accessToken;
+    const rotatedRefreshToken = body?.data?.refreshToken;
+    if (!accessToken || !rotatedRefreshToken) throw new Error('Malformed refresh response');
+
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', rotatedRefreshToken);
+    return true;
+  } catch {
+    clearTokens();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('auth:logout'));
+    }
+    return false;
+  }
+}
+
+/**
+ * Single-flight: the server revokes the presented refresh token, so a second
+ * concurrent rotation would revoke the whole token family.
+ */
+function refreshOnce(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = refreshSession().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+async function request<T>(path: string, options?: RequestInit, retried = false): Promise<ApiResponse<T>> {
   const token = getToken();
   let res: Response;
 
@@ -46,6 +96,16 @@ async function request<T>(path: string, options?: RequestInit): Promise<ApiRespo
   }
 
   if (!res.ok) {
+    if (
+      res.status === 401
+      && body?.error?.code === 'TOKEN_EXPIRED'
+      && !retried
+      && await refreshOnce()
+    ) {
+      // Re-reads the rotated access token at the top of request().
+      return request<T>(path, options, true);
+    }
+
     throw {
       ...(body?.error ?? {
         code: 'HTTP_ERROR',
