@@ -142,9 +142,9 @@ describe('Validation Schemas', () => {
       expect(result.success).toBe(false);
     });
 
-    it('rejects missing refresh token', () => {
-      const result = refreshSchema.safeParse({});
-      expect(result.success).toBe(false);
+    it('accepts a missing refresh token for cookie-only clients', () => {
+      expect(refreshSchema.safeParse({}).success).toBe(true);
+      expect(refreshSchema.optional().safeParse(undefined).success).toBe(true);
     });
   });
 
