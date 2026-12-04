@@ -4,9 +4,9 @@ milestone: v1.3
 milestone_name: Interface & release hygiene
 status: Awaiting next milestone
 stopped_at: v1.3 shipped — unplanned release, no phase
-last_updated: "2026-12-04T15:52:25.000Z"
+last_updated: "2026-12-04T16:20:00.000Z"
 last_activity: 2026-12-04
-last_activity_desc: v1.3 shipped — web redesign, refresh fix, README
+last_activity_desc: Quick task 261204-mn8 completed — public issue intake
 state_head: 42bc1f472cf508fd6bb0c1722bc5040a33a6a067
 progress:
   total_phases: 0
@@ -42,6 +42,12 @@ Phase: —
 Plan: —
 Status: Awaiting next milestone
 Last activity: 2026-12-04 — v1.3 shipped (web redesign, refresh fix, README)
+
+## Quick Tasks Completed
+
+| ID | Date | Description | Commit |
+|----|------|-------------|--------|
+| 261204-mn8 | 2026-12-04 | Issue/feature-request forms, security policy, label taxonomy | 8b56c96 |
 
 ## Performance Metrics
 
