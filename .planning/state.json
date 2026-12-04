@@ -86,8 +86,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 14 (15 of 16 roadmap phases complete) · executing"
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 14 (15 of 16 roadmap phases complete) · ready to verify"
   },
-  "updated_at": "2026-12-04T10:31:22.748Z"
+  "updated_at": "2026-12-04T10:37:38.844Z"
 }

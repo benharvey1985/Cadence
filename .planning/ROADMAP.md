@@ -85,7 +85,7 @@ Plans:
   4. `upgrade.sh` records the running backend image, and the prepared restore command works from a container-only checkout.
   5. Orphan routes are removed or wired, pacing reaches the projection panel, the leaderboard drops skipped runs, and the Phase 10 report body matches its frontmatter.
 
-**Plans:** 5/6 plans executed across 3 waves
+**Plans:** 6/6 plans executed across 3 waves
 
 Plans:
 **Wave 1**
@@ -98,7 +98,7 @@ Plans:
 - [x] 14-04-PLAN.md — comment/club/feed visibility matrix and skipped-run leaderboard (SEC-02, LEAN-02)
 
 **Wave 3** *(blocked on Waves 1–2)*
-- [ ] 14-06-PLAN.md — remove progress route, wire mark-read and self-leave, projection pacing panel, W10 (LEAN-01, LEAN-02)
+- [x] 14-06-PLAN.md — remove progress route, wire mark-read and self-leave, projection pacing panel, W10 (LEAN-01, LEAN-02)
 
 ## Progress
 
@@ -122,7 +122,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1 → 13 �
 | 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
 | 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | Complete | 2026-12-04 |
 | 13 — Sync correctness | v1.2 | 4/4 | Complete    | 2026-12-04 |
-| 14 — Session & surface hardening | v1.2 | 5/6 | In Progress | — |
+| 14 — Session & surface hardening | v1.2 | 6/6 | In Progress | — |
 
 ---
 
