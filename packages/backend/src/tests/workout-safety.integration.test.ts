@@ -603,7 +603,7 @@ describeDatabase('lane B workout/safety/sync/dashboard integration (PostgreSQL 1
     expect(pulled).toMatchObject({
       userId: current.user.id,
       outcomeVersion: 1,
-      distanceKm: '2.50',
+      distanceKm: 2.5,
     });
     expect(pulled!.createdAt).not.toBe('2000-01-01T00:00:00.000Z');
 
