@@ -18,6 +18,18 @@ export const MOCK_REFRESH_TOKEN = 'mock-refresh-token';
 export function createMockAuthResponse(user = MOCK_USER) {
   return {
     data: {
+      accessToken: MOCK_ACCESS_TOKEN,
+      user,
+    },
+    error: null,
+  };
+}
+
+// Cookie-mode refresh response: no refreshToken, matching the real web contract.
+export function createMockRefreshResponse(user = MOCK_USER) {
+  return {
+    data: {
+      accessToken: MOCK_ACCESS_TOKEN,
       user,
     },
     error: null,

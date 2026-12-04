@@ -5,6 +5,7 @@ import {
   MOCK_REFRESH_TOKEN,
   createMockAuthResponse,
   createMockMeResponse,
+  createMockRefreshResponse,
 } from './mock-data';
 
 export async function setupAuth({
@@ -21,6 +22,14 @@ export async function setupAuth({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(createMockAuthResponse(user)),
+    });
+  });
+
+  await page.route('**/api/auth/refresh', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(createMockRefreshResponse(user)),
     });
   });
 
@@ -45,18 +54,22 @@ export async function loginAsUser(page: Page, user = MOCK_USER) {
 }
 
 export async function setupAuthenticatedPage(page: Page, user = MOCK_USER) {
+  // The web AuthContext boots by calling /auth/refresh; the refresh token is an
+  // httpOnly cookie, so there is nothing for the test to seed in localStorage.
+  await page.route('**/api/auth/refresh', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(createMockRefreshResponse(user)),
+    });
+  });
+
   await page.route('**/api/auth/me', async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(createMockMeResponse(user)),
     });
-  });
-
-  // Set a dummy token so the old AuthContext (which checks localStorage) also works
-  // during Vite HMR transition. The new AuthContext ignores localStorage entirely.
-  await page.addInitScript(() => {
-    localStorage.setItem('accessToken', 'dummy');
   });
 }
 

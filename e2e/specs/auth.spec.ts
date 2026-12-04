@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { setupAuth } from '../helpers/auth';
+import { setupAuth, setupAuthenticatedPage, setupAdminPage } from '../helpers/auth';
 import {
   MOCK_USER,
   createMockAuthResponse,
+  createMockDashboardData,
   createMockMeResponse,
+  createMockRefreshResponse,
 } from '../helpers/mock-data';
 
 test.describe('Authentication', () => {
@@ -104,7 +106,7 @@ test.describe('Authentication', () => {
     await expect(page.getByText('Passwords do not match')).toBeVisible();
   });
 
-  test('register succeeds and redirects to dashboard', async ({ page }) => {
+  test('register succeeds and redirects to plans', async ({ page }) => {
     await page.goto('/register');
 
     await page.route('**/api/auth/register', async (route) => {
@@ -119,11 +121,19 @@ test.describe('Authentication', () => {
       });
     });
 
-    await page.route('**/api/auth/me', async (route) => {
+    await page.route('**/api/auth/refresh', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(createMockMeResponse(MOCK_USER)),
+        body: JSON.stringify(createMockRefreshResponse(MOCK_USER)),
+      });
+    });
+
+    await page.route('**/api/plans*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [], error: null }),
       });
     });
 
@@ -133,7 +143,7 @@ test.describe('Authentication', () => {
     await page.fill('#confirmPassword', 'password123');
     await page.click('button[type="submit"]');
 
-    await page.waitForURL('/dashboard');
+    await page.waitForURL('/plans');
   });
 
   test('redirects unauthenticated users to login', async ({ page }) => {
@@ -142,17 +152,7 @@ test.describe('Authentication', () => {
   });
 
   test('authenticated user sees nav bar with links', async ({ page }) => {
-    await page.route('**/api/auth/me', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(createMockMeResponse(MOCK_USER)),
-      });
-    });
-
-    await page.addInitScript(() => {
-      localStorage.setItem('accessToken', 'dummy');
-    });
+    await setupAuthenticatedPage(page);
     await page.goto('/');
     await page.waitForURL('/dashboard');
 
@@ -170,22 +170,7 @@ test.describe('Authentication', () => {
   });
 
   test('admin user sees Admin link in nav', async ({ page }) => {
-    await page.route('**/api/auth/me', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(createMockMeResponse({
-          id: 'admin-1',
-          email: 'admin@example.com',
-          name: 'Admin User',
-          isAdmin: true,
-        })),
-      });
-    });
-
-    await page.addInitScript(() => {
-      localStorage.setItem('accessToken', 'dummy');
-    });
+    await setupAdminPage(page);
     await page.goto('/');
     await page.waitForURL('/dashboard');
 
@@ -193,14 +178,7 @@ test.describe('Authentication', () => {
   });
 
   test('logout redirects to login', async ({ page }) => {
-    await page.route('**/api/auth/me', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(createMockMeResponse(MOCK_USER)),
-      });
-    });
-
+    await setupAuthenticatedPage(page);
     await page.route('**/api/auth/logout', async (route) => {
       await route.fulfill({
         status: 200,
@@ -209,9 +187,6 @@ test.describe('Authentication', () => {
       });
     });
 
-    await page.addInitScript(() => {
-      localStorage.setItem('accessToken', 'dummy');
-    });
     await page.goto('/');
     await page.waitForURL('/dashboard');
 
@@ -219,13 +194,33 @@ test.describe('Authentication', () => {
     await page.waitForURL('/login');
   });
 
+  test('reload keeps the session through the refresh cookie', async ({ page }) => {
+    await setupAuth({ page, user: MOCK_USER });
+    await page.route('**/api/dashboard', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(createMockDashboardData()),
+      });
+    });
+
+    await page.fill('#email', MOCK_USER.email);
+    await page.fill('#password', 'password123');
+    await page.click('button[type="submit"]');
+    await page.waitForURL('/dashboard');
+
+    await page.reload();
+
+    await expect(page).toHaveURL('/dashboard');
+    await expect(page.locator('nav').getByRole('link', { name: 'Dashboard' })).toBeVisible();
+  });
+
   // Note: An E2E test for the 401→refresh→retry interceptor was attempted but
 // proved flaky due to Vite HMR serving a cached bundle (dev server never restarts
 // with reuseExistingServer:true). The interceptor logic in api/client.ts is
-// deterministic: on 401, it calls POST /api/auth/refresh with the stored refresh
-// token, stores the new tokens on success, and retries the original request.
-// The existing auth tests below verify the full auth flow (login, register, logout)
-// which exercises the same API client's request infrastructure.
+// deterministic: on 401 it posts /api/auth/refresh with an empty body (the refresh
+// token is an httpOnly cookie), keeps the rotated access token in memory, and
+// retries the original request. The reload test above proves the cookie bootstrap.
 
 test('navigates from login to register and back', async ({ page }) => {
     await page.goto('/login');

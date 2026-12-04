@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, setAccessToken } from '../api/client';
 
 export interface CurrentUser {
@@ -27,20 +27,31 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // A login/register that lands before the bootstrap refresh settles must win;
+  // otherwise a slow 401 on boot would sign the user straight back out.
+  const sessionEstablished = useRef(false);
 
   // SEC-01: boot from the httpOnly refresh cookie. A rejected call means the
   // visitor has no session — signed out, not an error worth surfacing.
   useEffect(() => {
+    let cancelled = false;
+
     api.post<{ accessToken: string; user: CurrentUser }>('/auth/refresh', {})
       .then((res) => {
+        if (cancelled || sessionEstablished.current) return;
         setAccessToken(res.data.accessToken);
         setUser(res.data.user);
       })
       .catch(() => {
+        if (cancelled || sessionEstablished.current) return;
         setAccessToken(null);
         setUser(null);
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => { cancelled = true; };
   }, []);
 
   // The API client clears the in-memory token and fires this when a refresh fails.
@@ -57,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     const res = await api.post<AuthResponse>('/auth/login', { email, password });
 
+    sessionEstablished.current = true;
     setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   };
@@ -64,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (input: { email: string; password: string; name?: string }) => {
     const res = await api.post<AuthResponse>('/auth/register', input);
 
+    sessionEstablished.current = true;
     setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   };
