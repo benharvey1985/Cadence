@@ -16,6 +16,7 @@ import {
 } from '../config/schemas';
 import { isSupportedBeginnerPlan } from './beginner-plan';
 import { getScheduledDate } from './plan-dates';
+import { insertTombstones } from './sync-tombstone.service';
 import {
   SafetyLockService,
   type DbTransaction,
@@ -583,52 +584,70 @@ export class WorkoutLogService {
 
   static async delete(id: string, userId: string) {
     try {
-      await db.transaction(async (tx) => {
-        await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
-
-        const [initial] = await tx.select()
-          .from(workoutLogs)
-          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
-          .limit(1);
-
-        if (!initial) {
-          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
-        }
-
-        // Match apply and PlanService.delete: plan row first, log row second.
-        // The active safety lock is deliberately never cleared here.
-        if (initial.planWorkoutId !== null) {
-          await this.lockPlanForWorkout(tx, userId, initial.planWorkoutId);
-        }
-
-        // The FK is ON DELETE SET NULL, so deleting only the log would leave a
-        // ghost feed entry pointing at nothing.
-        await tx.delete(activityEntries).where(eq(activityEntries.workoutLogId, id));
-
-        const [existing] = await tx.select()
-          .from(workoutLogs)
-          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
-          .limit(1)
-          .for('update');
-
-        if (!existing) {
-          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
-        }
-        if (existing.planWorkoutId !== initial.planWorkoutId) {
-          throw new AppError(409, 'WORKOUT_LOG_CHANGED', 'Workout log plan linkage changed during delete');
-        }
-
-        const [deleted] = await tx.delete(workoutLogs)
-          .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
-          .returning();
-
-        if (!deleted) {
-          throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
-        }
-      });
+      await db.transaction((tx) => this.deleteInTransaction(tx, id, userId));
     } catch (error) {
       throw mapWorkoutLogDbError(error);
     }
+  }
+
+  /**
+   * Shared by HTTP delete and sync push. `ignoreMissing` turns a missing or
+   * foreign id into `false` so a repeated push delete is a no-op (WatermelonDB
+   * contract); a changed plan linkage still rejects with 409.
+   */
+  static async deleteInTransaction(
+    tx: DbTransaction,
+    id: string,
+    userId: string,
+    options: { ignoreMissing?: boolean } = {},
+  ): Promise<boolean> {
+    const ignoreMissing = options.ignoreMissing ?? false;
+    const notFound = () => {
+      if (ignoreMissing) return false;
+      throw new AppError(404, 'WORKOUT_LOG_NOT_FOUND', 'Workout log not found');
+    };
+
+    await tx.execute(sql`SET LOCAL lock_timeout = '2s'`);
+
+    const [initial] = await tx.select()
+      .from(workoutLogs)
+      .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+      .limit(1);
+
+    if (!initial) return notFound();
+
+    // Match apply and PlanService.delete: plan row first, log row second.
+    // The active safety lock is deliberately never cleared here.
+    if (initial.planWorkoutId !== null) {
+      await this.lockPlanForWorkout(tx, userId, initial.planWorkoutId);
+    }
+
+    // The FK is ON DELETE SET NULL, so deleting only the log would leave a
+    // ghost feed entry pointing at nothing.
+    await tx.delete(activityEntries).where(eq(activityEntries.workoutLogId, id));
+
+    const [existing] = await tx.select()
+      .from(workoutLogs)
+      .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+      .limit(1)
+      .for('update');
+
+    if (!existing) return notFound();
+    if (existing.planWorkoutId !== initial.planWorkoutId) {
+      throw new AppError(409, 'WORKOUT_LOG_CHANGED', 'Workout log plan linkage changed during delete');
+    }
+
+    // Same transaction as the hard delete: a rollback removes both, so a
+    // tombstone can never describe a live row.
+    await insertTombstones(tx, userId, [{ table: 'workout_logs', id }]);
+
+    const [deleted] = await tx.delete(workoutLogs)
+      .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, userId)))
+      .returning();
+
+    if (!deleted) return notFound();
+
+    return true;
   }
 
   static async getById(id: string, userId: string) {
