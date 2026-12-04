@@ -31,8 +31,8 @@ const MIGRATIONS_FOLDER = defaultMigrationsFolder();
 const MIGRATIONS = loadMigrationFiles(MIGRATIONS_FOLDER);
 const ADOPTION_MIGRATIONS = loadAdoptionMigrations(MIGRATIONS_FOLDER);
 const FROZEN_SCHEMA = loadCanonicalSchema(MIGRATIONS_FOLDER);
-const POST_0007_SCHEMA = JSON.parse(
-  readFileSync(`${MIGRATIONS_FOLDER}/schema.post-0007.json`, 'utf8'),
+const POST_0008_SCHEMA = JSON.parse(
+  readFileSync(`${MIGRATIONS_FOLDER}/schema.post-0008.json`, 'utf8'),
 ) as PublicSchemaManifest;
 
 interface TemporaryDatabase {
@@ -102,6 +102,7 @@ async function expectCanonicalLedger(client: Client): Promise<void> {
     { hash: MIGRATIONS[5]!.hash, createdAt: String(MIGRATIONS[5]!.when) },
     { hash: MIGRATIONS[6]!.hash, createdAt: String(MIGRATIONS[6]!.when) },
     { hash: MIGRATIONS[7]!.hash, createdAt: String(MIGRATIONS[7]!.when) },
+    { hash: MIGRATIONS[8]!.hash, createdAt: String(MIGRATIONS[8]!.when) },
   ]);
 }
 
@@ -215,13 +216,13 @@ async function seedLegacyPlanData(client: Client): Promise<void> {
 
 describeDatabase('migration integration (PostgreSQL 17)', () => {
   it(
-    'fresh: migrates an empty database through 0000, 0001, 0002, 0003, 0004, 0005, 0006, and 0007',
+    'fresh: migrates an empty database through 0000, 0001, 0002, 0003, 0004, 0005, 0006, 0007, and 0008',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
 
         const actual = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(actual, POST_0007_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(actual, POST_0008_SCHEMA)).toEqual([]);
         expect(Object.keys(actual.tables)).toHaveLength(17);
         expect(actual.tables.sync_tombstones).toBeDefined();
         expect(actual.tables.sync_tombstones!.primaryKeys).toEqual([
@@ -263,6 +264,28 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
             'shared_from_user_id',
           ]),
         );
+        // 0008: the partial unique index is what makes concurrent shares idempotent.
+        expect(actual.tables.plans!.indexes).toEqual(expect.arrayContaining([
+          expect.objectContaining({
+            name: 'plans_user_shared_from_unique',
+            isUnique: true,
+            keys: ['user_id', 'shared_from_plan_id'],
+            predicate: expect.stringContaining('shared_from_plan_id IS NOT NULL'),
+          }),
+        ]));
+        const activityEntries = actual.tables.activity_entries!;
+        expect(activityEntries.columns.map((column) => column.name)).toEqual(
+          expect.arrayContaining(['club_id']),
+        );
+        expect(activityEntries.indexes).toEqual(expect.arrayContaining([
+          expect.objectContaining({ name: 'activity_entries_club_id_idx', keys: ['club_id'] }),
+        ]));
+        expect(
+          activityEntries.foreignKeys.find((foreignKey) => foreignKey.columns.join(',') === 'club_id'),
+        ).toMatchObject({ referencedTable: 'clubs', referencedColumns: ['id'], onDelete: 'set null' });
+        expect(
+          activityEntries.checks.find((check) => check.name === 'activity_entries_club_only_requires_club')?.expression,
+        ).toContain("'club-only'");
         await expectCanonicalLedger(database.client);
 
         const testDb = drizzle({ client: database.client, schema });
@@ -313,7 +336,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
 
         const actual = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(actual, POST_0007_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(actual, POST_0008_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
         const user = await database.client.query<{
           email: string;
@@ -409,7 +432,7 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
 
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
         const migrated = await inspectPublicSchema(database.client);
-        expect(schemaDifferences(migrated, POST_0007_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(migrated, POST_0008_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
         const users = await database.client.query<{ count: string }>('SELECT count(*)::text AS count FROM users');
         expect(users.rows).toEqual([{ count: '1' }]);
@@ -865,13 +888,13 @@ describeDatabase('migration integration (PostgreSQL 17)', () => {
   );
 
   it(
-    'second-run no-op: migrate leaves the post-0007 schema and journal unchanged after 0005, 0006, and 0007',
+    'second-run no-op: migrate leaves the post-0008 schema and journal unchanged after 0005, 0006, 0007, and 0008',
     async () => {
       await withTemporaryDatabase(async (database) => {
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });
         const initialShape = await inspectPublicSchema(database.client);
         const initialLedger = await readLedger(database.client);
-        expect(schemaDifferences(initialShape, POST_0007_SCHEMA)).toEqual([]);
+        expect(schemaDifferences(initialShape, POST_0008_SCHEMA)).toEqual([]);
         await expectCanonicalLedger(database.client);
 
         await runMigrations({ databaseUrl: database.url, migrationsFolder: MIGRATIONS_FOLDER });

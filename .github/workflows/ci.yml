@@ -125,6 +125,7 @@ jobs:
         run: |
           cd packages/backend
           npx vitest run src/tests/migration.integration.test.ts src/tests/restore.integration.test.ts \
+            src/tests/plan-share-race.integration.test.ts \
             src/tests/sync.integration.test.ts src/tests/sync-tombstones.integration.test.ts \
             --reporter=json --outputFile=/tmp/vitest-integration.json
           node -e "
