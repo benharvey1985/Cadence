@@ -11,13 +11,14 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+// Optional so a cookie-only web client can post an empty or absent body.
 export const refreshSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
-});
+  refreshToken: z.string().min(1, 'Refresh token is required').optional(),
+}).strict();
 
 export const logoutSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
-});
+  refreshToken: z.string().min(1, 'Refresh token is required').optional(),
+}).strict();
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

@@ -10,7 +10,8 @@ const router = Router();
 router.get('/me', authenticate, AuthController.me);
 router.post('/register', authRateLimit, validate(registerSchema), AuthController.register);
 router.post('/login', authRateLimit, validate(loginSchema), AuthController.login);
-router.post('/refresh', authRateLimit, validate(refreshSchema), AuthController.refresh);
-router.post('/logout', validate(logoutSchema), AuthController.logout);
+// No authRateLimit: this is the web bootstrap call, so a reload must not log out.
+router.post('/refresh', validate(refreshSchema.optional()), AuthController.refresh);
+router.post('/logout', validate(logoutSchema.optional()), AuthController.logout);
 
 export default router;

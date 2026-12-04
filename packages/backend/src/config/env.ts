@@ -11,6 +11,7 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   CORS_ORIGIN: z.string().default('*'),
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   BACKUP_DIR: z
     .string()
     .startsWith('/', 'BACKUP_DIR must be an absolute path')
