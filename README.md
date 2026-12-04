@@ -1,8 +1,8 @@
-![Cadence — self-hosted running training that adapts to how your sessions actually went](assets/readme/hero.svg)
+![Cadence — self-hosted running training that adapts to the sessions you actually ran](assets/readme/hero.svg)
 
 Cadence plans your running training, checks in after every session, and only moves you to the next stage when three sessions prove you are ready. It runs on your own server with Docker Compose — no subscription, no ads, no tracking, and no training data leaving your box.
 
-![Cadence week view: three completed run/walk sessions, Stage 2 of 9, no active safety lock, and a "Hold your current stage" recommendation showing why it made that call](assets/readme/week-view.png)
+![Cadence dashboard: monthly mileage bars, a 10-week pace trend, personal records for 5K and 10K, and recent runs with duration, pace and effort](assets/readme/dashboard.png)
 
 ## What you get
 
@@ -19,7 +19,7 @@ Cadence plans your running training, checks in after every session, and only mov
 
 Most training apps push you through a fixed schedule and quietly reward you for catching up. Cadence reads what actually happened and holds you where you are.
 
-![How Cadence decides the next stage: check in, evaluate the last three sessions in a fixed priority order, then advance, hold, or lock](assets/readme/how-it-works.svg)
+![How Cadence decides the next stage: check in after each session, evaluate the last three in a fixed priority order, then advance, hold, or lock](assets/readme/how-it-works.svg)
 
 - **Three green sessions advance exactly one stage.** Amber repeats the stage, red recommends reduction or rest, a missing check-in holds, and pain or illness locks the plan until you clear it.
 - **No catch-up workouts and no removed rest days.** Missing data means hold, not progress.
@@ -81,6 +81,7 @@ Cadence/
 - [Deployment](docs/DEPLOYMENT.md) — configuration, migrations, backups, monitoring, troubleshooting
 - [Development](docs/DEVELOPMENT.md) and [Getting started](docs/GETTING-STARTED.md)
 - [API reference](docs/API.md), [Configuration](docs/CONFIGURATION.md), [Testing](docs/TESTING.md)
+- [Web design system](packages/web/DESIGN.md) — tokens, components and layout rules
 
 ## License
 
