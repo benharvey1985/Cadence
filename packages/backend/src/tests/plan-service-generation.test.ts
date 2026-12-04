@@ -6,15 +6,21 @@ import { planWorkouts } from '../db/schema/plan-workouts';
 import { BEGINNER_5K_CONFIG, BEGINNER_GENERATOR_VERSION } from '../services/beginner-plan';
 import { INTERMEDIATE_GENERATOR_VERSION } from '../services/intermediate-plan';
 import { ADVANCED_GENERATOR_VERSION } from '../services/advanced-plan';
-import { calculateRacePacing } from '../services/pacing.service';
+import { calculateRacePacing, formatPace } from '../services/pacing.service';
 import { PlanService, type CreatePlanServiceInput } from '../services/plan.service';
 
-const { mockTransaction } = vi.hoisted(() => ({
+const { mockTransaction, mockFindFirst, mockSelect } = vi.hoisted(() => ({
   mockTransaction: vi.fn(),
+  mockFindFirst: vi.fn(),
+  mockSelect: vi.fn(),
 }));
 
 vi.mock('../db', () => ({
-  db: { transaction: mockTransaction },
+  db: {
+    transaction: mockTransaction,
+    query: { plans: { findFirst: mockFindFirst } },
+    select: mockSelect,
+  },
 }));
 
 const legacyConfig = {
@@ -214,6 +220,12 @@ function input(overrides: Partial<CreatePlanServiceInput> = {}): CreatePlanServi
 beforeEach(() => {
   vi.restoreAllMocks();
   mockTransaction.mockReset();
+  mockFindFirst.mockReset();
+  // No workout logs: the projection itself stays insufficient, pacing still derives.
+  mockSelect.mockReset();
+  mockSelect.mockImplementation(() => ({
+    from: () => ({ where: async () => [] }),
+  }));
   vi.spyOn(PlanService, 'getWithSchedule').mockResolvedValue({ id: 'plan-1' } as never);
 });
 
@@ -498,7 +510,20 @@ describe('PlanService pacing attachment', () => {
     expect(pacing.negativeSplitGuidance).toBeNull();
   });
 
-  it('getWithSchedule attaches raceDayPacing for plan with targetRacePace', async () => {
-    expect(true).toBe(true);
+  it('getProjection attaches raceDayPacing derived from the target time', async () => {
+    mockFindFirst.mockResolvedValueOnce({
+      id: 'plan-1',
+      targetRacePace: null,
+      targetRaceTimeSeconds: 6300,
+      template: { distanceKm: '21.10' },
+    });
+
+    const result = await PlanService.getProjection('plan-1', 'user-1', '2026-12-02');
+
+    expect(result.targetRaceTime).toBe('1:45:00');
+    expect(result.raceDayPacing).not.toBeNull();
+    expect(result.raceDayPacing!.evenSplits).toHaveLength(22);
+    expect(result.raceDayPacing!.targetPacePerKm).toBe(formatPace(Math.round(6300 / 21.1), 'km'));
+    expect(result.raceDayPacing!.negativeSplitGuidance).not.toBeNull();
   });
 });

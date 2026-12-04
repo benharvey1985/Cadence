@@ -272,6 +272,43 @@ Get a single plan with full workout schedule.
 }
 ```
 
+### GET /plans/:id/projection
+
+Project the race-day finish time from recent runs, plus race-day pacing guidance derived from the stored target pace or target time.
+
+**Auth required**: Yes
+
+**Response** `200 OK`:
+
+```json
+{
+  "data": {
+    "planId": "uuid",
+    "asOfDate": "2026-12-02",
+    "targetDistanceKm": 21.1,
+    "targetRaceTimeSeconds": 6300,
+    "targetRaceTime": "1:45:00",
+    "raceDayPacing": {
+      "targetPacePerKm": "4:59/km",
+      "targetPacePerMile": "8:01/mi",
+      "evenSplits": [ { "km": 1, "split": "4:59/km", "cumulative": "4:59" } ],
+      "negativeSplitGuidance": {
+        "firstHalfPace": "5:06/km",
+        "secondHalfPace": "4:51/km",
+        "rationale": "Negative split strategy: ..."
+      },
+      "effortZones": { "start": "RPE 4-5, conversational", "middle": "RPE 6-7, controlled", "finish": "RPE 8-9, hard" },
+      "nutritionCues": [ { "km": 5, "cue": "Energy gel + water" } ]
+    },
+    "projection": { "method": "riegel", "sufficient": true, "projectedSeconds": 6180 },
+    "comparison": { "status": "ahead", "deltaSeconds": 120 }
+  },
+  "error": null
+}
+```
+
+`raceDayPacing` is `null` when the plan has neither a target pace nor a target time.
+
 ### PUT /plans/:id
 
 Update a plan's name or status.

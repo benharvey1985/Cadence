@@ -66,12 +66,23 @@ interface ProjectionComparison {
   targetSeconds: number;
 }
 
+interface RacePacingGuidance {
+  targetPacePerKm: string;
+  evenSplits: Array<{ km: number; split: string; cumulative: string }>;
+  negativeSplitGuidance: {
+    firstHalfPace: string;
+    secondHalfPace: string;
+    rationale: string;
+  } | null;
+}
+
 interface PlanProjection {
   planId: string;
   asOfDate: string;
   targetDistanceKm: number;
   targetRaceTimeSeconds: number | null;
   targetRaceTime: string | null;
+  raceDayPacing: RacePacingGuidance | null;
   projection: ProjectionResult | null;
   comparison: ProjectionComparison | null;
 }
@@ -546,6 +557,20 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1.5,
     color: 'var(--color-gray-600)',
   },
+  racePacing: {
+    marginTop: '20px',
+    paddingTop: '16px',
+    borderTop: '1px solid var(--color-gray-200)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  racePacingLine: {
+    margin: 0,
+    fontSize: '13px',
+    lineHeight: 1.5,
+    color: 'var(--color-gray-700)',
+  },
   raceGoalSkeletonBars: {
     display: 'flex',
     flexDirection: 'column',
@@ -821,6 +846,10 @@ function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => v
 
   const projection = data?.projection ?? null;
   const comparison = data?.comparison ?? null;
+  const pacing = data?.raceDayPacing ?? null;
+  const finishSplit = pacing?.evenSplits.length
+    ? pacing.evenSplits[pacing.evenSplits.length - 1].cumulative
+    : null;
 
   let content: React.ReactNode = null;
 
@@ -937,6 +966,25 @@ function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => v
     <section style={styles.raceGoalPanel} aria-labelledby="race-goal-heading">
       <h2 id="race-goal-heading" style={styles.raceGoalHeading}>Race goal</h2>
       {content}
+      {pacing && (
+        <div style={styles.racePacing} data-testid="race-day-pacing">
+          <p style={styles.racePacingLine}>
+            <strong>Target pace:</strong> {pacing.targetPacePerKm}
+          </p>
+          {pacing.negativeSplitGuidance && (
+            <p style={styles.racePacingLine}>
+              <strong>Negative split:</strong> {pacing.negativeSplitGuidance.firstHalfPace} first half,{' '}
+              {pacing.negativeSplitGuidance.secondHalfPace} second half.{' '}
+              {pacing.negativeSplitGuidance.rationale}
+            </p>
+          )}
+          {finishSplit && (
+            <p style={styles.racePacingLine}>
+              <strong>Finish split:</strong> {finishSplit}
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -33,7 +33,7 @@ import {
   distributeWeeklyMileage,
   getLongRunDay,
 } from './plan-schedule';
-import { calculateRacePacing, formatPace } from './pacing.service';
+import { calculateRacePacing, formatPace, type RacePacingGuidance } from './pacing.service';
 import {
   compareProjection,
   formatDuration,
@@ -173,21 +173,7 @@ export class PlanService {
       throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
     }
 
-    // Race-day pacing derives from the stored pace, or from the target time when no pace is set.
-    const distanceKm = Number(plan.template?.distanceKm ?? 0);
-    const effectivePace = plan.targetRacePace
-      ?? (plan.targetRaceTimeSeconds && distanceKm > 0
-        ? formatPace(Math.round(plan.targetRaceTimeSeconds / distanceKm), 'km')
-        : null);
-
-    if (effectivePace && distanceKm > 0) {
-      try {
-        plan.raceDayPacing = calculateRacePacing(effectivePace, distanceKm);
-      } catch {
-        // Legacy malformed stored pace must not 500 the read path (T-10-INPUT-01).
-        plan.raceDayPacing = null;
-      }
-    }
+    plan.raceDayPacing = this.deriveRaceDayPacing(plan);
 
     plan.targetProjection = plan.targetRaceTimeSeconds
       ? await this.buildProjection(plan, userId, new Date().toISOString().slice(0, 10))
@@ -209,8 +195,35 @@ export class PlanService {
     return this.buildProjection(plan, userId, asOfDate ?? new Date().toISOString().slice(0, 10));
   }
 
+  // Race-day pacing derives from the stored pace, or from the target time when no pace is set.
+  private static deriveRaceDayPacing(plan: {
+    targetRacePace?: string | null;
+    targetRaceTimeSeconds?: number | null;
+    template?: { distanceKm: unknown } | null;
+  }): RacePacingGuidance | null {
+    const distanceKm = Number(plan.template?.distanceKm ?? 0);
+    const effectivePace = plan.targetRacePace
+      ?? (plan.targetRaceTimeSeconds && distanceKm > 0
+        ? formatPace(Math.round(plan.targetRaceTimeSeconds / distanceKm), 'km')
+        : null);
+
+    if (!effectivePace || distanceKm <= 0) return null;
+
+    try {
+      return calculateRacePacing(effectivePace, distanceKm);
+    } catch {
+      // Legacy malformed stored pace must not 500 the read path (T-10-INPUT-01).
+      return null;
+    }
+  }
+
   private static async buildProjection(
-    plan: { id: string; template?: { distanceKm: unknown } | null; targetRaceTimeSeconds?: number | null },
+    plan: {
+      id: string;
+      template?: { distanceKm: unknown } | null;
+      targetRacePace?: string | null;
+      targetRaceTimeSeconds?: number | null;
+    },
     userId: string,
     asOfDate: string,
   ) {
@@ -255,6 +268,7 @@ export class PlanService {
       targetDistanceKm,
       targetRaceTimeSeconds,
       targetRaceTime: targetRaceTimeSeconds !== null ? formatDuration(targetRaceTimeSeconds) : null,
+      raceDayPacing: this.deriveRaceDayPacing(plan),
       projection,
       comparison,
     };
