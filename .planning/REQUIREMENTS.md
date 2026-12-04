@@ -24,7 +24,7 @@
 
 | Requirement | Phase | Status |
 |---|---|---|
-| SYNC-01..03 | Phase 13 | Pending |
+| SYNC-01..03 | Phase 13 | Complete |
 | SEC-01..03 | Phase 14 | Pending |
 | OPS-04, LEAN-01..02 | Phase 14 | Pending |
 

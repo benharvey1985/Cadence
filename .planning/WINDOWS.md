@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 0
 fixed_count: 0
-total_count: 1
-last_updated: 2026-12-03T19:05:11.129Z
+total_count: 2
+last_updated: 2026-12-04T08:35:29.805Z
 ---
 
 # Broken Windows Ledger
@@ -16,6 +16,7 @@ last_updated: 2026-12-03T19:05:11.129Z
 | id | phase | kind | file | line | description | status | reason | recorded_at | resolved_at |
 |----|-------|------|------|------|-------------|--------|--------|-------------|-------------|
 | 1 | 12 | unrun-verify | packages/backend/src/tests/restore.integration.test.ts |  | restore integration suite skipped on this host (no psql/pg_dump on PATH); needs CI or cadence-backend:ci to execute | open |  | 2026-12-03T19:05:11.129Z |  |
+| 2 | 13 | deviation | packages/backend/src/services/plan.service.ts |  | Schedule-relevant edits on legacy/intermediate/advanced plans still insert null currentStage into plan_revisions NOT NULL columns | open |  | 2026-12-04T08:35:29.805Z |  |
 
 ````json
 [
@@ -31,6 +32,19 @@ last_updated: 2026-12-03T19:05:11.129Z
     "recorded_at": "2026-12-03T19:05:11.129Z",
     "resolved_at": null,
     "milestone": "v1.1"
+  },
+  {
+    "id": 2,
+    "kind": "deviation",
+    "phase": "13",
+    "file": "packages/backend/src/services/plan.service.ts",
+    "line": null,
+    "description": "Schedule-relevant edits on legacy/intermediate/advanced plans still insert null currentStage into plan_revisions NOT NULL columns",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-04T08:35:29.805Z",
+    "resolved_at": null,
+    "milestone": "v1.2"
   }
 ]
 ````
