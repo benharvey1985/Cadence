@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, timestamp, integer, decimal, boolean, jsonb, unique, check } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, decimal, boolean, jsonb, unique, check, index } from 'drizzle-orm/pg-core';
 import { planWeeks } from './plan-weeks';
 import type { BeginnerPrescription } from './plan-templates';
 
@@ -17,10 +17,11 @@ export const planWorkouts = pgTable('plan_workouts', {
   paceTarget: text('pace_target'),
   prescription: jsonb('prescription').$type<BeginnerPrescription>(),
   isCompleted: boolean('is_completed').default(false).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   uniquePlanWeekDay: unique().on(table.planWeekId, table.dayIndex),
+  planWeekUpdatedAtIdx: index('plan_workouts_week_updated_at_idx').on(table.planWeekId, table.updatedAt),
   plannedDurationPositive: check(
     'plan_workouts_planned_duration_positive_check',
     sql`${table.plannedDurationMinutes} IS NULL OR ${table.plannedDurationMinutes} > 0`,

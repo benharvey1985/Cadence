@@ -30,10 +30,11 @@ export const workoutLogs = pgTable('workout_logs', {
   weatherConditions: text('weather_conditions'),
   routeName: text('route_name'),
   shoes: text('shoes'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   userDateIdx: index('workout_logs_user_date_idx').on(table.userId, table.date),
+  userUpdatedAtIdx: index('workout_logs_user_updated_at_idx').on(table.userId, table.updatedAt),
   oneLogPerPlanWorkout: uniqueIndex('workout_logs_one_log_per_plan_workout')
     .on(table.planWorkoutId)
     .where(sql`${table.planWorkoutId} IS NOT NULL`),

@@ -50,6 +50,13 @@
       "when": 1796371733664,
       "tag": "0006_even_marten_broadcloak",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796371816433,
+      "tag": "0007_crazy_peter_quill",
+      "breakpoints": true
     }
   ]
 }
