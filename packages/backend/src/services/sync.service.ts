@@ -23,7 +23,7 @@ export interface PushPayload {
   [tableName: string]: SyncChanges;
 }
 
-interface PullResult {
+export interface PullResult {
   changes: {
     workout_logs: { created: Record<string, unknown>[]; updated: Record<string, unknown>[]; deleted: string[] };
     plans: { created: Record<string, unknown>[]; updated: Record<string, unknown>[]; deleted: string[] };
@@ -78,6 +78,46 @@ export function sanitizeWorkoutLogRecord(record: Record<string, unknown>): Recor
     if (Number.isFinite(distance)) sanitized.distanceKm = distance;
   }
   return sanitized;
+}
+
+function toNumber(value: unknown): unknown {
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return value;
+}
+
+type SyncTableChanges = PullResult['changes']['workout_logs'];
+
+function normalizeDecimals(
+  table: SyncTableChanges,
+  columns: readonly string[],
+): SyncTableChanges {
+  const normalizeRows = (rows: Record<string, unknown>[]) => rows.map((row) => {
+    const copy = { ...row };
+    for (const column of columns) {
+      if (Object.prototype.hasOwnProperty.call(copy, column)) {
+        copy[column] = toNumber(copy[column]);
+      }
+    }
+    return copy;
+  });
+
+  return { ...table, created: normalizeRows(table.created), updated: normalizeRows(table.updated) };
+}
+
+/**
+ * Drizzle returns `decimal` columns as strings; WatermelonDB `number` columns
+ * would coerce them to 0. Coerce only the known decimal columns on pull.
+ */
+export function normalizePullChanges(changes: PullResult['changes']): PullResult['changes'] {
+  return {
+    ...changes,
+    workout_logs: normalizeDecimals(changes.workout_logs, ['distanceKm']),
+    plan_weeks: normalizeDecimals(changes.plan_weeks, ['totalMileage']),
+    plan_workouts: normalizeDecimals(changes.plan_workouts, ['distanceKm']),
+    plans: changes.plans,
+  };
 }
 
 export function assertPushAllowed(changes: PushPayload | null): void {
@@ -176,7 +216,7 @@ export class SyncService {
     // Split into created vs updated — all returned as "created" for simplicity
     // WatermelonDB expects { created, updated, deleted } per table
     return {
-      changes: {
+      changes: normalizePullChanges({
         workout_logs: {
           created: workoutLogsData,
           updated: [],
@@ -197,7 +237,7 @@ export class SyncService {
           updated: [],
           deleted: [],
         },
-      },
+      }),
       timestamp: now,
     };
   }
