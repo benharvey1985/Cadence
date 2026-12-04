@@ -87,11 +87,16 @@ fi
 
 # 5. Record the identity the operator needs to roll back (D-11). Only an image
 # digest, a filename and a timestamp — never the connection URL (T-12-15).
-image_ref=$(compose config --images backend 2>/dev/null | head -n 1) || image_ref=""
-if [ -z "$image_ref" ]; then
-  die 8 "could not resolve the backend image from the Compose model"
+# Ask the container that is actually running: `compose config --images` ignores
+# the service filter and the Compose model has no image for a build-only service
+# (T-14-17). `ps -q` is service-scoped; `docker inspect {{.Image}}` is the
+# authoritative image id.
+container_id=$(compose ps -q backend 2>/dev/null | head -n 1) || container_id=""
+if [ -z "$container_id" ]; then
+  die 8 "could not resolve the running backend container"
 fi
-image_id=$(docker image inspect --format '{{.Id}}' "$image_ref" 2>/dev/null) || image_id="unknown"
+image_id=$(docker inspect --format '{{.Image}}' "$container_id" 2>/dev/null) || image_id=""
+image_id=$(docker image inspect --format '{{.Id}}' "$image_id" 2>/dev/null) || image_id="unknown"
 timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 json_escape() {

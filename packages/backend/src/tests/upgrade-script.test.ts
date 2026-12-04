@@ -42,9 +42,14 @@ case "$*" in
     printf '%s\\n' "${DIGEST}"
     exit "\${FAKE_INSPECT_EXIT:-0}"
     ;;
-  *"config --images"*)
-    printf 'cadence-backend:local\\n'
-    exit 0
+  *"ps -q backend"*)
+    # The running container the script must ask, never the Compose model.
+    printf '0123456789ab\\n'
+    exit "\${FAKE_PS_EXIT:-0}"
+    ;;
+  *"inspect --format {{.Image}}"*)
+    printf 'sha256:containerimage\\n'
+    exit "\${FAKE_INSPECT_EXIT:-0}"
     ;;
   *"up -d --no-deps"*)
     exit "\${FAKE_UP_EXIT:-0}"
@@ -251,6 +256,11 @@ describe('scripts/upgrade.sh', () => {
       // D-10: never build or pull.
       expect(result.argv).not.toMatch(/(^|\s)build(\s|$)/);
       expect(result.argv).not.toContain('git pull');
+
+      // T-14-17: the image id comes from the running container, not the
+      // Compose model's rendering order (which ignores the service filter).
+      expect(result.argv).toContain('ps -q backend');
+      expect(result.argv).not.toContain('config --images');
 
       // CR-02: BACKUP_DIR comes from the Compose environment (mount target),
       // never a host-only `-e` override that can diverge from the volume.
