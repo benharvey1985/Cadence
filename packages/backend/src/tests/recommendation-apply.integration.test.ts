@@ -634,12 +634,17 @@ describeDatabase('recommendation apply/delete/sync integration (PostgreSQL 17)',
 
     const pulled = await SyncService.pull('2026-10-31T23:59:59.999Z', current.user.id);
 
-    expect(pulled.changes.plans.created.map((plan) => plan.id)).toEqual([current.plan.id]);
-    expect(new Set(pulled.changes.plan_weeks.created.map((week) => week.id))).toEqual(changedWeekIds);
-    expect(new Set(pulled.changes.plan_workouts.created.map((workout) => workout.id))).toEqual(changedIds);
+    // Fixture rows carry a created_at older than the cursor, so the client
+    // already has them: changed rows arrive as updates, never as creates.
+    expect(pulled.changes.plans.created).toEqual([]);
+    expect(pulled.changes.plan_weeks.created).toEqual([]);
+    expect(pulled.changes.plan_workouts.created).toEqual([]);
+    expect(pulled.changes.plans.updated.map((plan) => plan.id)).toEqual([current.plan.id]);
+    expect(new Set(pulled.changes.plan_weeks.updated.map((week) => week.id))).toEqual(changedWeekIds);
+    expect(new Set(pulled.changes.plan_workouts.updated.map((workout) => workout.id))).toEqual(changedIds);
     for (const workout of current.workouts) {
       if (!changedIds.has(workout.id)) {
-        expect(pulled.changes.plan_workouts.created.some((record) => record.id === workout.id)).toBe(false);
+        expect(pulled.changes.plan_workouts.updated.some((record) => record.id === workout.id)).toBe(false);
       }
     }
   });

@@ -7,15 +7,38 @@ import { friendships } from '../db/schema/friendships';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { activityEntries } from '../db/schema/activity-entries';
 import { syncTombstones } from '../db/schema/sync-tombstones';
+import { planTemplates } from '../db/schema/plan-templates';
+import { plans } from '../db/schema/plans';
+import { planWeeks } from '../db/schema/plan-weeks';
+import { planWorkouts } from '../db/schema/plan-workouts';
 import { runMigrations } from '../db/migrate';
 import { defaultMigrationsFolder } from '../db/migration-files';
+import { seedTemplates } from '../db/seed';
 import { WorkoutLogService } from '../services/workout-log.service';
-import { SyncService } from '../services/sync.service';
+import { SyncService, type PullResult } from '../services/sync.service';
 
 const describeDatabase = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
 
+const SYNC_TABLES = ['workout_logs', 'plans', 'plan_weeks', 'plan_workouts'] as const;
+
+function ids(changes: PullResult['changes'], table: (typeof SYNC_TABLES)[number], bucket: 'created' | 'updated') {
+  return changes[table][bucket].map((record) => record.id as string);
+}
+
+function allIds(changes: PullResult['changes'], table: (typeof SYNC_TABLES)[number]) {
+  return [...ids(changes, table, 'created'), ...ids(changes, table, 'updated'), ...changes[table].deleted];
+}
+
+function expectNoDuplicates(changes: PullResult['changes']) {
+  for (const table of SYNC_TABLES) {
+    const listed = allIds(changes, table);
+    expect(new Set(listed).size).toBe(listed.length);
+  }
+}
+
 describeDatabase('sync push and delete propagation', () => {
   const userIds: string[] = [];
+  let templateId: string;
 
   async function createUser(label: string) {
     const [user] = await db.insert(users).values({
@@ -27,11 +50,46 @@ describeDatabase('sync push and delete propagation', () => {
     return user;
   }
 
+  async function createPlanWithWeeks(userId: string, weekCount: number, workoutsPerWeek: number) {
+    const [plan] = await db.insert(plans).values({
+      userId,
+      templateId,
+      name: `Sync plan ${randomUUID()}`,
+      raceDate: '2026-06-01',
+      startDate: '2026-01-01',
+      daysPerWeek: workoutsPerWeek,
+      durationWeeks: weekCount,
+    }).returning();
+
+    const weeks = await db.insert(planWeeks).values(
+      Array.from({ length: weekCount }, (_, index) => ({
+        planId: plan.id,
+        weekNumber: index + 1,
+        phase: 'base',
+      })),
+    ).returning();
+
+    const workouts = await db.insert(planWorkouts).values(
+      weeks.flatMap((week) => Array.from({ length: workoutsPerWeek }, (_, dayIndex) => ({
+        planWeekId: week.id,
+        dayIndex,
+        workoutType: 'easy_run',
+        description: `Day ${dayIndex + 1}`,
+        plannedDurationMinutes: 30,
+      }))),
+    ).returning();
+
+    return { plan, weeks, workouts };
+  }
+
   beforeAll(async () => {
     await runMigrations({
       databaseUrl: process.env.DATABASE_URL,
       migrationsFolder: defaultMigrationsFolder(),
     });
+    await seedTemplates();
+    const [template] = await db.select({ id: planTemplates.id }).from(planTemplates).limit(1);
+    templateId = template!.id;
   });
 
   afterAll(async () => {
@@ -192,5 +250,124 @@ describeDatabase('sync push and delete propagation', () => {
       .from(syncTombstones)
       .where(eq(syncTombstones.recordId, log.id));
     expect(tombstones).toHaveLength(0);
+  });
+
+  it('returns the whole caller delta even when another user holds more than 500 rows', async () => {
+    const crowded = await createUser('crowded');
+    const caller = await createUser('caller');
+    const crowdedPlans = [
+      await createPlanWithWeeks(crowded.id, 52, 5),
+      await createPlanWithWeeks(crowded.id, 52, 5),
+    ];
+    const callerPlan = await createPlanWithWeeks(caller.id, 1, 1);
+    const callerLog = await WorkoutLogService.create(caller.id, {
+      date: '2026-01-12',
+      distanceKm: 5,
+      durationMinutes: 30,
+    });
+
+    const pulled = await SyncService.pull(null, caller.id);
+
+    expect(ids(pulled.changes, 'workout_logs', 'created')).toEqual([callerLog.id]);
+    expect(ids(pulled.changes, 'plans', 'created')).toEqual([callerPlan.plan.id]);
+    expect(ids(pulled.changes, 'plan_weeks', 'created')).toEqual(callerPlan.weeks.map((week) => week.id));
+    expect(ids(pulled.changes, 'plan_workouts', 'created')).toEqual(
+      callerPlan.workouts.map((workout) => workout.id),
+    );
+
+    const foreignIds = new Set(crowdedPlans.flatMap((seeded) => [
+      seeded.plan.id,
+      ...seeded.weeks.map((week) => week.id),
+      ...seeded.workouts.map((workout) => workout.id),
+    ]));
+    for (const table of SYNC_TABLES) {
+      expect(allIds(pulled.changes, table).filter((id) => foreignIds.has(id))).toEqual([]);
+    }
+  });
+
+  it('scopes every table to the caller in SQL', async () => {
+    const owner = await createUser('scope-owner');
+    const other = await createUser('scope-other');
+    const otherPlan = await createPlanWithWeeks(other.id, 2, 2);
+    const ownerPlan = await createPlanWithWeeks(owner.id, 1, 1);
+    const ownerLog = await WorkoutLogService.create(owner.id, {
+      date: '2026-01-15',
+      distanceKm: 4,
+      durationMinutes: 24,
+    });
+    const otherLog = await WorkoutLogService.create(other.id, {
+      date: '2026-01-16',
+      distanceKm: 6,
+      durationMinutes: 36,
+    });
+
+    const otherIds = new Set([
+      otherPlan.plan.id,
+      ...otherPlan.weeks.map((week) => week.id),
+      ...otherPlan.workouts.map((workout) => workout.id),
+      otherLog.id,
+    ]);
+    const ownerIds = new Set([
+      ownerPlan.plan.id,
+      ...ownerPlan.weeks.map((week) => week.id),
+      ...ownerPlan.workouts.map((workout) => workout.id),
+      ownerLog.id,
+    ]);
+
+    const asOther = await SyncService.pull(null, other.id);
+    expect(ids(asOther.changes, 'plans', 'created')).toEqual([otherPlan.plan.id]);
+    expect(ids(asOther.changes, 'plan_weeks', 'created')).toHaveLength(2);
+    expect(ids(asOther.changes, 'plan_workouts', 'created')).toHaveLength(4);
+    expect(ids(asOther.changes, 'workout_logs', 'created')).toEqual([otherLog.id]);
+    for (const table of SYNC_TABLES) {
+      expect(allIds(asOther.changes, table).filter((id) => ownerIds.has(id))).toEqual([]);
+    }
+
+    const asOwner = await SyncService.pull(null, owner.id);
+    expect(ids(asOwner.changes, 'plans', 'created')).toEqual([ownerPlan.plan.id]);
+    expect(ids(asOwner.changes, 'plan_weeks', 'created')).toEqual([ownerPlan.weeks[0]!.id]);
+    expect(ids(asOwner.changes, 'plan_workouts', 'created')).toEqual([ownerPlan.workouts[0]!.id]);
+    expect(ids(asOwner.changes, 'workout_logs', 'created')).toEqual([ownerLog.id]);
+    for (const table of SYNC_TABLES) {
+      expect(allIds(asOwner.changes, table).filter((id) => otherIds.has(id))).toEqual([]);
+    }
+  });
+
+  it('re-pulls the same delta and adds only rows newer than the cursor', async () => {
+    const user = await createUser('cursor');
+    const backdatedId = randomUUID();
+    const backdated = new Date(Date.now() - 60_000);
+
+    await db.insert(workoutLogs).values({
+      id: backdatedId,
+      userId: user.id,
+      date: '2026-01-17',
+      durationMinutes: 20,
+      createdAt: backdated,
+      updatedAt: backdated,
+    });
+
+    const first = await SyncService.pull(null, user.id);
+    expect(ids(first.changes, 'workout_logs', 'created')).toEqual([backdatedId]);
+
+    const freshLog = await WorkoutLogService.create(user.id, {
+      date: '2026-01-18',
+      distanceKm: 3,
+      durationMinutes: 18,
+    });
+
+    const second = await SyncService.pull(first.timestamp, user.id);
+    expect(ids(second.changes, 'workout_logs', 'created')).toEqual([freshLog.id]);
+    expect(ids(second.changes, 'workout_logs', 'updated')).not.toContain(backdatedId);
+    expect(second.changes.workout_logs.deleted).not.toContain(backdatedId);
+    expectNoDuplicates(second.changes);
+
+    const repeated = await SyncService.pull(first.timestamp, user.id);
+    for (const table of SYNC_TABLES) {
+      expect(ids(repeated.changes, table, 'created')).toEqual(ids(second.changes, table, 'created'));
+      expect(ids(repeated.changes, table, 'updated')).toEqual(ids(second.changes, table, 'updated'));
+      expect(repeated.changes[table].deleted).toEqual(second.changes[table].deleted);
+    }
+    expectNoDuplicates(repeated.changes);
   });
 });
