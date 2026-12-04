@@ -1,4 +1,4 @@
-import { eq, and, or, desc, sql } from 'drizzle-orm';
+import { eq, and, or, desc, sql, isNull, ne } from 'drizzle-orm';
 import { db } from '../db';
 import { clubs } from '../db/schema/clubs';
 import { clubMembers } from '../db/schema/club-members';
@@ -46,20 +46,25 @@ export class ClubService {
       .orderBy(desc(clubs.createdAt));
   }
 
-  static async getById(clubId: string, _userId: string) {
+  static async getById(clubId: string, userId: string) {
     const club = await db.query.clubs.findFirst({
       where: eq(clubs.id, clubId),
       with: {
-        creator: { columns: { id: true, name: true, email: true } },
+        creator: { columns: { id: true, name: true } },
         members: {
           with: {
-            user: { columns: { id: true, name: true, email: true } },
+            user: { columns: { id: true, name: true } },
           },
         },
       },
     });
 
     if (!club) {
+      throw new AppError(404, 'CLUB_NOT_FOUND', 'Club not found');
+    }
+
+    // A private club id is indistinguishable from a missing one for non-members.
+    if (!club.isPublic && !club.members.some((member) => member.userId === userId)) {
       throw new AppError(404, 'CLUB_NOT_FOUND', 'Club not found');
     }
 
@@ -156,10 +161,20 @@ export class ClubService {
     return { message: 'Member removed' };
   }
 
-  static async getLeaderboard(clubId: string, _userId: string) {
-    const club = await db.select().from(clubs).where(eq(clubs.id, clubId)).limit(1);
-    if (!club.length) {
+  static async getLeaderboard(clubId: string, userId: string) {
+    const [club] = await db.select().from(clubs).where(eq(clubs.id, clubId)).limit(1);
+    if (!club) {
       throw new AppError(404, 'CLUB_NOT_FOUND', 'Club not found');
+    }
+
+    if (!club.isPublic) {
+      const [membership] = await db.select({ id: clubMembers.id })
+        .from(clubMembers)
+        .where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, userId)))
+        .limit(1);
+      if (!membership) {
+        throw new AppError(404, 'CLUB_NOT_FOUND', 'Club not found');
+      }
     }
 
     const memberUserIds = db.select({ userId: clubMembers.userId })
@@ -171,7 +186,6 @@ export class ClubService {
       totalDistance: sql<string>`SUM(${workoutLogs.distanceKm}::numeric)`,
       runCount: sql<number>`COUNT(*)`,
       userName: sql<string>`MAX(u.name)`,
-      userEmail: sql<string>`MAX(u.email)`,
     })
       .from(workoutLogs)
       .leftJoin(sql`users u`, eq(workoutLogs.userId, sql`u.id`))
@@ -179,6 +193,8 @@ export class ClubService {
         and(
           sql`${workoutLogs.userId} IN (${memberUserIds})`,
           sql`${workoutLogs.date} >= DATE_TRUNC('month', CURRENT_DATE)::date`,
+          // Keep legacy v0 logs (outcome NULL) while dropping v1 skips.
+          or(isNull(workoutLogs.outcome), ne(workoutLogs.outcome, 'skipped')),
         ),
       )
       .groupBy(workoutLogs.userId)

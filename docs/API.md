@@ -549,7 +549,9 @@ List clubs the authenticated user is a member of.
 
 ### GET /clubs/:id
 
-Get club details including member list.
+Get club details including member list. Member objects contain only `id` and `name`; email addresses are never returned.
+
+A public club is visible to any authenticated user. A private club is visible only to its members; a non-member receives `404 CLUB_NOT_FOUND`, identical to a missing club, so club ids cannot be enumerated.
 
 **Auth required**: Yes
 
@@ -635,7 +637,9 @@ Remove a member from a club. Only club admins can remove members.
 
 ### GET /clubs/:id/leaderboard
 
-Get the club's distance leaderboard.
+Get the club's distance leaderboard for the current month.
+
+A public club's leaderboard is readable by any authenticated user. A private club's leaderboard returns `404 CLUB_NOT_FOUND` to non-members. Entries contain no email address (`userEmail` was removed). Runs whose outcome is `skipped` do not count; legacy runs with a `null` outcome still do.
 
 **Auth required**: Yes
 

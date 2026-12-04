@@ -9,9 +9,14 @@ import { clubMembers } from '../db/schema/club-members';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { activityEntries } from '../db/schema/activity-entries';
 import { workoutComments } from '../db/schema/workout-comments';
+import { planTemplates } from '../db/schema/plan-templates';
+import { plans } from '../db/schema/plans';
+import { planWeeks } from '../db/schema/plan-weeks';
+import { planWorkouts } from '../db/schema/plan-workouts';
 import { runMigrations } from '../db/migrate';
 import { defaultMigrationsFolder } from '../db/migration-files';
 import { CommentService } from '../services/comment.service';
+import { ClubService } from '../services/club.service';
 
 const describeDatabase = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
 
@@ -20,6 +25,8 @@ type User = typeof users.$inferSelect;
 describeDatabase('SEC-02 visibility matrix', () => {
   const userIds: string[] = [];
   const clubIds: string[] = [];
+  const planIds: string[] = [];
+  const templateIds: string[] = [];
 
   let owner: User;
   let friend: User;
@@ -101,6 +108,67 @@ describeDatabase('SEC-02 visibility matrix', () => {
     publicLogId = await createEntry('public');
     privateLogId = await createEntry('private');
     clubOnlyLogId = await createEntry('club-only', clubA.id);
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Leaderboard fixtures: a completed run and a legacy v0 run must count,
+    // while a v1 skipped run must not.
+    const [template] = await db.insert(planTemplates).values({
+      slug: `visibility-${randomUUID()}`,
+      name: 'Visibility Template',
+      distanceKm: '5.00',
+      defaultDurationWeeks: 1,
+      defaultDaysPerWeek: 1,
+      config: {} as never,
+    }).returning();
+    templateIds.push(template.id);
+
+    const [plan] = await db.insert(plans).values({
+      userId: owner.id,
+      templateId: template.id,
+      name: 'Visibility Plan',
+      raceDate: today,
+      startDate: today,
+      daysPerWeek: 1,
+      durationWeeks: 1,
+    }).returning();
+    planIds.push(plan.id);
+
+    const [week] = await db.insert(planWeeks).values({
+      planId: plan.id,
+      weekNumber: 1,
+      phase: 'base',
+    }).returning();
+    const [planWorkout] = await db.insert(planWorkouts).values({
+      planWeekId: week.id,
+      dayIndex: 1,
+      workoutType: 'easy_run',
+    }).returning();
+
+    await db.insert(workoutLogs).values({
+      userId: owner.id,
+      date: today,
+      distanceKm: '10.00',
+      durationMinutes: 50,
+    });
+    await db.insert(workoutLogs).values({
+      userId: clubMate.id,
+      date: today,
+      distanceKm: '3.00',
+      durationMinutes: 20,
+    });
+    await db.insert(workoutLogs).values({
+      userId: owner.id,
+      planWorkoutId: planWorkout.id,
+      date: today,
+      durationMinutes: 0,
+      distanceKm: '0',
+      outcomeVersion: 1,
+      outcome: 'skipped',
+      skipReason: 'schedule',
+      painFlag: false,
+      illnessFlag: false,
+    });
   });
 
   afterAll(async () => {
@@ -112,6 +180,12 @@ describeDatabase('SEC-02 visibility matrix', () => {
     if (clubIds.length > 0) {
       await db.delete(clubMembers).where(inArray(clubMembers.clubId, clubIds));
       await db.delete(clubs).where(inArray(clubs.id, clubIds));
+    }
+    if (planIds.length > 0) {
+      await db.delete(plans).where(inArray(plans.id, planIds));
+    }
+    if (templateIds.length > 0) {
+      await db.delete(planTemplates).where(inArray(planTemplates.id, templateIds));
     }
     if (userIds.length > 0) {
       await db.delete(friendships).where(inArray(friendships.requesterId, userIds));
@@ -152,6 +226,47 @@ describeDatabase('SEC-02 visibility matrix', () => {
         statusCode: 403,
         code: 'FORBIDDEN',
       });
+    });
+  });
+
+  describe('clubs', () => {
+    it('returns 404 for a private club to a non-member', async () => {
+      await expect(ClubService.getById(clubB.id, stranger.id)).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'CLUB_NOT_FOUND',
+      });
+      await expect(ClubService.getLeaderboard(clubB.id, stranger.id)).rejects.toMatchObject({
+        statusCode: 404,
+        code: 'CLUB_NOT_FOUND',
+      });
+    });
+
+    it('returns a private club to a member without any email', async () => {
+      const club = await ClubService.getById(clubB.id, otherClubMember.id);
+      expect(club.id).toBe(clubB.id);
+      expect(JSON.stringify(club)).not.toContain('email');
+    });
+
+    it('returns a public club without any email', async () => {
+      const club = await ClubService.getById(clubA.id, stranger.id);
+      expect(club.id).toBe(clubA.id);
+      expect(JSON.stringify(club)).not.toContain('email');
+    });
+
+    it('drops userEmail and skipped runs from the leaderboard', async () => {
+      const rows = await ClubService.getLeaderboard(clubA.id, stranger.id);
+      const serialized = JSON.stringify(rows);
+      expect(serialized).not.toContain('userEmail');
+      expect(serialized).not.toContain('email');
+
+      const ownerRow = rows.find((row) => row.userId === owner.id);
+      expect(Number(ownerRow?.totalDistance)).toBe(10);
+      expect(Number(ownerRow?.runCount)).toBe(1);
+
+      // Legacy v0 logs have a NULL outcome and must still count.
+      const clubMateRow = rows.find((row) => row.userId === clubMate.id);
+      expect(Number(clubMateRow?.totalDistance)).toBe(3);
+      expect(Number(clubMateRow?.runCount)).toBe(1);
     });
   });
 });
