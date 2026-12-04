@@ -320,7 +320,7 @@ jobs:
               -d postgres://cadence_test:cadence_test@localhost:5432/cadence_test \
               -tAc "$1"
           }
-          test "$(psql_query 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "5"
+          test "$(psql_query 'SELECT count(*) FROM drizzle.__drizzle_migrations')" = "9"
           # 0004 adds target_race_time_seconds; the seeded plan must still be
           # there with the column null — data preserved, not just the ledger.
           test "$(psql_query 'SELECT count(*) FROM plans WHERE target_race_time_seconds IS NULL')" = "1"
