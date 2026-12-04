@@ -42,7 +42,7 @@ Full phase detail: [v1.1 roadmap archive](.planning/milestones/v1.1-ROADMAP.md)
 <summary>🚧 v1.2 Hardening II (Phases 13-14)</summary>
 
 - [x] Phase 13: Sync correctness — tombstones, per-table cursor, created vs updated (4 plans) (completed 2026-12-04)
-- [ ] Phase 14: Session & surface hardening — httpOnly refresh cookie, visibility rules, share index, operator/lean fixes (6 plans)
+- [x] Phase 14: Session & surface hardening — httpOnly refresh cookie, visibility rules, share index, operator/lean fixes (6 plans) (completed 2026-12-04)
 
 </details>
 
@@ -85,7 +85,7 @@ Plans:
   4. `upgrade.sh` records the running backend image, and the prepared restore command works from a container-only checkout.
   5. Orphan routes are removed or wired, pacing reaches the projection panel, the leaderboard drops skipped runs, and the Phase 10 report body matches its frontmatter.
 
-**Plans:** 6/6 plans executed across 3 waves
+**Plans:** 6/6 plans complete across 3 waves
 
 Plans:
 **Wave 1**
@@ -122,7 +122,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1 → 13 �
 | 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
 | 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | Complete | 2026-12-04 |
 | 13 — Sync correctness | v1.2 | 4/4 | Complete    | 2026-12-04 |
-| 14 — Session & surface hardening | v1.2 | 6/6 | In Progress | — |
+| 14 — Session & surface hardening | v1.2 | 6/6 | Complete    | 2026-12-04 |
 
 ---
 
