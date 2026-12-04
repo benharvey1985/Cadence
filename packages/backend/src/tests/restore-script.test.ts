@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,8 +11,9 @@ const SCRIPT = resolve(REPO_ROOT, 'scripts/restore.sh');
 const FILENAME = 'cadence-backup-2026-12-03T00-00-00-000Z.sql';
 const PORT = '3999';
 
-// Fake `docker`: distinguishes the script's one-off container calls by content.
-// The apply call is recognised by --single-transaction; nothing else reaches it.
+// Fake `docker`: the host script orchestrates, so the only interesting calls are
+// stop, the in-image apply and up. The apply is recognised by restore-apply.sh;
+// nothing else may reach the destructive SQL (that lives in the image now).
 const FAKE_DOCKER = `#!/bin/sh
 printf '%s\\n' "$*" >> "$ARGV_LOG"
 # Real docker consumes the stdin it inherits; mimic that so the script must pass
@@ -21,40 +22,17 @@ cat >/dev/null 2>&1 || true
 last=""
 for arg in "$@"; do last="$arg"; done
 case "$*" in
-  *--single-transaction*)
+  *restore-apply.sh*)
     if [ "\${FAKE_APPLY_EXIT:-0}" != "0" ]; then
       printf 'psql: error: connection to postgres://fake:secret@db:5432/cadence failed\\n' >&2
     fi
     exit "\${FAKE_APPLY_EXIT:-0}"
     ;;
-  *"PostgreSQL database dump"*)
-    exit "\${FAKE_VALIDATE_EXIT:-0}"
+  *"stop backend"*)
+    exit "\${FAKE_STOP_EXIT:-0}"
     ;;
-  *pg_dump*)
-    : > "$BACKUP_DIR/$last"
-    if [ "\${FAKE_DUMP_EMPTY:-0}" != "1" ]; then
-      printf -- '--\\n-- PostgreSQL database dump\\n--\\n\\n' > "$BACKUP_DIR/$last"
-      printf 'SELECT 1;\\n--\\n-- PostgreSQL database dump complete\\n--\\n\\n' >> "$BACKUP_DIR/$last"
-    fi
-    exit "\${FAKE_DUMP_EXIT:-0}"
-    ;;
-  *"test -s"*)
-    [ -s "$BACKUP_DIR/$last" ] && exit 0
-    exit 1
-    ;;
-  *"stat -c"*)
-    printf 'size=1024\\n'
-    printf 'mtime=1000\\n'
-    printf '2026-01-01 00:00:00|0\\n'
-    exit 0
-    ;;
-  *"SELECT count(*)"*)
-    printf '%s\\n' "\${FAKE_ROW_COUNT:-1}"
-    exit 0
-    ;;
-  *"COPY public[.]users"*)
-    printf '%s\\n' "\${FAKE_DUMP_USERS:-1}"
-    exit 0
+  *"up -d --no-deps"*)
+    exit "\${FAKE_UP_EXIT:-0}"
     ;;
   *.cadence-backup-probe*)
     case "$*" in
@@ -107,7 +85,7 @@ async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Prom
   };
 
   const run: Harness['run'] = (args, options = {}) =>
-    new Promise<RunResult>((resolve, reject) => {
+    new Promise<RunResult>((resolvePromise, reject) => {
       const child = spawn('bash', [SCRIPT, ...args], {
         env: {
           ...process.env,
@@ -133,7 +111,7 @@ async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Prom
       child.once('error', reject);
       child.once('close', (code) => {
         void Promise.all([readIfPresent(argvLog), readIfPresent(healthLog)]).then(
-          ([argv, health]) => resolve({ code, stdout, stderr, argv, health }),
+          ([argv, health]) => resolvePromise({ code, stdout, stderr, argv, health }),
           reject,
         );
       });
@@ -148,36 +126,32 @@ async function withHarness<T>(operation: (harness: Harness) => Promise<T>): Prom
 }
 
 describe('scripts/restore.sh', () => {
-  it('applies the documented argv and takes a snapshot on the happy path', async () => {
-    await withHarness(async ({ backupDir, run }) => {
+  it('stops the backend, delegates to the in-image apply, and restarts it', async () => {
+    await withHarness(async ({ run }) => {
       const result = await run([FILENAME], { stdin: `${FILENAME}\n` });
 
       expect(result.stderr).toBe('');
       expect(result.code).toBe(0);
-      expect(result.argv).toContain('--single-transaction');
-      expect(result.argv).toContain('ON_ERROR_STOP=1');
-      expect(result.argv).toContain('SET lock_timeout');
-      expect(result.argv).toContain('pg_terminate_backend');
-      expect(result.argv).toContain('DROP SCHEMA IF EXISTS public CASCADE');
-      expect(result.argv).toContain('DROP SCHEMA IF EXISTS drizzle CASCADE');
-      expect(result.argv).toContain("-f");
-      expect(result.argv).toContain(FILENAME);
-      // CR-02: no host-only BACKUP_DIR override; the mount target rules.
-      expect(result.argv).not.toContain('-e BACKUP_DIR');
 
-      // WR-04: the backend is stopped before the destructive transaction and
-      // started again afterwards, so no pool read can hold a lock through DROP.
+      // The destructive work is the image's; the host never carries the SQL.
+      expect(result.argv).toContain('restore-apply.sh');
+      expect(result.argv).toContain(`RESTORE_CONFIRM=${FILENAME}`);
+      expect(result.argv).not.toContain('--single-transaction');
+      expect(result.argv).not.toContain('ON_ERROR_STOP=1');
+      expect(result.argv).not.toContain('DROP SCHEMA');
+      expect(result.argv).not.toContain('pg_terminate_backend');
+      expect(result.argv).not.toContain('pg_dump');
+      expect(result.argv).not.toContain('COPY public[.]users');
+
+      // WR-04: stop before the apply, restart after it, so no pool read can
+      // hold a lock through DROP and a failed apply never leaves it down.
       const argvLines = result.argv.trim().split('\n');
       const stopIndex = argvLines.findIndex((l) => l.includes('stop backend'));
-      const applyIndex = argvLines.findIndex((l) => l.includes('--single-transaction'));
+      const applyIndex = argvLines.findIndex((l) => l.includes('restore-apply.sh'));
       const startIndex = argvLines.findIndex((l) => l.includes('up -d --no-deps'));
       expect(stopIndex).toBeGreaterThanOrEqual(0);
       expect(applyIndex).toBeGreaterThan(stopIndex);
       expect(startIndex).toBeGreaterThan(applyIndex);
-
-      const snapshots = await readdir(backupDir);
-      expect(snapshots).toHaveLength(1);
-      expect(snapshots[0]).toMatch(/^cadence-backup-prerestore-\d{8}T\d{6}Z\.sql$/);
 
       expect(result.health.trim().split('\n')).toHaveLength(1);
       expect(result.health).toContain(`http://localhost:${PORT}/api/health`);
@@ -199,52 +173,31 @@ describe('scripts/restore.sh', () => {
     });
   });
 
-  it('exits 3 and never applies when the validation container fails', async () => {
-    await withHarness(async ({ run }) => {
-      const result = await run([FILENAME], {
-        stdin: `${FILENAME}\n`,
-        env: { FAKE_VALIDATE_EXIT: '3' },
-      });
-      expect(result.code).toBe(3);
-      expect(result.argv).not.toContain('--single-transaction');
-    });
-  });
-
-  it('exits 4 and never applies when the snapshot dump fails', async () => {
-    await withHarness(async ({ run }) => {
-      const result = await run([FILENAME], {
-        stdin: `${FILENAME}\n`,
-        env: { FAKE_DUMP_EXIT: '1' },
-      });
-      expect(result.code).toBe(4);
-      expect(result.argv).not.toContain('--single-transaction');
-    });
-  });
-
-  it('exits 4 and never applies when the snapshot is empty', async () => {
-    await withHarness(async ({ run }) => {
-      const result = await run([FILENAME], {
-        stdin: `${FILENAME}\n`,
-        env: { FAKE_DUMP_EMPTY: '1' },
-      });
-      expect(result.code).toBe(4);
-      expect(result.argv).not.toContain('--single-transaction');
-    });
-  });
-
-  it('exits 5 and never applies when the typed filename does not match', async () => {
+  it('exits 5, never stops and never applies when the typed filename does not match', async () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], { stdin: 'not-the-name\n' });
       expect(result.code).toBe(5);
-      expect(result.argv).not.toContain('--single-transaction');
+      expect(result.argv).not.toContain('stop backend');
+      expect(result.argv).not.toContain('restore-apply.sh');
     });
   });
 
-  it('exits 6 with redacted stderr when psql fails, and restarts the backend', async () => {
+  it('exits 6 and never applies when the backend cannot be stopped', async () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], {
         stdin: `${FILENAME}\n`,
-        env: { FAKE_APPLY_EXIT: '3' },
+        env: { FAKE_STOP_EXIT: '1' },
+      });
+      expect(result.code).toBe(6);
+      expect(result.argv).not.toContain('restore-apply.sh');
+    });
+  });
+
+  it('propagates the apply exit code, restarts the backend and redacts the URL', async () => {
+    await withHarness(async ({ run }) => {
+      const result = await run([FILENAME], {
+        stdin: `${FILENAME}\n`,
+        env: { FAKE_APPLY_EXIT: '6' },
       });
       expect(result.code).toBe(6);
       expect(result.stderr).not.toContain('postgres://');
@@ -254,39 +207,25 @@ describe('scripts/restore.sh', () => {
     });
   });
 
-  it('exits 7 when the restored users table is empty', async () => {
+  it('propagates a validation failure from the container unchanged', async () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], {
         stdin: `${FILENAME}\n`,
-        env: { FAKE_ROW_COUNT: '0' },
+        env: { FAKE_APPLY_EXIT: '3' },
       });
-      expect(result.code).toBe(7);
-      expect(result.argv).toContain('--single-transaction');
+      expect(result.code).toBe(3);
+      expect(result.argv).toContain('up -d --no-deps');
     });
   });
 
-  it('accepts a legitimately empty dump and never reports it as a failed restore (WR-06)', async () => {
+  it('exits 6 when the backend cannot be restarted after a successful apply', async () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], {
         stdin: `${FILENAME}\n`,
-        env: { FAKE_DUMP_USERS: '0', FAKE_ROW_COUNT: '0' },
+        env: { FAKE_UP_EXIT: '1' },
       });
-
-      expect(result.stderr).toBe('');
-      expect(result.code).toBe(0);
-      expect(result.argv).toContain('--single-transaction');
-    });
-  });
-
-  it('exits 7 when the restore loses rows the dump had (WR-06)', async () => {
-    await withHarness(async ({ run }) => {
-      const result = await run([FILENAME], {
-        stdin: `${FILENAME}\n`,
-        env: { FAKE_DUMP_USERS: '3', FAKE_ROW_COUNT: '1' },
-      });
-
-      expect(result.code).toBe(7);
-      expect(result.stderr).toContain('users table has 1 rows, the dump contains 3');
+      expect(result.code).toBe(6);
+      expect(result.stderr).toContain('could not be restarted');
     });
   });
 
@@ -294,10 +233,9 @@ describe('scripts/restore.sh', () => {
     await withHarness(async ({ run }) => {
       const result = await run([FILENAME], {
         stdin: `${FILENAME}\n`,
-        env: { FAKE_ROW_COUNT: '1', FAKE_HEALTH_EXIT: '22' },
+        env: { FAKE_HEALTH_EXIT: '22' },
       });
       expect(result.code).toBe(7);
-      expect(result.argv).toContain('--single-transaction');
       // The health probe is polled after the backend restart; two attempts here.
       expect(result.health.trim().split('\n').length).toBeGreaterThanOrEqual(2);
     });

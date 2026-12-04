@@ -1,8 +1,7 @@
 import type { Request, Response } from 'express';
 import { AdminService } from '../services/admin.service';
 import {
-  RESTORE_SCRIPT,
-  shellQuote,
+  restoreCommand,
   validateBackupForRestore,
 } from '../services/restore.service';
 import { setMaintenance } from '../lib/maintenance';
@@ -29,7 +28,7 @@ export class AdminController {
 
     res.json({
       data: {
-        command: `${RESTORE_SCRIPT} ${shellQuote(backup.filename)}`,
+        command: restoreCommand(backup.filename),
         filename: backup.filename,
         backup: { sizeBytes: backup.sizeBytes, createdAt: backup.createdAt },
         mode: 'maintenance',

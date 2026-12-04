@@ -238,7 +238,7 @@ Backups are written to the directory named by `BACKUP_DIR` (default `/var/backup
 - A custom `BACKUP_DIR` must point at a directory that already exists and is writable by UID 1001. Docker only seeds ownership for the default path baked into the image, so create the directory and give it UID 1001 ownership on the host (bind mount) or from a one-off root container before starting the backend.
 - Changing `BACKUP_DIR` after first use mounts a new, empty volume; existing dumps stay in the previous volume.
 
-`scripts/restore.sh` and `scripts/upgrade.sh` resolve `BACKUP_DIR` and `PORT` the
+The host scripts (`scripts/upgrade.sh` and the restore orchestrator) resolve `BACKUP_DIR` and `PORT` the
 same way Compose does — an exported value wins, otherwise they are read from
 `.env` — and they never pass a host-only `-e BACKUP_DIR`. Before taking a
 snapshot they prove the path survives a `--rm` container (write a probe in one
@@ -282,8 +282,11 @@ volume, not on the host.
 ### Restoring a backup
 
 The API **prepares** a restore; it never drops the live schema. Applying a backup
-is done by one script, `scripts/restore.sh`, so the command the admin UI shows and
-the command the docs describe cannot drift.
+runs `scripts/restore-apply.sh` inside a one-off container from the production
+image, so the prepared command works from any directory with a
+`docker-compose.yml` — the repository scripts are not needed. (`scripts/restore.sh`
+remains a host orchestrator for a repository checkout: it adds a typed filename
+confirmation, then stops the backend, runs the same in-image apply and restarts.)
 
 1. Prepare the restore. In the admin **Backups** page choose **Prepare restore**,
    or call the endpoint directly with the backup's filename:
@@ -296,7 +299,7 @@ the command the docs describe cannot drift.
    ```
 
    ```json
-   {"data":{"command":"./scripts/restore.sh 'cadence-backup-2026-12-03T19-00-00-000Z.sql'","filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql","backup":{"sizeBytes":20480,"createdAt":"2026-12-03T19:00:00.000Z"},"mode":"maintenance"},"error":null}
+   {"data":{"command":"docker compose stop backend; docker compose run --rm --no-deps -T -e RESTORE_CONFIRM='cadence-backup-2026-12-03T19-00-00-000Z.sql' --entrypoint sh backend /app/scripts/restore-apply.sh 'cadence-backup-2026-12-03T19-00-00-000Z.sql'; status=$?; docker compose up -d --no-deps backend; exit $status","filename":"cadence-backup-2026-12-03T19-00-00-000Z.sql","backup":{"sizeBytes":20480,"createdAt":"2026-12-03T19:00:00.000Z"},"mode":"maintenance"},"error":null}
    ```
 
    Preparing validates the file — it must resolve inside `BACKUP_DIR`, be
@@ -308,18 +311,21 @@ the command the docs describe cannot drift.
    reports `"mode": "maintenance"`. A validation failure returns
    `400 RESTORE_INVALID` (or `404 RESTORE_NOT_FOUND`) and changes no state.
 
-2. Run the returned command from the repository root and type the exact filename
-   at the prompt (the filename is single-quoted so it cannot carry shell syntax):
+2. Run the returned command from any directory that has the `docker-compose.yml`
+   (no repository checkout needed). It stops the backend, applies the dump in a
+   one-off container from the production image, and starts the backend again
+   whether the apply succeeded or rolled back:
 
    ```bash
-   ./scripts/restore.sh cadence-backup-2026-12-03T19-00-00-000Z.sql
+   docker compose stop backend; docker compose run --rm --no-deps -T -e RESTORE_CONFIRM='cadence-backup-2026-12-03T19-00-00-000Z.sql' --entrypoint sh backend /app/scripts/restore-apply.sh 'cadence-backup-2026-12-03T19-00-00-000Z.sql'; status=$?; docker compose up -d --no-deps backend; exit $status
    ```
 
-   There is no `--yes` flag. The script prints the backup's size and mtime and the
-   newest workout in the live database, and warns when that workout is newer than
-   the backup — those rows will be lost.
+   The filename is single-quoted everywhere and the confirmation travels as a
+   `RESTORE_CONFIRM` environment value, so a hostile name cannot become shell
+   syntax. If you keep a repository checkout, `./scripts/restore.sh <filename>`
+   is the same apply with an added typed-filename prompt.
 
-What the script guarantees:
+What the restore guarantees:
 
 - **A pre-restore snapshot first.** It dumps the current database to
   `BACKUP_DIR/cadence-backup-prerestore-<UTC>.sql` and aborts if that dump fails
@@ -413,7 +419,10 @@ Upgrade exit codes:
 The script never rolls back automatically. On failure, or when you choose to go
 back:
 
-1. Restore the pre-upgrade backup: `./scripts/restore.sh <pre-upgrade-backup-filename>`.
+1. Restore the pre-upgrade backup (works from any directory with `docker-compose.yml`):
+   `docker compose stop backend`, then
+   `docker compose run --rm --no-deps -T -e RESTORE_CONFIRM='<pre-upgrade-backup-filename>' --entrypoint sh backend /app/scripts/restore-apply.sh '<pre-upgrade-backup-filename>'`,
+   then `docker compose up -d --no-deps backend`.
 2. Deploy the previous image (the successful upgrade's `.upgrade-state.json`
    records the image it installed).
 3. If that release expects an older schema, run its documented migration step.

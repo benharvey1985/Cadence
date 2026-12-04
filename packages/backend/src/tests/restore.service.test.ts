@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { env } from '../config/env';
 import { AppError } from '../middleware/error.middleware';
-import { RESTORE_SCRIPT, shellQuote, validateBackupForRestore } from '../services/restore.service';
+import {
+  RESTORE_APPLY_SCRIPT,
+  restoreCommand,
+  shellQuote,
+  validateBackupForRestore,
+} from '../services/restore.service';
 
 const HEADER = '--\n-- PostgreSQL database dump\n--\n\n';
 const FOOTER = '\n--\n-- PostgreSQL database dump complete\n--\n\n\\unrestrict fixture\n';
@@ -47,8 +52,11 @@ describe('validateBackupForRestore', () => {
     expect(result.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
-  it('exports the single apply command prefix', () => {
-    expect(RESTORE_SCRIPT).toBe('./scripts/restore.sh');
+  it('exports the in-image apply script the prepared command calls', () => {
+    expect(RESTORE_APPLY_SCRIPT).toBe('/app/scripts/restore-apply.sh');
+    expect(restoreCommand('cadence-backup-2026-12-03.sql')).toBe(
+      "docker compose stop backend; docker compose run --rm --no-deps -T -e RESTORE_CONFIRM='cadence-backup-2026-12-03.sql' --entrypoint sh backend /app/scripts/restore-apply.sh 'cadence-backup-2026-12-03.sql'; status=$?; docker compose up -d --no-deps backend; exit $status",
+    );
   });
 
   it('returns 404 for a missing file', async () => {

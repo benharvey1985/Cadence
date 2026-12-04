@@ -278,9 +278,10 @@ describe('scripts/upgrade.sh', () => {
       expect(state.preUpgradeBackup).toBe(backups[0]);
       expect(state.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
 
-      // D-11: rollback steps name the backup and the restore script.
-      expect(result.stdout).toContain('./scripts/restore.sh');
-      expect(result.stdout).toContain(backups[0]);
+      // D-11: rollback steps name the backup and the container-only apply.
+      expect(result.stdout).toContain('/app/scripts/restore-apply.sh');
+      expect(result.stdout).toContain(`RESTORE_CONFIRM='${backups[0]}'`);
+      expect(result.stdout).not.toContain('./scripts/restore.sh');
     });
   });
 

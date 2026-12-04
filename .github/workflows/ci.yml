@@ -176,6 +176,10 @@ jobs:
             test -d packages/web/dist
             test ! -f .env
             pg_dump --version
+            test -x /app/scripts/restore.sh
+            test -x /app/scripts/restore-apply.sh
+            test -f /app/scripts/sql/restore-apply.sql
+            test -f /app/scripts/sql/terminate-backends.sql
             test "$(id -u)" = "1001"'
       - name: Run compiled migration with only DATABASE_URL
         # No source bind mount and no development dependencies: this exercises

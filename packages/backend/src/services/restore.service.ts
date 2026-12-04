@@ -3,8 +3,12 @@ import path from 'node:path';
 import { env } from '../config/env';
 import { AppError } from '../middleware/error.middleware';
 
-/** The one apply path (D-03): the API only ever prints this command. */
-export const RESTORE_SCRIPT = './scripts/restore.sh';
+/**
+ * The apply implementation, as it exists inside the production image (OPS-04).
+ * The prepared command runs it in a one-off container, so it works from any
+ * directory with a docker-compose.yml — no repository checkout required.
+ */
+export const RESTORE_APPLY_SCRIPT = '/app/scripts/restore-apply.sh';
 
 /** Every name createBackup() produces, and nothing a shell could interpret. */
 const FILENAME_PATTERN = /^[A-Za-z0-9._-]+$/;
@@ -16,6 +20,23 @@ const FILENAME_PATTERN = /^[A-Za-z0-9._-]+$/;
  */
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+/**
+ * The copyable host command (D-03): stop the only client, apply from the image
+ * in a separate container, restart on every outcome, and exit with the apply's
+ * status. The filename is quoted in both places; RESTORE_CONFIRM is an
+ * environment value, never shell syntax interpolated from the name (T-14-18).
+ */
+export function restoreCommand(filename: string): string {
+  const quoted = shellQuote(filename);
+  return [
+    'docker compose stop backend',
+    `docker compose run --rm --no-deps -T -e RESTORE_CONFIRM=${quoted} --entrypoint sh backend ${RESTORE_APPLY_SCRIPT} ${quoted}`,
+    'status=$?',
+    'docker compose up -d --no-deps backend',
+    'exit $status',
+  ].join('; ');
 }
 
 const HEAD_BYTES = 64;

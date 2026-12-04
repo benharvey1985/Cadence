@@ -49,9 +49,9 @@ COPY --from=builder --chown=cadence:nodejs /app/package.json ./package.json
 
 # Restore scripts ship with the image (OPS-04): the prepared command runs
 # /app/scripts/restore-apply.sh in a one-off container, with sql/ beside it.
-# Read+execute only for the runtime user; the image owns the content (T-14-19).
+# Read+execute only for the runtime user; root owns content via a-w (T-14-19).
 COPY --chown=cadence:nodejs scripts ./scripts
-RUN chmod -R a+rX ./scripts && chmod +x ./scripts/*.sh
+RUN chmod -R a+rX,a-w ./scripts && chmod +x ./scripts/*.sh
 
 # Writable backup and log directories owned by the runtime user
 RUN mkdir -p /var/backups/cadence /var/log/cadence && \
