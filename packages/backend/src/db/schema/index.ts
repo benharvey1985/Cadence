@@ -14,4 +14,5 @@ export * from './friendships';
 export * from './activity-entries';
 export * from './workout-comments';
 export * from './messages';
+export * from './sync-tombstones';
 export * from './relations';
