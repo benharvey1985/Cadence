@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 
 interface User {
   id: string;
   name: string;
-  email: string;
 }
 
 interface ClubMember {
@@ -34,7 +34,6 @@ interface LeaderboardEntry {
   totalDistance: string;
   runCount: number;
   userName: string;
-  userEmail: string;
 }
 
 const containerStyle: React.CSSProperties = {
@@ -182,12 +181,14 @@ const backButtonStyle: React.CSSProperties = {
 export default function ClubDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [club, setClub] = useState<ClubDetail | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -232,6 +233,23 @@ export default function ClubDetail() {
     }
   };
 
+  const handleLeave = async () => {
+    if (!id || !user) return;
+    setLeaving(true);
+    try {
+      await api.delete(`/clubs/${id}/members/${user.id}`);
+      navigate('/clubs');
+    } catch (err: unknown) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to leave club';
+      alert(msg);
+    } finally {
+      setLeaving(false);
+    }
+  };
+
   if (loading) {
     return <div style={loadingStyle}>Loading club...</div>;
   }
@@ -242,8 +260,9 @@ export default function ClubDetail() {
 
   if (!club) return null;
 
-  // Show join button for public clubs — API handles duplicate membership check
-  const showJoinButton = club.isPublic;
+  // Join only when the club is public and we are not already in it; members get Leave.
+  const isMember = !!user && club.members.some((m) => m.userId === user.id);
+  const showJoinButton = club.isPublic && !isMember;
 
   return (
     <div style={containerStyle}>
@@ -269,6 +288,15 @@ export default function ClubDetail() {
             disabled={joining}
           >
             {joining ? 'Joining...' : 'Join Club'}
+          </button>
+        )}
+        {isMember && (
+          <button
+            style={actionButtonStyle}
+            onClick={handleLeave}
+            disabled={leaving}
+          >
+            {leaving ? 'Leaving...' : 'Leave Club'}
           </button>
         )}
       </div>

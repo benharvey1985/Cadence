@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 
 interface Message {
   id: string;
@@ -148,7 +149,10 @@ function formatDate(dateStr: string): string {
 export default function MessageThread() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // StrictMode mounts effects twice; one PUT per message is enough.
+  const markedReadRef = useRef<Set<string>>(new Set());
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -182,6 +186,18 @@ export default function MessageThread() {
   useEffect(() => {
     fetchMessages();
   }, [fetchMessages]);
+
+  // Opening a thread clears the unread badge: mark each inbound unread message
+  // read but never block rendering (or the read receipt) on those calls.
+  useEffect(() => {
+    if (!user) return;
+    for (const msg of messages) {
+      if (msg.receiverId === user.id && msg.readAt === null && !markedReadRef.current.has(msg.id)) {
+        markedReadRef.current.add(msg.id);
+        api.put(`/messages/${msg.id}/read`, {}).catch(() => {});
+      }
+    }
+  }, [messages, user]);
 
   const handleSend = async () => {
     if (!newMessage.trim() || !userId) return;

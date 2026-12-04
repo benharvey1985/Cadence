@@ -603,7 +603,7 @@ Join a club (or accept an invitation).
 
 ### DELETE /clubs/:id/members/:userId
 
-Remove a member from a club. Only club admins can remove members.
+Remove a member from a club. A member may remove themselves (leave); removing any other member requires a club admin. The last remaining admin cannot leave (`400 LAST_ADMIN`).
 
 **Auth required**: Yes
 

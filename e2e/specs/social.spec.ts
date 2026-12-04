@@ -119,11 +119,15 @@ test.describe('Social Features', () => {
     test('join club button works for public clubs', async ({ page }) => {
       await setupAuthenticatedPage(page);
 
+      // A non-member sees Join; the default mock has user-1 already in the club.
+      const clubDetail = createMockClubDetailData();
+      clubDetail.data.members = clubDetail.data.members.filter((m) => m.userId !== 'user-1');
+
       await page.route('**/api/clubs/club-1', async (route, request) => {
         if (request.method() === 'POST') {
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { message: 'Joined club' }, error: null }) });
         } else {
-          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(createMockClubDetailData()) });
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(clubDetail) });
         }
       });
 
@@ -135,6 +139,39 @@ test.describe('Social Features', () => {
       await page.waitForTimeout(500);
 
       await expect(page.getByRole('button', { name: 'Join Club' })).toBeVisible();
+    });
+
+    test('leave club button removes the current member', async ({ page }) => {
+      await setupAuthenticatedPage(page);
+
+      const deletes: string[] = [];
+      await page.route('**/api/clubs/club-1/members/*', async (route) => {
+        if (route.request().method() === 'DELETE') {
+          deletes.push(route.request().url());
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, error: null }) });
+        } else {
+          await route.fallback();
+        }
+      });
+
+      await page.route('**/api/clubs/club-1', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(createMockClubDetailData()),
+        });
+      });
+
+      await page.route('**/api/clubs/club-1/leaderboard', async (route) => {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(createMockLeaderboardData()) });
+      });
+
+      await page.goto('/clubs/club-1');
+      await page.waitForTimeout(500);
+
+      await page.getByRole('button', { name: 'Leave Club' }).click();
+      await expect.poll(() => deletes.length).toBe(1);
+      expect(deletes[0]).toContain('/clubs/club-1/members/user-1');
     });
   });
 
@@ -292,6 +329,36 @@ test.describe('Social Features', () => {
 
       await expect(page.getByText('Hey, ready for tomorrow?')).toBeVisible();
       await expect(page.getByText('Yes! Meet at 6am?')).toBeVisible();
+    });
+
+    test('marks inbound unread messages as read when the thread opens', async ({ page }) => {
+      await setupAuthenticatedPage(page);
+
+      const readRequests: string[] = [];
+      await page.route('**/api/messages/*/read', async (route) => {
+        if (route.request().method() === 'PUT') {
+          readRequests.push(route.request().url());
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: {}, error: null }) });
+        } else {
+          await route.fallback();
+        }
+      });
+
+      await page.route('**/api/messages/user-2', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(createMockMessagesData()),
+        });
+      });
+
+      await page.goto('/messages/user-2');
+      await page.waitForTimeout(500);
+
+      await expect(page.getByText('See you at the track!')).toBeVisible();
+      // Only msg-3 is inbound and unread; msg-1 is already read, msg-2 is outgoing.
+      await expect.poll(() => readRequests.length).toBe(1);
+      expect(readRequests[0]).toContain('/messages/msg-3/read');
     });
 
     test('sends a message in thread', async ({ page }) => {

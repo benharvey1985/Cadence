@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db, pool } from '../db';
 import { users } from '../db/schema/users';
 import { friendships } from '../db/schema/friendships';
@@ -268,6 +268,33 @@ describeDatabase('SEC-02 visibility matrix', () => {
       const clubMateRow = rows.find((row) => row.userId === clubMate.id);
       expect(Number(clubMateRow?.totalDistance)).toBe(3);
       expect(Number(clubMateRow?.runCount)).toBe(1);
+    });
+
+    it('lets a non-admin member leave on their own', async () => {
+      const club = await createClub('Leave Club', true, owner.id);
+      await db.insert(clubMembers).values([
+        { clubId: club.id, userId: owner.id, role: 'admin' },
+        { clubId: club.id, userId: friend.id },
+      ]);
+
+      await expect(ClubService.removeMember(club.id, friend.id, friend.id)).resolves.toMatchObject({
+        message: 'Member removed',
+      });
+
+      const remaining = await db.select()
+        .from(clubMembers)
+        .where(and(eq(clubMembers.clubId, club.id), eq(clubMembers.userId, friend.id)));
+      expect(remaining).toEqual([]);
+    });
+
+    it('still refuses the sole admin leaving', async () => {
+      const club = await createClub('Solo Admin Club', true, owner.id);
+      await db.insert(clubMembers).values([{ clubId: club.id, userId: owner.id, role: 'admin' }]);
+
+      await expect(ClubService.removeMember(club.id, owner.id, owner.id)).rejects.toMatchObject({
+        statusCode: 400,
+        code: 'LAST_ADMIN',
+      });
     });
   });
 

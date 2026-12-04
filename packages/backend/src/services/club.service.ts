@@ -131,7 +131,10 @@ export class ClubService {
   }
 
   static async removeMember(clubId: string, userId: string, memberId: string) {
-    await this.requireAdmin(clubId, userId);
+    // Leaving is self-service; removing anyone else still requires an admin.
+    if (userId !== memberId) {
+      await this.requireAdmin(clubId, userId);
+    }
 
     const [target] = await db.select()
       .from(clubMembers)
