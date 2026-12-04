@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, setAccessToken } from '../api/client';
+import { api, refreshSessionOnce, setAccessToken } from '../api/client';
 
 export interface CurrentUser {
   id: string;
@@ -36,16 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    api.post<{ accessToken: string; user: CurrentUser }>('/auth/refresh', {})
-      .then((res) => {
+    refreshSessionOnce()
+      .then((result) => {
         if (cancelled || sessionEstablished.current) return;
-        setAccessToken(res.data.accessToken);
-        setUser(res.data.user);
-      })
-      .catch(() => {
-        if (cancelled || sessionEstablished.current) return;
-        setAccessToken(null);
-        setUser(null);
+        setUser(result?.user ?? null);
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);

@@ -10,7 +10,12 @@ interface ApiResponse<T> {
 // cookie the browser sends to /api/auth, so no script can read or persist either.
 let accessToken: string | null = null;
 
-let refreshPromise: Promise<boolean> | null = null;
+export interface RefreshResult {
+  accessToken: string;
+  user: { id: string; email: string; name: string | null; isAdmin: boolean };
+}
+
+let refreshPromise: Promise<RefreshResult | null> | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -20,7 +25,7 @@ function getToken(): string | null {
   return accessToken;
 }
 
-async function refreshSession(): Promise<boolean> {
+async function refreshSession(): Promise<RefreshResult | null> {
   try {
     // Bare fetch: going through request() would recurse on the 401 that started this.
     const res = await fetch(`${API_BASE}/auth/refresh`, {
@@ -31,18 +36,18 @@ async function refreshSession(): Promise<boolean> {
     });
     if (!res.ok) throw new Error('Refresh failed');
 
-    const body = await res.json() as { data?: { accessToken?: string; user?: unknown } };
-    const token = body?.data?.accessToken;
-    if (!token) throw new Error('Malformed refresh response');
+    const body = await res.json() as { data?: RefreshResult };
+    const data = body?.data;
+    if (!data?.accessToken) throw new Error('Malformed refresh response');
 
-    accessToken = token;
-    return true;
+    accessToken = data.accessToken;
+    return data;
   } catch {
     accessToken = null;
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('auth:logout'));
     }
-    return false;
+    return null;
   }
 }
 
@@ -50,7 +55,7 @@ async function refreshSession(): Promise<boolean> {
  * Single-flight: the server revokes the presented refresh token, so a second
  * concurrent rotation would revoke the whole token family.
  */
-function refreshOnce(): Promise<boolean> {
+export function refreshSessionOnce(): Promise<RefreshResult | null> {
   if (!refreshPromise) {
     refreshPromise = refreshSession().finally(() => {
       refreshPromise = null;
@@ -99,7 +104,7 @@ async function request<T>(path: string, options?: RequestInit, retried = false):
       res.status === 401
       && body?.error?.code === 'TOKEN_EXPIRED'
       && !retried
-      && await refreshOnce()
+      && await refreshSessionOnce()
     ) {
       // Re-reads the rotated access token at the top of request().
       return request<T>(path, options, true);
