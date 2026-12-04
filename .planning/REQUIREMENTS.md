@@ -10,7 +10,7 @@
 
 ## Session hardening
 
-- [ ] **SEC-01**: Web refresh token lives in an httpOnly, SameSite cookie (not `localStorage`); access token stays short-lived.
+- [x] **SEC-01**: Web refresh token lives in an httpOnly, SameSite cookie (not `localStorage`); access token stays short-lived.
 - [ ] **SEC-02**: Comment, club and feed visibility rules are enforced server-side and covered by tests (audit W3, W4, W5).
 - [ ] **SEC-03**: Plan-sharing idempotency is enforced by a unique index, not check-then-insert (audit W6).
 

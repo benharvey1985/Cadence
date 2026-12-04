@@ -4,17 +4,18 @@ milestone: v1.2
 milestone_name: Hardening II
 current_phase: 14
 current_phase_name: session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
-status: planning
-stopped_at: Phase 13 complete, ready to plan Phase 14
-last_updated: "2026-12-04T08:43:57.095Z"
+current_plan: 2 of 6
+status: executing
+stopped_at: Completed 14-01-PLAN.md (cookie refresh surface)
+last_updated: "2026-12-04T09:55:59.609Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: dfc52725ac19baa155ad6056121357702960c65f
+state_head: 9fa55a0485a89065299f26a9ac8130231cad73a7
 progress:
-  total_phases: 1
+  total_phases: 2
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 10
+  completed_plans: 5
 ---
 
 # STATE: Cadence
@@ -40,10 +41,10 @@ progress:
 
 ## Current Position
 
+Current Plan: 2 of 6
 Phase: 14 — session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-04 — Phase 13 complete, transitioned to Phase 14
+Status: Ready to execute
+Last activity: 2026-12-04 — Phase 14 Plan 01 complete
 
 ## Performance Metrics
 
@@ -82,6 +83,7 @@ Last activity: 2026-12-04 — Phase 13 complete, transitioned to Phase 14
 | Phase 13 P02 | 3min | 3 tasks | 5 files |
 | Phase 13 P03 | 5min | 3 tasks | 4 files |
 | Phase 13 P04 | 8min | 3 tasks | 9 files |
+| Phase 14 P01 | 4 | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -131,8 +133,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T08:35:35.524Z
-**Stopped at:** Phase 13 complete, ready to plan Phase 14
+**Last session:** 2026-12-04T09:55:59.577Z
+**Stopped at:** Completed 14-01-PLAN.md (cookie refresh surface)
 **Resume file:** None
 
 ### Current Focus
@@ -186,6 +188,11 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 13]: plan_weeks/plan_workouts are scoped by nested inArray subqueries rooted at plans.user_id; no LIMIT on pull
 - [Phase 13]: Schedule edits record a plan_revisions action of 'repeat' (stage unchanged) to satisfy the table CHECK
 - [Phase 13]: Cascade-dependent write sites enumerate child ids and tombstone them inside the same transaction before deleting
+- [Phase 14]: Refresh credential is an httpOnly SameSite=Lax cookie scoped to /api/auth; set and clear share one options builder so Path/flags cannot diverge
+- [Phase 14]: Refresh response keys on presentation: body token returns the rotated pair for mobile, cookie token returns access+user only so XSS cannot read a 7-day credential
+- [Phase 14]: SameSite plus a Sec-Fetch-Site/Origin gate on /refresh and /logout protects the cookie endpoints without a CSRF token or CORS credentials change
+- [Phase 14]: /auth/refresh is no longer IP-rate-limited (web bootstrap); login/register keep the limiter
+- [Phase 14]: COOKIE_SECURE overrides the Secure flag; default is NODE_ENV === production, with a documented plain-HTTP LAN escape hatch
 
 ## Operator Next Steps
 
