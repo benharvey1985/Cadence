@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="100%" role="img" aria-labelledby="howTitle howDesc">
+  <title id="howTitle">How Cadence decides your next training stage</title>
+  <desc id="howDesc">Three steps: check in after each session with outcome, actual minutes, RPE, soreness and pain or illness flags; evaluate the last three sessions in a fixed priority order from medical red flag through injury or illness lock, missing data, red fatigue, amber, to green progression; then advance one stage, hold, or lock. You approve every schedule change and see the reasoning first.</desc>
+
+  <rect width="1200" height="380" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+
+    <!-- step 1 -->
+    <rect x="56" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
+    <text x="71" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">1</text>
+    <text x="100" y="78" font-size="25" font-weight="700" fill="#111827">Check in</text>
+
+    <text x="56" y="126" font-size="21" fill="#4b5563">Outcome: done or partial</text>
+    <text x="56" y="158" font-size="21" fill="#4b5563">Actual minutes</text>
+    <text x="56" y="190" font-size="21" fill="#4b5563">RPE 1–10 · soreness 0–10</text>
+    <text x="56" y="222" font-size="21" fill="#4b5563">Pain and illness flags</text>
+
+    <!-- arrow -->
+    <line x1="348" y1="190" x2="390" y2="190" stroke="#d1d5db" stroke-width="1.5"/>
+    <polyline points="382,184 390,190 382,196" fill="none" stroke="#d1d5db" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- step 2 -->
+    <rect x="400" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
+    <text x="415" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">2</text>
+    <text x="444" y="78" font-size="25" font-weight="700" fill="#111827">Evaluate three sessions</text>
+
+    <text x="400" y="112" font-size="16" letter-spacing="0.6" fill="#9ca3af">CHECKED IN THIS ORDER</text>
+
+    <circle cx="405" cy="137" r="4" fill="#b91c1c"/>
+    <text x="420" y="143" font-size="20" fill="#4b5563">Medical red flag</text>
+
+    <circle cx="405" cy="165" r="4" fill="#b91c1c"/>
+    <text x="420" y="171" font-size="20" fill="#4b5563">Injury or illness lock</text>
+
+    <circle cx="405" cy="193" r="4" fill="#9ca3af"/>
+    <text x="420" y="199" font-size="20" fill="#4b5563">Missing session or check-in</text>
+
+    <circle cx="405" cy="221" r="4" fill="#b91c1c"/>
+    <text x="420" y="227" font-size="20" fill="#4b5563">Red fatigue</text>
+
+    <circle cx="405" cy="249" r="4" fill="#d97706"/>
+    <text x="420" y="255" font-size="20" fill="#4b5563">Amber response</text>
+
+    <circle cx="405" cy="277" r="4" fill="#15803d"/>
+    <text x="420" y="283" font-size="20" fill="#4b5563">Green progression</text>
+
+    <!-- arrow -->
+    <line x1="768" y1="190" x2="810" y2="190" stroke="#d1d5db" stroke-width="1.5"/>
+    <polyline points="802,184 810,190 802,196" fill="none" stroke="#d1d5db" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- step 3 -->
+    <rect x="820" y="56" width="30" height="30" rx="8" fill="#dbeafe"/>
+    <text x="835" y="77" text-anchor="middle" font-size="16" font-weight="700" fill="#1d4ed8">3</text>
+    <text x="864" y="78" font-size="25" font-weight="700" fill="#111827">Decide</text>
+
+    <rect x="820" y="112" width="300" height="40" rx="8" fill="#dcfce7"/>
+    <text x="836" y="138" font-size="21" font-weight="600" fill="#15803d">Advance one stage</text>
+
+    <rect x="820" y="164" width="300" height="40" rx="8" fill="#fef3c7"/>
+    <text x="836" y="190" font-size="21" font-weight="600" fill="#92400e">Hold the current stage</text>
+
+    <rect x="820" y="216" width="300" height="40" rx="8" fill="#fef2f2"/>
+    <text x="836" y="242" font-size="21" font-weight="600" fill="#b91c1c">Lock until cleared</text>
+
+    <!-- footer -->
+    <line x1="56" y1="300" x2="1144" y2="300" stroke="#e5e7eb"/>
+    <text x="56" y="340" font-size="22" fill="#374151">You approve every schedule change — and see the reasoning first.</text>
+  </g>
+</svg>

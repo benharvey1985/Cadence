@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="100%" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">Cadence — self-hosted running training that adapts to how your sessions actually went</title>
+  <desc id="heroDesc">Cadence wordmark with the tagline "Training that adapts to how your sessions actually went", an abstracted seven-day week strip with three completed run/walk sessions and four rest days, a stage counter reading Stage 2 of 9, a green No Safety Lock chip, and the note that the stage holds until three green sessions prove it.</desc>
+
+  <rect width="1200" height="420" fill="#ffffff"/>
+
+  <!-- left: identity -->
+  <text x="60" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="600" letter-spacing="1.8" fill="#6b7280">OPEN SOURCE · SELF-HOSTED RUNNING TRAINING</text>
+
+  <text x="60" y="170" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="100" font-weight="700" letter-spacing="-2.5" fill="#111827">Cadence</text>
+
+  <text x="60" y="230" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="27" font-weight="500" fill="#111827">Training that adapts to how your</text>
+  <text x="60" y="264" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="27" font-weight="500" fill="#111827">sessions actually went.</text>
+
+  <text x="60" y="302" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="21" fill="#6b7280">No subscription, no ads, no tracking.</text>
+
+  <rect x="60" y="330" width="138" height="34" rx="17" fill="#f3f4f6"/>
+  <text x="129" y="352" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="500" fill="#374151">MIT licensed</text>
+
+  <rect x="210" y="330" width="176" height="34" rx="17" fill="#f3f4f6"/>
+  <text x="298" y="352" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="500" fill="#374151">Docker Compose</text>
+
+  <!-- right: week strip -->
+  <text x="656" y="106" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="17" font-weight="700" letter-spacing="1.4" fill="#374151">STAGE 2 OF 9</text>
+
+  <rect x="812" y="84" width="172" height="28" rx="14" fill="#dcfce7"/>
+  <text x="898" y="103" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" letter-spacing="0.9" fill="#15803d">NO SAFETY LOCK</text>
+
+  <!-- day cards -->
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <!-- SUN -->
+    <rect x="656" y="126" width="56" height="158" rx="12" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="684" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">SUN</text>
+    <text x="684" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">22</text>
+    <line x1="666" y1="196" x2="702" y2="196" stroke="#e5e7eb"/>
+    <text x="684" y="242" text-anchor="middle" font-size="16" letter-spacing="0.5" fill="#9ca3af">REST</text>
+
+    <!-- MON -->
+    <rect x="724" y="126" width="56" height="158" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
+    <text x="752" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">MON</text>
+    <text x="752" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">23</text>
+    <line x1="734" y1="196" x2="770" y2="196" stroke="#e5e7eb"/>
+    <rect x="732" y="204" width="40" height="52" rx="8" fill="#dcfce7"/>
+    <polyline points="744,222 750,228 760,216" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="752" y="248" text-anchor="middle" font-size="17" font-weight="600" fill="#15803d">28′</text>
+
+    <!-- TUE -->
+    <rect x="792" y="126" width="56" height="158" rx="12" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="820" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">TUE</text>
+    <text x="820" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">24</text>
+    <line x1="802" y1="196" x2="838" y2="196" stroke="#e5e7eb"/>
+    <text x="820" y="242" text-anchor="middle" font-size="16" letter-spacing="0.5" fill="#9ca3af">REST</text>
+
+    <!-- WED -->
+    <rect x="860" y="126" width="56" height="158" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
+    <text x="888" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">WED</text>
+    <text x="888" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">25</text>
+    <line x1="870" y1="196" x2="906" y2="196" stroke="#e5e7eb"/>
+    <rect x="868" y="204" width="40" height="52" rx="8" fill="#dcfce7"/>
+    <polyline points="880,222 886,228 896,216" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="888" y="248" text-anchor="middle" font-size="17" font-weight="600" fill="#15803d">28′</text>
+
+    <!-- THU -->
+    <rect x="928" y="126" width="56" height="158" rx="12" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="956" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">THU</text>
+    <text x="956" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">26</text>
+    <line x1="938" y1="196" x2="974" y2="196" stroke="#e5e7eb"/>
+    <text x="956" y="242" text-anchor="middle" font-size="16" letter-spacing="0.5" fill="#9ca3af">REST</text>
+
+    <!-- FRI -->
+    <rect x="996" y="126" width="56" height="158" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
+    <text x="1024" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">FRI</text>
+    <text x="1024" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">27</text>
+    <line x1="1006" y1="196" x2="1042" y2="196" stroke="#e5e7eb"/>
+    <rect x="1004" y="204" width="40" height="52" rx="8" fill="#dcfce7"/>
+    <polyline points="1016,222 1022,228 1032,216" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1024" y="248" text-anchor="middle" font-size="17" font-weight="600" fill="#15803d">28′</text>
+
+    <!-- SAT -->
+    <rect x="1064" y="126" width="56" height="158" rx="12" fill="#f9fafb" stroke="#e5e7eb"/>
+    <text x="1092" y="152" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="0.6" fill="#6b7280">SAT</text>
+    <text x="1092" y="180" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">28</text>
+    <line x1="1074" y1="196" x2="1110" y2="196" stroke="#e5e7eb"/>
+    <text x="1092" y="242" text-anchor="middle" font-size="16" letter-spacing="0.5" fill="#9ca3af">REST</text>
+  </g>
+
+  <!-- hold note -->
+  <rect x="656" y="316" width="3" height="22" rx="1.5" fill="#2563eb"/>
+  <text x="672" y="333" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="19" fill="#4b5563">Hold until three green sessions prove the stage.</text>
+</svg>
