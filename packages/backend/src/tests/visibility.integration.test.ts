@@ -17,6 +17,7 @@ import { runMigrations } from '../db/migrate';
 import { defaultMigrationsFolder } from '../db/migration-files';
 import { CommentService } from '../services/comment.service';
 import { ClubService } from '../services/club.service';
+import { FeedService } from '../services/feed.service';
 
 const describeDatabase = process.env.RUN_DB_TESTS === '1' ? describe : describe.skip;
 
@@ -267,6 +268,36 @@ describeDatabase('SEC-02 visibility matrix', () => {
       const clubMateRow = rows.find((row) => row.userId === clubMate.id);
       expect(Number(clubMateRow?.totalDistance)).toBe(3);
       expect(Number(clubMateRow?.runCount)).toBe(1);
+    });
+  });
+
+  describe('feed', () => {
+    it('shows a club-only entry to a member of that entry club', async () => {
+      const feed = await FeedService.getFeed(clubMate.id);
+      expect(feed.entries.some((entry) => entry.workoutLogId === clubOnlyLogId)).toBe(true);
+    });
+
+    it('hides a club-only entry from a member of another club', async () => {
+      const feed = await FeedService.getFeed(otherClubMember.id);
+      expect(feed.entries.some((entry) => entry.workoutLogId === clubOnlyLogId)).toBe(false);
+    });
+
+    it('never shows a private entry', async () => {
+      for (const viewer of [friend, stranger, clubMate, otherClubMember]) {
+        const feed = await FeedService.getFeed(viewer.id);
+        expect(feed.entries.some((entry) => entry.workoutLogId === privateLogId)).toBe(false);
+      }
+    });
+
+    it('shows a public entry to a friend and a club mate but not a stranger', async () => {
+      const friendFeed = await FeedService.getFeed(friend.id);
+      expect(friendFeed.entries.some((entry) => entry.workoutLogId === publicLogId)).toBe(true);
+
+      const clubMateFeed = await FeedService.getFeed(clubMate.id);
+      expect(clubMateFeed.entries.some((entry) => entry.workoutLogId === publicLogId)).toBe(true);
+
+      const strangerFeed = await FeedService.getFeed(stranger.id);
+      expect(strangerFeed.entries.some((entry) => entry.workoutLogId === publicLogId)).toBe(false);
     });
   });
 });

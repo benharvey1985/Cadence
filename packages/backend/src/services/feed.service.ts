@@ -1,4 +1,4 @@
-import { eq, and, or, inArray, desc, sql } from 'drizzle-orm';
+import { eq, and, or, inArray, desc, sql, isNotNull, ne } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
 import { activityEntries } from '../db/schema/activity-entries';
@@ -39,35 +39,34 @@ export class FeedService {
       clubMemberIds = cm.map((r) => r.userId).filter((id) => id !== userId);
     }
 
-    // Union of friends and club members
+    // Union of friends and club members: the audience for public entries.
     const visibleUserIds = [...new Set([...friendIds, ...clubMemberIds])];
 
-    if (visibleUserIds.length === 0) {
-      return { entries: [], nextCursor: null };
+    // Two predicates: public entries from friends/club mates, and club-only
+    // entries scoped by the entry's own club. Private rows never match.
+    const conditions = [];
+    if (visibleUserIds.length > 0) {
+      conditions.push(
+        and(
+          eq(activityEntries.privacy, 'public'),
+          inArray(activityEntries.userId, visibleUserIds),
+        ),
+      );
+    }
+    if (clubIds.length > 0) {
+      conditions.push(
+        and(
+          eq(activityEntries.privacy, 'club-only'),
+          isNotNull(activityEntries.clubId),
+          inArray(activityEntries.clubId, clubIds),
+          // Preserve current feed behaviour: skip the viewer's own entries.
+          ne(activityEntries.userId, userId),
+        ),
+      );
     }
 
-    // Privacy: public entries from anyone visible, plus club-only from club members
-    const conditions = [];
-    for (const vid of visibleUserIds) {
-      const isClubMember = clubMemberIds.includes(vid);
-      if (isClubMember) {
-        conditions.push(
-          and(
-            eq(activityEntries.userId, vid),
-            or(
-              eq(activityEntries.privacy, 'public'),
-              eq(activityEntries.privacy, 'club-only'),
-            ),
-          ),
-        );
-      } else {
-        conditions.push(
-          and(
-            eq(activityEntries.userId, vid),
-            eq(activityEntries.privacy, 'public'),
-          ),
-        );
-      }
+    if (conditions.length === 0) {
+      return { entries: [], nextCursor: null };
     }
 
     const whereClause = cursor

@@ -763,6 +763,13 @@ Unfriend or cancel a friend request.
 
 Get the activity feed for the authenticated user (friends' recent workouts).
 
+Visibility rules:
+- `public` entries from the viewer's friends and from members of the viewer's clubs.
+- `club-only` entries whose `club_id` is one of the viewer's clubs.
+- `private` entries are never returned.
+
+`club-only` visibility is decided by the entry's own `club_id`, not by any shared club membership.
+
 Query parameters:
 - `cursor` (optional) — Opaque cursor for pagination.
 - `limit` (optional) — Number of items to return.
