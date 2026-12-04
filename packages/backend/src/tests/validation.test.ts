@@ -1,12 +1,40 @@
 import { describe, it, expect } from 'vitest';
 import {
   registerSchema,
+  createPlanSchema,
   loginSchema,
   refreshSchema,
   logoutSchema,
 } from '../config/schemas';
 
 describe('Validation Schemas', () => {
+  describe('createPlanSchema scheduling fields', () => {
+    const legacyPayload = {
+      templateId: '550e8400-e29b-41d4-a716-446655440000',
+      raceDate: '2026-04-01',
+      daysPerWeek: 3,
+      durationWeeks: 12,
+    };
+
+    it('keeps legacy clients valid without startDate/timeZone', () => {
+      expect(createPlanSchema.safeParse(legacyPayload).success).toBe(true);
+    });
+
+    it('preserves optional beginner startDate and UTC timeZone', () => {
+      const result = createPlanSchema.parse({
+        ...legacyPayload,
+        startDate: '2026-01-04',
+        timeZone: 'UTC',
+      });
+      expect(result).toMatchObject({ startDate: '2026-01-04', timeZone: 'UTC' });
+    });
+
+    it('rejects invalid startDate and non-UTC timeZone', () => {
+      expect(createPlanSchema.safeParse({ ...legacyPayload, startDate: '2026-02-30' }).success).toBe(false);
+      expect(createPlanSchema.safeParse({ ...legacyPayload, timeZone: 'America/New_York' }).success).toBe(false);
+    });
+  });
+
   // --- Register Schema ---
   describe('registerSchema', () => {
     it('accepts valid email and password', () => {
@@ -98,7 +126,7 @@ describe('Validation Schemas', () => {
     });
   });
 
-  // --- Refresh Schema (refreshToken is optional — may come from httpOnly cookie) ---
+  // --- Refresh Schema ---
   describe('refreshSchema', () => {
     it('accepts valid refresh token', () => {
       const result = refreshSchema.safeParse({
@@ -107,20 +135,20 @@ describe('Validation Schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('accepts empty refresh token (optional, may come from cookie)', () => {
+    it('rejects empty refresh token', () => {
       const result = refreshSchema.safeParse({
         refreshToken: '',
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
 
-    it('accepts missing refresh token (optional, may come from cookie)', () => {
+    it('rejects missing refresh token', () => {
       const result = refreshSchema.safeParse({});
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
   });
 
-  // --- Logout Schema (refreshToken is optional — may come from httpOnly cookie) ---
+  // --- Logout Schema ---
   describe('logoutSchema', () => {
     it('accepts valid refresh token', () => {
       const result = logoutSchema.safeParse({
@@ -129,11 +157,11 @@ describe('Validation Schemas', () => {
       expect(result.success).toBe(true);
     });
 
-    it('accepts empty refresh token (optional, may come from cookie)', () => {
+    it('rejects empty refresh token', () => {
       const result = logoutSchema.safeParse({
         refreshToken: '',
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
   });
 });

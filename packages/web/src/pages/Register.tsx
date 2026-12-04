@@ -83,8 +83,8 @@ const styles: Record<string, React.CSSProperties> = {
 };
 
 export default function Register() {
-  const { register } = useAuth();
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -103,8 +103,8 @@ export default function Register() {
 
     setLoading(true);
     try {
-      await register(email, password, name || undefined);
-      navigate('/dashboard', { replace: true });
+      await register({ email, password, name: name || undefined });
+      navigate('/plans', { replace: true });
     } catch (err: unknown) {
       const apiError = err as { message?: string } | null;
       setError(apiError?.message || 'Registration failed');

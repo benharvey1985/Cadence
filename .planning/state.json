@@ -1,0 +1,83 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.1 — Hardening & Depth",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Backend Foundation + Auth",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Training Plan Engine",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Workout Logging + Dashboard",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Mobile Shell",
+      "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "Offline Sync",
+      "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "Social Features",
+      "status": "complete"
+    },
+    {
+      "number": "7",
+      "name": "Admin + Polish",
+      "status": "complete"
+    },
+    {
+      "number": "8",
+      "name": "Test & CI Foundation",
+      "status": "complete"
+    },
+    {
+      "number": "9",
+      "name": "Plan Engine v2",
+      "status": "complete"
+    },
+    {
+      "number": "10",
+      "name": "Runner Depth",
+      "status": "complete"
+    },
+    {
+      "number": "10.1",
+      "name": "Runner Depth Gap Closure",
+      "status": "complete"
+    },
+    {
+      "number": "11",
+      "name": "Deployment Hardening",
+      "status": "complete"
+    },
+    {
+      "number": "12",
+      "name": "Ops & Observability",
+      "status": "complete"
+    },
+    {
+      "number": "12.1",
+      "name": "v1.1 Blocker Fixes",
+      "status": "in_progress"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
+  },
+  "updated_at": "2026-12-04T00:23:39.398Z"
+}

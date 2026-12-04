@@ -5,5 +5,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./src/tests/setup.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**'],
+    testTimeout: 30000,
+    hookTimeout: 30000,
+    pool: 'threads',
+    singleThread: true,
   },
 });

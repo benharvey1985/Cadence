@@ -4,7 +4,8 @@
 
 ## Milestones
 
-- ✅ **v1.0 MVP** — Phases 1-7 (shipped 2026-07-18)
+- ✅ **v1.0 MVP** — Phases 1-7 (shipped 2026-07-18) — [archive](.planning/milestones/1.0-ROADMAP.md)
+- ✅ **v1.1 Hardening & Depth** — Phases 8-12.1 (shipped 2026-12-04) — [archive](.planning/milestones/v1.1-ROADMAP.md)
 
 ## Phases
 
@@ -21,7 +22,25 @@
 
 </details>
 
+<details>
+<summary>✅ v1.1 Hardening & Depth (Phases 8-12.1) — SHIPPED 2026-12-04</summary>
+
+- [x] Phase 8: Test & CI Foundation (3/3 plans) — completed 2026-12-01
+- [x] Phase 9: Plan Engine v2 (6/6 plans) — completed 2026-12-01
+- [x] Phase 10: Runner Depth (5/5 plans) — completed 2026-12-02
+- [x] Phase 10.1: Runner Depth Gap Closure (1/1 plan) — completed 2026-12-03
+- [x] Phase 11: Deployment Hardening (4/4 plans) — completed 2026-12-03
+- [x] Phase 12: Ops & Observability (7/7 plans) — completed 2026-12-03
+- [x] Phase 12.1: v1.1 Blocker Fixes (1/1 plan) — completed 2026-12-04
+
+Full phase detail: [v1.1 roadmap archive](.planning/milestones/v1.1-ROADMAP.md)
+
+</details>
+
 ## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -32,7 +51,14 @@
 | 5 — Offline Sync | v1.0 | 1/1 | Complete | 2026-07-18 |
 | 6 — Social Features | v1.0 | 2/2 | Complete | 2026-07-18 |
 | 7 — Admin + Polish | v1.0 | 1/1 | Complete | 2026-07-18 |
+| 8 — Test & CI Foundation | v1.1 | 3/3 | Complete | 2026-12-01 |
+| 9 — Plan Engine v2 | v1.1 | 6/6 | Complete | 2026-12-01 |
+| 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
+| 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
+| 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
+| 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
+| 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | Complete | 2026-12-04 |
 
 ---
 
-*Roadmap updated: 2026-07-18 after v1.0 milestone*
+*Roadmap updated: 2026-12-04 — v1.1 shipped (7 phases, 27 plans)*

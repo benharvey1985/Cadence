@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api, extractErrorMessage } from '../api/client';
+import { api } from '../api/client';
 
 interface WorkoutInfo {
   id: string;
@@ -245,7 +245,10 @@ export default function Feed() {
       }
       setNextCursor((response.meta?.nextCursor as string) ?? null);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load feed');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to load feed';
       setError(msg);
     } finally {
       setLoading(false);
@@ -288,7 +291,10 @@ export default function Feed() {
       setCommentInputs((prev) => ({ ...prev, [workoutLogId]: '' }));
       fetchComments(workoutLogId);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to post comment');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to post comment';
       alert(msg);
     }
   }, [commentInputs, fetchComments]);
@@ -332,7 +338,7 @@ export default function Feed() {
                     </span>
                     <span style={statStyle}>
                       <span style={statLabelStyle}>Duration: </span>
-                      {formatDuration(entry.workout.durationMinutes)}
+                      {formatDuration(entry.workout.durationMinutes ?? 0)}
                     </span>
                     {entry.workout.perceivedEffort && (
                       <span style={statStyle}>

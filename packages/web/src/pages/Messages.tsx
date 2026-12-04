@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, extractErrorMessage } from '../api/client';
+import { api } from '../api/client';
 
 interface UserInfo {
   id: string;
@@ -134,7 +134,10 @@ export default function Messages() {
       const response = await api.get<Conversation[]>('/messages/conversations');
       setConversations(response.data);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load conversations');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to load conversations';
       setError(msg);
     } finally {
       setLoading(false);

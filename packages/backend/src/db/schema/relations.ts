@@ -3,7 +3,9 @@ import { planTemplates } from './plan-templates';
 import { plans } from './plans';
 import { planWeeks } from './plan-weeks';
 import { planWorkouts } from './plan-workouts';
+import { planRevisions } from './plan-revisions';
 import { workoutLogs } from './workout-logs';
+import { planSafetyLocks } from './plan-safety-locks';
 import { users } from './users';
 import { clubs } from './clubs';
 import { clubMembers } from './club-members';
@@ -11,6 +13,7 @@ import { friendships } from './friendships';
 import { activityEntries } from './activity-entries';
 import { workoutComments } from './workout-comments';
 import { messages } from './messages';
+import { milestoneCelebrations } from './milestone-celebrations';
 
 export const plansRelations = relations(plans, ({ one, many }) => ({
   template: one(planTemplates, {
@@ -18,6 +21,8 @@ export const plansRelations = relations(plans, ({ one, many }) => ({
     references: [planTemplates.id],
   }),
   weeks: many(planWeeks),
+  safetyLocks: many(planSafetyLocks),
+  revisions: many(planRevisions),
 }));
 
 export const planWeeksRelations = relations(planWeeks, ({ one, many }) => ({
@@ -49,6 +54,22 @@ export const workoutLogsRelations = relations(workoutLogs, ({ one, many }) => ({
   activityEntry: one(activityEntries, {
     fields: [workoutLogs.id],
     references: [activityEntries.workoutLogId],
+  }),
+  safetyLocks: many(planSafetyLocks),
+}));
+
+export const planSafetyLocksRelations = relations(planSafetyLocks, ({ one }) => ({
+  plan: one(plans, {
+    fields: [planSafetyLocks.planId],
+    references: [plans.id],
+  }),
+  sourceLog: one(workoutLogs, {
+    fields: [planSafetyLocks.sourceLogId],
+    references: [workoutLogs.id],
+  }),
+  clearedByUser: one(users, {
+    fields: [planSafetyLocks.clearedByUserId],
+    references: [users.id],
   }),
 }));
 
@@ -112,6 +133,17 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
   receiver: one(users, {
     fields: [messages.receiverId],
+    references: [users.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  milestoneCelebrations: many(milestoneCelebrations),
+}));
+
+export const milestoneCelebrationsRelations = relations(milestoneCelebrations, ({ one }) => ({
+  user: one(users, {
+    fields: [milestoneCelebrations.userId],
     references: [users.id],
   }),
 }));

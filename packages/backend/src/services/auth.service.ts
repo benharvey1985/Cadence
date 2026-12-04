@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db } from '../db';
 import { users } from '../db/schema/users';
@@ -28,7 +28,9 @@ interface AuthResult {
 
 export class AuthService {
   static async register(input: RegisterInput): Promise<AuthResult> {
-    const existing = await db.select().from(users).where(eq(users.email, input.email)).limit(1);
+    const email = input.email.trim().toLowerCase();
+    const existing = await db.select().from(users)
+      .where(sql`lower(${users.email}) = ${email}`).limit(1);
     if (existing.length > 0) {
       throw new AppError(409, 'EMAIL_EXISTS', 'A user with this email already exists');
     }
@@ -40,7 +42,7 @@ export class AuthService {
     const isAdmin = existingUsers.length === 0;
 
     const [user] = await db.insert(users).values({
-      email: input.email,
+      email,
       passwordHash,
       name: input.name ?? null,
       isAdmin,
@@ -51,7 +53,8 @@ export class AuthService {
   }
 
   static async login(input: LoginInput): Promise<AuthResult> {
-    const [user] = await db.select().from(users).where(eq(users.email, input.email)).limit(1);
+    const [user] = await db.select().from(users)
+      .where(sql`lower(${users.email}) = ${input.email.trim().toLowerCase()}`).limit(1);
     if (!user) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
     }
@@ -129,7 +132,6 @@ export class AuthService {
     const accessToken = await signAccessToken({
       sub: user.id,
       email: user.email,
-      name: user.name,
       isAdmin: user.isAdmin,
     });
 

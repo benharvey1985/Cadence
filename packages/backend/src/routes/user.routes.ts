@@ -9,7 +9,7 @@ const router = Router();
 router.use(authenticate, adminAuth);
 
 router.get('/', UserController.list);
-router.put('/:id/toggle-active', UserController.toggleActive);
+router.put('/:id/disable', UserController.toggleActive);
 router.delete('/:id', UserController.delete);
 
 export default router;

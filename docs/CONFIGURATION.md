@@ -5,7 +5,7 @@ Cadence is configured primarily through environment variables. A validation laye
 
 ## Environment Variables
 
-All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template.
+All environment variables are read from the process environment at startup. A `.env` file in the project root is loaded automatically via `dotenv`. See `.env.example` for a template — its `DB_PASSWORD` and `JWT_SECRET` are intentionally empty, so generate them before the first start (`openssl rand -hex 24` for the database password, `openssl rand -hex 64` for the JWT secret).
 
 ### Backend environment variables
 
@@ -20,7 +20,8 @@ All environment variables are read from the process environment at startup. A `.
 | `JWT_REFRESH_EXPIRES_IN` | No | `7d` | Refresh token lifetime. Uses the same duration format. |
 | `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
-| `LOG_DIR` | No | `.` (current directory) | Directory where the log viewer reads `cadence.log`. Only used by the admin log viewer feature; does not affect pino output destination. |
+| `LOG_DIR` | No | `/var/log/cadence` | Absolute directory for the rotating `cadence.log` sink and the admin log viewer. In production pino writes here as well as to stdout, and `GET /api/admin/logs` reads `cadence.log` from it. A relative or empty value fails startup validation. The image creates the default path and gives it UID 1001 ownership; Docker Compose mounts the `cadence_logs` volume at this path. |
+| `BACKUP_DIR` | No | `/var/backups/cadence` | Absolute directory path where admin `pg_dump` backups are written. Must be writable by UID 1001 inside the container. A relative or empty value fails startup validation. Docker Compose mounts the `cadence_backups` named volume at this path. |
 
 ### Web environment variables
 
@@ -49,6 +50,8 @@ The application does not use a standalone configuration file. All configuration 
 - `JWT_ACCESS_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN`: validated as strings
 - `LOG_LEVEL`: validated as a strict enum (`fatal`, `error`, `warn`, `info`, `debug`, `trace`)
 - `CORS_ORIGIN`: validated as a string
+- `BACKUP_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/backups/cadence`
+- `LOG_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/log/cadence`
 
 On validation failure, the application prints field-level errors to stderr and exits with code 1.
 
@@ -58,11 +61,11 @@ Request/response validation schemas for API endpoints are defined in `packages/b
 
 ### docker-compose.yml
 
-The project includes a `docker-compose.yml` at the project root for local development and self-hosted deployment. It defines three services:
+The project includes a `docker-compose.yml` at the project root for local development and self-hosted deployment. It defines two default services (`db` and `backend`) plus a development-only `web` service gated behind `profiles: [dev]`:
 
 **`db`** — PostgreSQL 17 Alpine:
 - Image: `postgres:17-alpine`
-- Port: `5432` (host mapped to container)
+- Port: host loopback `127.0.0.1:5432` mapped to container `5432` (the backend uses the Compose network, so the host mapping is only for local inspection)
 - Volume: `postgres_data` mounted at `/var/lib/postgresql/data`
 - Health check: `pg_isready` against the configured database
 - User/database configured via `DB_USER`, `DB_PASSWORD`, `DB_NAME` environment variables
@@ -71,24 +74,30 @@ The project includes a `docker-compose.yml` at the project root for local develo
 **`backend`** — Node.js application:
 - Builds from the project `Dockerfile`
 - Port: `3000` (configurable via `PORT` environment variable)
-- Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`
+- Forwards these environment variables into the container: `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET`, `LOG_LEVEL`, `PORT`, `HOST`, `BACKUP_DIR`, `LOG_DIR`
+- Mounts the `cadence_backups` named volume at `${BACKUP_DIR:-/var/backups/cadence}` and the `cadence_logs` named volume at `${LOG_DIR:-/var/log/cadence}`
 - Depends on the `db` service with a health check condition
+- Inherits the image `HEALTHCHECK`; Compose does not define a second one
 
 **`web`** — Vite development server:
+- Declared with `profiles: [dev]`; it is not part of a plain `docker compose up`
 - Builds from `Dockerfile.web`
 - Port: `5173` (configurable via `WEB_PORT` environment variable)
 - Sets `VITE_API_PROXY_TARGET` to `http://backend:3000` so the Vite dev server proxies API calls to the backend container
 - Depends on the `backend` service
 - Runs in `development` mode with hot-reload
 
+Start it with `docker compose --profile dev up -d web`. Production serves the SPA from the backend image and needs no web service.
+
 ### Dockerfile
 
-The production `Dockerfile` at the project root uses a three-stage build:
-1. **deps** — Install all dependencies with `npm ci`
-2. **builder** — Compile TypeScript with `tsc`
-3. **runner** — Copy only production artifacts and install production dependencies only
+The production `Dockerfile` at the project root uses a four-stage build:
+1. **deps** — Install all workspace dependencies with `npm ci`
+2. **builder** — Compile the backend with `tsc` and build the web SPA with `tsc -b && vite build`
+3. **prod-deps** — Re-install production dependencies in a backend-only context so the runtime `node_modules` contains no web, Vite, or TypeScript packages
+4. **runner** — Copy the backend `dist`, `packages/web/dist`, and backend-only `node_modules`; install `postgresql-client` for `pg_dump`; create `/var/backups/cadence`
 
-Runs as a non-root `cadence` user. Health check pings `http://localhost:3000/api/health`.
+Runs as a non-root `cadence` user (UID 1001). The health check pings `/api/health` on the port from `process.env.PORT`.
 
 ### Dockerfile.web
 
@@ -110,11 +119,13 @@ const pool = new Pool({
   connectionString: env.DATABASE_URL,
   max: 20,
   idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
 });
 ```
 
 - **Pool size**: Maximum 20 concurrent connections.
 - **Idle timeout**: Idle connections are closed after 30 seconds.
+- **Connection timeout**: Acquiring a connection fails after 5 seconds, so a hung or blackholed database makes `/api/health` return 503 instead of hanging.
 - **Connection string format**: `postgres://user:password@host:5432/dbname`
 
 ### SSL
@@ -192,8 +203,22 @@ Configured via `LOG_LEVEL`. The valid levels in increasing severity order are:
 
 ### Output
 
-- **Production**: Logs are written as newline-delimited JSON to stdout. This is the default pino output and is compatible with log aggregation systems (e.g., Loki, Datadog, Papertrail).
-- **Development**: When `NODE_ENV` is `development`, pino automatically uses `pino-pretty` with colorized output for human-readable log lines in the terminal.
+- **Production**: Logs are newline-delimited JSON, written to **both** stdout and
+  `LOG_DIR/cadence.log` (default `/var/log/cadence`) via a pino multistream. The
+  stdout copy is compatible with log aggregation systems (e.g., Loki, Datadog,
+  Papertrail); the file copy feeds the admin log viewer.
+- **Development**: When `NODE_ENV` is `development`, pino uses `pino-pretty` with
+  colorized output for human-readable log lines in the terminal and does not write
+  the file.
+- If `LOG_DIR` is not writable, the process emits one warning to stdout and
+  continues stdout-only rather than crashing at import time.
+
+### File rotation
+
+`cadence.log` rotates at ~10 MB. The active file is renamed to `cadence.log.1`
+and a new `cadence.log` is started; one previous file is kept, older entries are
+not retained. The rotating sink counts bytes and rotates on a newline boundary, so
+a JSON line is never split across files.
 
 ### HTTP request logging
 
@@ -201,30 +226,44 @@ The `pino-http` middleware logs every HTTP request with method, URL, status code
 
 ### Admin log viewer
 
-The admin log viewer at `GET /api/admin/logs` reads a file named `cadence.log` from the directory specified by the `LOG_DIR` environment variable (defaults to the current working directory). This feature is independent of pino's stdout output and is intended for setups where logs are also written to a file.
+The admin log viewer at `GET /api/admin/logs` reads `cadence.log` from the
+directory named by `LOG_DIR` (default `/var/log/cadence`). It reads the same file
+pino writes in production, so no separate file-output configuration is required.
 
-<!-- VERIFY: LOG_DIR default value is the current working directory of the Node.js process, which may vary by deployment. -->
+Because the writer keeps only one previous file, the viewer cannot show entries
+that have already rotated into `cadence.log.1`. Read them from the container when
+needed:
+
+```bash
+docker compose exec backend sh -c 'cat "$LOG_DIR/cadence.log.1"'
+```
 
 ## Backup Configuration
 
 ### Backup directory
 
-Backups are written to `/var/backups/cadence/` on the server filesystem. This path is hardcoded in `packages/backend/src/services/admin.service.ts`.
+Backups are written to the directory named by `BACKUP_DIR` (default `/var/backups/cadence`), read from the validated env schema and used in `packages/backend/src/services/admin.service.ts`.
 
-<!-- VERIFY: /var/backups/cadence/ must exist and be writable by the application process for backups to work. -->
+- The image creates the default path and gives it UID 1001 ownership; a fresh `cadence_backups` named volume inherits that ownership.
+- Docker Compose mounts the named volume at `${BACKUP_DIR:-/var/backups/cadence}`, so the application path and the mount target cannot diverge.
+- A custom `BACKUP_DIR` requires the directory to be pre-created and chowned to UID 1001 — on the host for a bind mount, or from a one-off root container for a named volume. Docker only seeds ownership for the default path baked into the image.
+- Manual host-side `mkdir`/`chown` steps apply only to bind-mount deployments.
 
 ### Backup mechanism
 
 The backup endpoint (`POST /api/admin/backup`) triggers an on-demand database backup using `pg_dump`:
 
 ```bash
-pg_dump "${DATABASE_URL}" > /var/backups/cadence/cadence-backup-{timestamp}.sql
+pg_dump --no-password "$DATABASE_URL" > "$BACKUP_DIR/cadence-backup-{timestamp}.sql.tmp"
+# on exit code 0: rename to cadence-backup-{timestamp}.sql
+# on failure: delete the temp file and return 500 BACKUP_FAILED
 ```
 
-- The `pg_dump` command runs synchronously via `execSync` with a 5-minute (300,000 ms) timeout.
+- `pg_dump` is started with `spawn` and the connection string is an argv element, never a shell string. Shell metacharacters in the password (`$`, `"`, `$(...)`) are neither expanded nor executed.
+- The dump runs asynchronously with a 5-minute (300,000 ms) timeout. The request waits for completion, but the event loop stays free, so `/api/health` keeps answering during a long dump.
+- The dump is written to `<filename>.tmp` and renamed to the final name only when `pg_dump` exits 0. A failed dump is deleted, so it never appears in the backup list.
+- Failures return `500` with `code: BACKUP_FAILED` and the captured `pg_dump` stderr (with `DATABASE_URL` redacted).
 - Backup filenames follow the pattern `cadence-backup-{ISO-timestamp}.sql` with colons and periods replaced by hyphens.
-- The command's stdout and stderr are discarded — errors result in an empty or partial backup file.
-- Backup runs as a fire-and-forget operation from the admin API perspective; the endpoint returns a `jobId` immediately but the dump executes in the same process.
 
 ### Listing backups
 

@@ -22,6 +22,11 @@ export class PlanController {
     res.json({ data: stats, error: null });
   }
 
+  static async projection(req: Request, res: Response) {
+    const projection = await PlanService.getProjection(req.params.id as string, req.user!.id);
+    res.json({ data: projection, error: null });
+  }
+
   static async update(req: Request, res: Response) {
     const plan = await PlanService.update(req.params.id as string, req.user!.id, req.body);
     res.json({ data: plan, error: null });
@@ -30,5 +35,15 @@ export class PlanController {
   static async remove(req: Request, res: Response) {
     await PlanService.delete(req.params.id as string, req.user!.id);
     res.json({ data: { message: 'Plan deleted' }, error: null });
+  }
+
+  static async duplicate(req: Request, res: Response) {
+    const newPlanId = await PlanService.duplicate(req.params.id as string, req.user!.id);
+    res.status(201).json({ data: { newPlanId }, error: null });
+  }
+
+  static async share(req: Request, res: Response) {
+    const newPlanId = await PlanService.share(req.params.id as string, req.user!.id, req.body);
+    res.status(201).json({ data: { newPlanId }, error: null });
   }
 }

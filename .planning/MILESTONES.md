@@ -1,5 +1,33 @@
 # Milestones
 
+## v1.1 Hardening & Depth (Shipped: 2026-12-04)
+
+**Phases completed:** 7 phases, 27 plans, 69 tasks
+
+**Key accomplishments:**
+- Established three-tier template type system with factory functions, seeded four new intermediate/advanced templates, and added Zod discriminated-union validation for all template configs.
+- Implemented pure-function pacing service with parsePace/formatPace/calculateRacePacing, strict regex validation, km/mi conversion, negative-split guidance, effort zones, and nutrition cues — 34 TDD tests passing.
+- Additive 0004 migration with plan race-time/provenance columns plus a milestone-celebrations ledger and a deterministic Riegel projection service
+- Owner-scoped projection endpoint plus Zod-validated target race time persisted as integer seconds
+- Cross-user plan sharing as an independent paused copy with provenance, validated recipient email, and a provably read-only source
+- Exactly-once PR and streak celebration ledger with owner-scoped read/ack endpoints and a 400-day streak window
+- Target race time with Riegel projection panel, cross-user plan sharing, and a politely-announced milestone celebration toast stack — plus a repaired plan action row
+- Improvement-only deterministic PR celebrations, case-safe idempotent plan sharing that preserves the race date, clearable target race times, and unique share-panel DOM ids
+- `/api/health` now returns 503/degraded when PostgreSQL is unreachable, and the pg pool logs idle-client errors instead of exiting — so the Docker HEALTHCHECK can finally fail for real
+- One four-stage Alpine image builds the React SPA, ships a 36.4 MB backend-only node_modules, and runs as UID 1001 with pg_dump and a configurable backup directory
+- A plain `docker compose up` now starts only `db` + `backend`, backups persist in `cadence_backups` at `${BACKUP_DIR:-/var/backups/cadence}`, and the operator docs describe the real single-image topology with the 503 readiness contract
+- The `Production image migration smoke` job now builds the image, asserts its contents, boots it against PG17 for 200/connected plus SPA plus UID 1001, proves 503/error with the process alive on a dead database, and enforces the resolved compose contract
+- A validated restore-prepare endpoint that flips an in-memory maintenance flag, returns the single copy-paste `./scripts/restore.sh <filename>` command, and keeps health/metrics readable while every mutation 503s.
+- A dependency-free public `/api/metrics` that reports process, DB pool/probe and bounded HTTP route-class aggregates, proven against a booted production image by a CI body assertion.
+- Dependency-free rotation to `LOG_DIR/cadence.log` plus a pino multistream that dual-writes JSON, backed by a validated `/var/log/cadence` that the image owns as UID 1001.
+- `scripts/restore.sh` is the single apply path: it validates in-container, writes a mandatory pre-restore snapshot, requires the exact filename on stdin, evicts other backends, then drops `public` + `drizzle` and replays the dump inside one `psql --single-transaction … -f` transaction.
+- `scripts/upgrade.sh` gates a migration behind a verified pg_dump, recreates the backend with `--no-build`, records `.upgrade-state.json`, and a committed deterministic previous-release dump proves in CI that an old database migrates forward without losing data.
+- A pure restore-panel view model plus a per-row Prepare restore action that shows and copies the server's `restore.sh` command verbatim, with a maintenance banner and a 503-safe rejection path.
+- `docs/DEPLOYMENT.md` and `docs/CONFIGURATION.md` now teach exactly what shipped: prepare + `./scripts/restore.sh`, `./scripts/upgrade.sh` with `.upgrade-state.json` rollback, public `/api/metrics`, health `mode`, and pino dual-writing to a rotating `LOG_DIR/cadence.log` defaulting to `/var/log/cadence`.
+- Workout logs now produce public feed entries, mobile ids are UUIDs, sync pulls numbers instead of decimal strings, and web requests refresh an expired token once before retrying
+
+---
+
 ## 1.0 MVP (Shipped: 2026-07-18)
 
 **Phases completed:** 7 phases, 14 plans, 25 tasks

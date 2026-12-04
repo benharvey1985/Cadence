@@ -5,8 +5,36 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1784447887823,
-      "tag": "0000_odd_taskmaster",
+      "when": 1784307177350,
+      "tag": "0000_fair_tinkerer",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795733261152,
+      "tag": "0001_robust_killraven",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795739981616,
+      "tag": "0002_beginner_adaptive_v1",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795741667529,
+      "tag": "0003_plan_revisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796198693061,
+      "tag": "0004_open_kid_colt",
       "breakpoints": true
     }
   ]

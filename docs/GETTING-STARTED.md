@@ -47,10 +47,14 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and update credentials if they differ from defaults. At minimum, set:
+The template ships its secrets empty so nothing runs with a published value.
+Fill them in before starting anything. At minimum, set:
 
-- `DB_PASSWORD` — PostgreSQL password
+- `DB_PASSWORD` — PostgreSQL password, URL-safe (generate with `openssl rand -hex 24`)
 - `JWT_SECRET` — random string, minimum 32 characters (generate with `openssl rand -hex 64`)
+- `DATABASE_URL` — only if you run the backend outside Docker Compose; uncomment the
+  line in `.env.example` and insert the same `DB_PASSWORD` (percent-encode any
+  character that is not URL-safe, or use a hex password)
 
 See [CONFIGURATION.md](./CONFIGURATION.md) for the full reference.
 
@@ -94,7 +98,7 @@ cd cadence
 cp .env.example .env
 ```
 
-Edit `.env` — set `DB_PASSWORD` and `JWT_SECRET` (see Standard Setup step 3 for details).
+Edit `.env` — `.env.example` leaves `DB_PASSWORD` and `JWT_SECRET` empty on purpose, so generate and set both before `docker compose up` refuses to start (see Standard Setup step 3 for details).
 
 ### 3. Start the stack
 

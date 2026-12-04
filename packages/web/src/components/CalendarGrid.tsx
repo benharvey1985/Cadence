@@ -1,41 +1,11 @@
+import type { FreeFormDay, FreeFormLog, SafetyLock, ScheduledWorkout } from '../types/training';
+import { addUtcDays, getUtcDateString } from '../utils/training';
 import { DayCell } from './DayCell';
 
-interface WorkoutActual {
-  id: string;
-  date: string;
-  distanceKm: string | null;
-  durationMinutes: number;
-  perceivedEffort: number | null;
-  notes: string | null;
-}
-
-interface Workout {
-  id: string;
-  dayIndex: number;
-  workoutType: string;
-  description: string;
-  distanceKm: string | null;
-  durationMinutes: number | null;
-  paceTarget: string | null;
-  status: 'planned' | 'logged';
-  actual: WorkoutActual | null;
-}
-
-interface FreeFormLog {
-  id: string;
-  distanceKm: string;
-  durationMinutes: number;
-}
-
-interface FreeFormDay {
-  date: string;
-  logs: FreeFormLog[];
-}
-
 interface CalendarGridProps {
-  days: Workout[];
-  weekStart: Date;
-  onWorkoutLogged?: () => void;
+  days: ScheduledWorkout[];
+  weekStart: string;
+  activeSafetyLock?: SafetyLock | null;
   expandedDay?: string | null;
   onToggleExpand?: (dayDate: string) => void;
   freeFormDays?: FreeFormDay[];
@@ -43,57 +13,57 @@ interface CalendarGridProps {
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const gridStyle: Record<string, React.CSSProperties> = {
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(7, 1fr)',
-    gap: '8px',
-  },
-};
-
 export function CalendarGrid({
   days,
   weekStart,
-  onWorkoutLogged,
+  activeSafetyLock = null,
   expandedDay,
   onToggleExpand,
   freeFormDays = [],
 }: CalendarGridProps) {
-  // Build a lookup map of workouts by dayIndex
-  const workoutsByDayIndex = new Map<number, Workout[]>();
+  const workoutsByDate = new Map<string, ScheduledWorkout[]>();
   for (const workout of days) {
-    const existing = workoutsByDayIndex.get(workout.dayIndex) || [];
+    const workoutDate = workout.scheduledDate ?? addUtcDays(weekStart, workout.dayIndex);
+    const existing = workoutsByDate.get(workoutDate) ?? [];
     existing.push(workout);
-    workoutsByDayIndex.set(workout.dayIndex, existing);
+    workoutsByDate.set(workoutDate, existing);
   }
 
-  // Build a lookup map of free-form logs by date string
   const freeFormByDate = new Map<string, FreeFormLog[]>();
-  for (const ffDay of freeFormDays) {
-    freeFormByDate.set(ffDay.date, ffDay.logs);
+  for (const freeFormDay of freeFormDays) {
+    if ('logs' in freeFormDay) {
+      freeFormByDate.set(freeFormDay.date, freeFormDay.logs);
+    } else {
+      const existing = freeFormByDate.get(freeFormDay.date) ?? [];
+      existing.push(freeFormDay);
+      freeFormByDate.set(freeFormDay.date, existing);
+    }
   }
 
-  const cells = DAY_NAMES.map((dayName, index) => {
-    const cellDate = new Date(weekStart);
-    cellDate.setDate(cellDate.getDate() + index);
-    const dateStr = cellDate.toISOString().split('T')[0];
-    const cellWorkouts = workoutsByDayIndex.get(index) || [];
-    const cellFreeForm = freeFormByDate.get(dateStr) || [];
-    const isExpanded = expandedDay === dateStr;
+  const today = getUtcDateString();
 
-    return (
-      <DayCell
-        key={index}
-        dayName={dayName}
-        date={cellDate}
-        workouts={cellWorkouts}
-        freeFormLogs={cellFreeForm}
-        onWorkoutLogged={onWorkoutLogged}
-        expanded={isExpanded}
-        onToggleExpand={() => onToggleExpand?.(dateStr)}
-      />
-    );
-  });
+  return (
+    <div className="cadence-week-grid" role="list" aria-label="Seven-day training schedule">
+      {DAY_NAMES.map((dayName, index) => {
+        const date = addUtcDays(weekStart, index);
+        const cellWorkouts = workoutsByDate.get(date) ?? [];
+        const cellFreeForm = freeFormByDate.get(date) ?? [];
+        const isExpanded = expandedDay === date;
 
-  return <div style={gridStyle.grid}>{cells}</div>;
+        return (
+          <DayCell
+            key={date}
+            dayName={dayName}
+            date={date}
+            workouts={cellWorkouts}
+            activeSafetyLock={activeSafetyLock}
+            freeFormLogs={cellFreeForm}
+            expanded={isExpanded}
+            onToggleExpand={() => onToggleExpand?.(date)}
+            isToday={date === today}
+          />
+        );
+      })}
+    </div>
+  );
 }

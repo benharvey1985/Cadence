@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api, extractErrorMessage } from '../../api/client';
+import { api } from '../../api/client';
 
 interface User {
   id: string;
@@ -8,11 +8,6 @@ interface User {
   isAdmin: boolean;
   isActive: boolean;
   createdAt: string;
-}
-
-interface UserListResponse {
-  data: User[];
-  meta: { total: number; page: number; limit: number };
 }
 
 const containerStyle: React.CSSProperties = {
@@ -210,11 +205,14 @@ export default function AdminUsers() {
       params.set('page', String(page));
       params.set('limit', String(limit));
       if (search) params.set('search', search);
-      const response = await api.get<UserListResponse>(`/admin/users?${params}`);
+      const response = await api.get<User[]>(`/admin/users?${params}`);
       setUsers(response.data);
-      setTotal(response.meta.total);
+      const total = response.meta?.total;
+      setTotal(typeof total === 'number' ? total : 0);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load users');
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? (err as { message: string }).message
+        : 'Failed to load users';
       setError(msg);
     } finally {
       setLoading(false);
@@ -225,13 +223,15 @@ export default function AdminUsers() {
     fetchUsers();
   }, [fetchUsers]);
 
-  const handleToggle = async (user: User) => {
+  const handleToggle = async (userId: string) => {
     try {
-      await api.put(`/admin/users/${user.id}/toggle-active`, {});
+      await api.put(`/admin/users/${userId}/disable`, {});
       setConfirm(null);
       fetchUsers();
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to toggle user');
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? (err as { message: string }).message
+        : 'Failed to toggle user';
       setError(msg);
       setConfirm(null);
     }
@@ -243,7 +243,9 @@ export default function AdminUsers() {
       setConfirm(null);
       fetchUsers();
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to delete user');
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? (err as { message: string }).message
+        : 'Failed to delete user';
       setError(msg);
       setConfirm(null);
     }
@@ -382,7 +384,7 @@ export default function AdminUsers() {
                 </div>
                 <div style={dialogActionsStyle}>
                   <button style={cancelBtn} onClick={() => setConfirm(null)}>Cancel</button>
-                  <button style={confirmToggleBtn} onClick={() => handleToggle(confirm.user)}>
+                  <button style={confirmToggleBtn} onClick={() => handleToggle(confirm.user.id)}>
                     {confirm.user.isActive ? 'Disable' : 'Enable'}
                   </button>
                 </div>

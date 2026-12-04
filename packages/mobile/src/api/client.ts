@@ -64,15 +64,15 @@ async function attemptTokenRefresh(): Promise<boolean> {
 
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Client-Type': 'mobile' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
       });
 
       if (!res.ok) return false;
 
-      const body: ApiResponse<{ user: unknown; accessToken: string; refreshToken: string }> = await res.json();
+      const body: ApiResponse<{ accessToken: string; refreshToken: string }> = await res.json();
 
-      if (body.data?.accessToken && body.data?.refreshToken) {
+      if (body.data) {
         await SecureStore.setItemAsync(TOKEN_KEY, body.data.accessToken);
         await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, body.data.refreshToken);
         return true;
@@ -90,14 +90,6 @@ async function attemptTokenRefresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-function getBaseHeaders(token: string | null): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    'X-Client-Type': 'mobile',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
 async function request<T>(
   path: string,
   options?: RequestInit & { skipAuth?: boolean },
@@ -107,7 +99,8 @@ async function request<T>(
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
-      ...getBaseHeaders(token),
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers as Record<string, string>),
     },
   });
@@ -121,7 +114,8 @@ async function request<T>(
       const retryRes = await fetch(`${API_BASE}${path}`, {
         ...options,
         headers: {
-          ...getBaseHeaders(newToken),
+          'Content-Type': 'application/json',
+          ...(newToken ? { Authorization: `Bearer ${newToken}` } : {}),
           ...(options?.headers as Record<string, string>),
         },
       });

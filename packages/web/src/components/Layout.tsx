@@ -96,6 +96,9 @@ export default function Layout() {
         <Link to="/dashboard" style={linkStyle('/dashboard')}>
           Dashboard
         </Link>
+        <Link to="/plans" style={linkStyle('/plans')}>
+          Plan
+        </Link>
         <Link to="/week" style={linkStyle('/week')}>
           Week
         </Link>

@@ -7,6 +7,9 @@ export class TemplateService {
   static async listAll() {
     return db.select({
       id: planTemplates.id,
+      slug: planTemplates.slug,
+      version: planTemplates.version,
+      generatorVersion: planTemplates.generatorVersion,
       name: planTemplates.name,
       description: planTemplates.description,
       distanceKm: planTemplates.distanceKm,

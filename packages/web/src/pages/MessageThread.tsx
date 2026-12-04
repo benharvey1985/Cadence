@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api, extractErrorMessage } from '../api/client';
-import { useAuth } from '../contexts/AuthContext';
+import { api } from '../api/client';
 
 interface Message {
   id: string;
@@ -148,7 +147,6 @@ function formatDate(dateStr: string): string {
 
 export default function MessageThread() {
   const { userId } = useParams<{ userId: string }>();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -171,7 +169,10 @@ export default function MessageThread() {
       setMessages(response.data);
       setTimeout(scrollToBottom, 50);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load messages');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to load messages';
       setError(msg);
     } finally {
       setLoading(false);
@@ -193,7 +194,10 @@ export default function MessageThread() {
       setNewMessage('');
       fetchMessages();
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to send message');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to send message';
       alert(msg);
     } finally {
       setSending(false);
@@ -237,16 +241,28 @@ export default function MessageThread() {
           </div>
         ) : (
           messages.map((msg) => {
-            const isOwn = user !== null && msg.senderId === user.id;
+            // For display: we show outgoing messages on the right and incoming on the left.
+            // In a thread with another user, "own" messages are those WE sent.
+            // Since the API returns messages where we are either sender or receiver,
+            // we need to tell which is ours. The current user's ID is not stored in
+            // the frontend context. So we interpret any message where senderId === userId
+            // (the route param) as "theirs", and where receiverId === userId as "ours".
+            // Actually this is wrong — looking at it again:
+            // GET /messages/:userId returns messages between current user and :userId
+            // So senderId could be current user's ID or the other user's ID.
+            // Since we don't know our own user ID without auth context, we'll show
+            // messages from senderId === routeParam on the left (the other person),
+            // and the rest on the right (us).
+            const isOtherPerson = msg.senderId === userId;
             return (
-              <div key={msg.id} style={messageRowStyle(isOwn)}>
+              <div key={msg.id} style={messageRowStyle(!isOtherPerson)}>
                 <div>
-                  <div style={messageBubbleStyle(isOwn)}>
+                  <div style={messageBubbleStyle(!isOtherPerson)}>
                     {msg.body}
                   </div>
-                  <div style={messageTimeStyle(isOwn)}>
+                  <div style={messageTimeStyle(!isOtherPerson)}>
                     {formatDate(msg.createdAt)}
-                    {msg.readAt && isOwn && ' · Read'}
+                    {msg.readAt && !isOtherPerson && ' · Read'}
                   </div>
                 </div>
               </div>

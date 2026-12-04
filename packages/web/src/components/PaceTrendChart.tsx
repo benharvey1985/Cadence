@@ -52,8 +52,10 @@ export function PaceTrendChart({ data }: PaceTrendChartProps) {
             unit=" min/km"
           />
           <Tooltip
-            formatter={(value: number) => `${value.toFixed(2)} min/km`}
-            labelFormatter={formatWeek}
+            formatter={(value) =>
+              typeof value === 'number' ? `${value.toFixed(2)} min/km` : String(value ?? '')
+            }
+            labelFormatter={(label) => typeof label === 'string' ? formatWeek(label) : label}
           />
           <Line
             type="monotone"

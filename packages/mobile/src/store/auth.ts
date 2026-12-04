@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
-import { api, TOKEN_KEY } from '../api/client';
+import { TOKEN_KEY } from '../api/client';
 import * as AuthApi from '../api/auth';
 
 interface User {
   id: string;
   email: string;
-  name: string | null;
+  name: string;
 }
 
 interface AuthState {
@@ -23,11 +23,11 @@ interface AuthState {
   restoreSession: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   token: null,
   user: null,
   isAuthenticated: false,
-  isLoading: true,
+  isLoading: true, // Starts true until session is restored
 
   setToken: (token: string | null) => {
     set({ token, isAuthenticated: !!token });
@@ -67,21 +67,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   restoreSession: async () => {
     try {
       const token = await SecureStore.getItemAsync(TOKEN_KEY);
-      if (!token) {
-        set({ isLoading: false });
-        return;
-      }
-
-      set({ token, isAuthenticated: true });
-
-      // Validate the stored token against the server
-      try {
-        const res = await api.get<{ id: string; email: string; name: string | null; isAdmin: boolean }>('/auth/me', { skipAuth: false });
-        set({ user: res.data });
-      } catch {
-        // Token is invalid or expired — clear it
-        await SecureStore.deleteItemAsync(TOKEN_KEY);
-        set({ token: null, isAuthenticated: false });
+      if (token) {
+        set({ token, isAuthenticated: true });
       }
     } catch {
       // SecureStore may fail on simulator — treat as not authenticated

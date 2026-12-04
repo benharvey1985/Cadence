@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api, extractErrorMessage } from '../api/client';
+import { api } from '../api/client';
 
 interface User {
   id: string;
@@ -201,7 +201,10 @@ export default function ClubDetail() {
       setClub(clubResponse.data);
       setLeaderboard(lbResponse.data);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load club details');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to load club details';
       setError(msg);
     } finally {
       setLoading(false);
@@ -219,7 +222,10 @@ export default function ClubDetail() {
       await api.post(`/clubs/${id}/members`, {});
       fetchData();
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to join club');
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? (err as { message: string }).message
+          : 'Failed to join club';
       alert(msg);
     } finally {
       setJoining(false);

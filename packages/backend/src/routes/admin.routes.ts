@@ -12,5 +12,6 @@ router.get('/health', AdminController.health);
 router.post('/backup', AdminController.createBackup);
 router.get('/backups', AdminController.listBackups);
 router.get('/logs', AdminController.getLogs);
+router.post('/restore/prepare', AdminController.prepareRestore);
 
 export default router;

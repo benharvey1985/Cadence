@@ -11,10 +11,14 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   CORS_ORIGIN: z.string().default('*'),
-  COOKIE_SECURE: z
-    .enum(['true', 'false'])
-    .default('true')
-    .transform((v) => v === 'true'),
+  BACKUP_DIR: z
+    .string()
+    .startsWith('/', 'BACKUP_DIR must be an absolute path')
+    .default('/var/backups/cadence'),
+  LOG_DIR: z
+    .string()
+    .startsWith('/', 'LOG_DIR must be an absolute path')
+    .default('/var/log/cadence'),
 });
 
 const parsed = envSchema.safeParse(process.env);

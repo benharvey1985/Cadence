@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { distributeWeeklyMileage } from '../services/plan-schedule';
 
 // ---------------------------------------------------------------------------
 // Helper functions extracted from plan.service.ts for unit testing
@@ -29,30 +30,6 @@ function isRecoveryWeek(weekNumber: number): boolean {
 
 function computeLongRunDay(weekNumber: number, preferredLongRunDay: number): number {
   return weekNumber % 2 === 1 ? preferredLongRunDay : (preferredLongRunDay === 6 ? 0 : 6);
-}
-
-function computeLongRunDistance(weeklyMileage: number): number {
-  return Math.round(weeklyMileage * 0.35 * 100) / 100;
-}
-
-function distributeMileage(totalMileage: number, numWorkouts: number): { longRun: number; others: number[] } {
-  const longRun = computeLongRunDistance(totalMileage);
-  const remaining = totalMileage - longRun;
-  const otherCount = numWorkouts - 1;
-  if (otherCount <= 0) {
-    return { longRun, others: [] };
-  }
-  const perWorkout = Math.round((remaining / otherCount) * 100) / 100;
-  const others = new Array(otherCount).fill(perWorkout);
-
-  // Adjust for rounding — add/subtract remainder to first workout
-  const sumOthers = others.reduce((s, v) => s + v, 0);
-  const diff = Math.round((remaining - sumOthers) * 100) / 100;
-  if (Math.abs(diff) >= 0.01) {
-    others[0] = Math.round((others[0] + diff) * 100) / 100;
-  }
-
-  return { longRun, others };
 }
 
 function computeTaperMileage(previousMileage: number, decreaseRate: number): number {
@@ -152,24 +129,25 @@ describe('Schedule Generation', () => {
   });
 
   // --- Mileage distribution ---
-  it('distributes mileage correctly for a sample week', () => {
-    const totalMileage = 40;
-    const numWorkouts = 4; // long run + 3 other workouts
+  it('distributes mileage with the long run as the longest session', () => {
+    const distances = distributeWeeklyMileage(40, [
+      'rest',
+      'easy_run',
+      'rest',
+      'tempo',
+      'rest',
+      'easy_run',
+      'long_run',
+    ]);
+    const trainingDistances = distances.filter((distance) => distance > 0);
 
-    const { longRun, others } = distributeMileage(totalMileage, numWorkouts);
+    expect(trainingDistances).toHaveLength(4);
+    expect(distances[6]).toBe(Math.max(...trainingDistances));
+    expect(distances[6]).toBeGreaterThan(distances[1]);
+    expect(distances[5]).toBeGreaterThan(distances[3]);
 
-    // Long run should be ~35% of total mileage
-    expect(longRun).toBe(14.0); // 40 * 0.35 = 14
-
-    // Remaining 3 workouts should split the remaining 26K
-    expect(others).toHaveLength(3);
-    others.forEach((d) => {
-      expect(d).toBeCloseTo(8.67, 1);
-    });
-
-    // Sum of all workouts should equal total mileage
-    const sum = longRun + others.reduce((s, v) => s + v, 0);
-    expect(Math.round(sum * 100) / 100).toBe(totalMileage);
+    const sum = distances.reduce((total, distance) => total + distance, 0);
+    expect(Math.round(sum * 100) / 100).toBe(40);
   });
 
   // --- Taper phase reduction ---

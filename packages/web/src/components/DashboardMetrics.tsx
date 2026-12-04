@@ -20,7 +20,7 @@ const cardStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   fontSize: '13px',
-  color: 'var(--color-gray-400)',
+  color: 'var(--color-gray-600)',
   fontWeight: 500,
   marginBottom: '8px',
   textTransform: 'uppercase',

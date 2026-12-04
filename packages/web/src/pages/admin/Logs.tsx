@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { api, extractErrorMessage } from '../../api/client';
+import { api } from '../../api/client';
 
 interface LogResponse {
   lines: string[];
@@ -65,15 +65,6 @@ const loadingStyle: React.CSSProperties = {
   fontSize: '14px',
 };
 
-const errorStyle: React.CSSProperties = {
-  textAlign: 'center',
-  padding: '24px',
-  color: '#dc2626',
-  background: '#fef2f2',
-  borderRadius: 'var(--radius-md)',
-  fontSize: '14px',
-};
-
 const btnBase: React.CSSProperties = {
   padding: '8px 16px',
   border: 'none',
@@ -120,7 +111,9 @@ export default function AdminLogs() {
       const response = await api.get<LogResponse>(`/admin/logs?${params}`);
       setLines(response.data.lines);
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err, 'Failed to load logs');
+      const msg = err && typeof err === 'object' && 'message' in err
+        ? (err as { message: string }).message
+        : 'Failed to load logs';
       setError(msg);
     } finally {
       setLoading(false);
