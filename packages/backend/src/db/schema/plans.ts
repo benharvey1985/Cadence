@@ -1,4 +1,5 @@
-import { pgTable, uuid, text, timestamp, integer, decimal, date, jsonb, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { pgTable, uuid, text, timestamp, integer, decimal, date, jsonb, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { users } from './users';
 import { planTemplates } from './plan-templates';
 
@@ -31,4 +32,7 @@ export const plans = pgTable('plans', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   userUpdatedAtIdx: index('plans_user_updated_at_idx').on(table.userId, table.updatedAt),
+  userSharedFromUnique: uniqueIndex('plans_user_shared_from_unique')
+    .on(table.userId, table.sharedFromPlanId)
+    .where(sql`${table.sharedFromPlanId} IS NOT NULL`),
 }));

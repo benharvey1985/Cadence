@@ -558,12 +558,14 @@ export class PlanService {
           throw new AppError(400, 'CANNOT_SHARE_WITH_SELF', 'Cannot share a plan with yourself');
         }
 
-        // Re-sharing is idempotent: return the existing paused copy.
+        // Re-sharing is idempotent: return the existing copy, whatever its status.
+        // Status is deliberately not filtered: a resumed copy still owns the
+        // (user_id, shared_from_plan_id) unique key, so returning it is the only
+        // non-duplicating answer.
         const [existingCopy] = await tx.select({ id: plans.id }).from(plans)
           .where(and(
             eq(plans.userId, recipient.id),
             eq(plans.sharedFromPlanId, source.id),
-            eq(plans.status, 'paused'),
           ))
           .limit(1);
         if (existingCopy) return existingCopy.id;
@@ -572,6 +574,8 @@ export class PlanService {
         const nextRaceDate = source.raceDate;
         const nextStartDate = addDaysUtc(source.raceDate, -(source.durationWeeks * 7 - 1));
 
+        // The partial unique index is the arbiter: two concurrent shares of one
+        // source plan cannot both insert a copy for the recipient.
         const [newPlan] = await tx.insert(plans).values({
           userId: recipient.id,
           templateId: source.templateId,
@@ -594,7 +598,26 @@ export class PlanService {
           timeZone: source.timeZone,
           sharedFromPlanId: source.id,
           sharedFromUserId: source.userId,
+        }).onConflictDoNothing({
+          // The predicate must repeat the index predicate or Postgres cannot
+          // infer the partial unique index (T-14-10).
+          target: [plans.userId, plans.sharedFromPlanId],
+          where: sql`${plans.sharedFromPlanId} IS NOT NULL`,
         }).returning();
+
+        if (!newPlan) {
+          // Another share won the race inside this transaction's snapshot.
+          const [winner] = await tx.select({ id: plans.id }).from(plans)
+            .where(and(
+              eq(plans.userId, recipient.id),
+              eq(plans.sharedFromPlanId, source.id),
+            ))
+            .limit(1);
+          if (!winner) {
+            throw new AppError(409, 'SHARE_CONFLICT', 'This plan is already being shared; try again');
+          }
+          return winner.id;
+        }
 
         // Copy structure only: no progress, adjustments, logs, revisions or safety locks.
         const sourceWeeks = await tx.select().from(planWeeks)
