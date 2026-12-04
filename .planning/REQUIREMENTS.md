@@ -11,14 +11,14 @@
 ## Session hardening
 
 - [x] **SEC-01**: Web refresh token lives in an httpOnly, SameSite cookie (not `localStorage`); access token stays short-lived.
-- [ ] **SEC-02**: Comment, club and feed visibility rules are enforced server-side and covered by tests (audit W3, W4, W5).
+- [x] **SEC-02**: Comment, club and feed visibility rules are enforced server-side and covered by tests (audit W3, W4, W5).
 - [x] **SEC-03**: Plan-sharing idempotency is enforced by a unique index, not check-then-insert (audit W6).
 
 ## Operator and lean
 
 - [x] **OPS-04**: `upgrade.sh` records the backend image deterministically (audit W1); the prepared restore command works from a container-only checkout (W9).
 - [ ] **LEAN-01**: Orphan routes are either wired to a caller or removed (audit W8); race-day pacing reaches a user surface or is documented as API-only (W2).
-- [ ] **LEAN-02**: Club leaderboard excludes skipped runs (W7); Phase 10 verification frontmatter/body agree (W10).
+- [x] **LEAN-02**: Club leaderboard excludes skipped runs (W7); Phase 10 verification frontmatter/body agree (W10).
 
 ## Traceability
 

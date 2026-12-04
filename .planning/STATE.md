@@ -4,18 +4,18 @@ milestone: v1.2
 milestone_name: Hardening II
 current_phase: 14
 current_phase_name: session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
-current_plan: 5 of 6
+current_plan: 6 of 6
 status: executing
-stopped_at: Completed 14-02-PLAN.md
-last_updated: "2026-12-04T10:26:23.212Z"
+stopped_at: Completed 14-04-PLAN.md
+last_updated: "2026-12-04T10:31:32.823Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: 1a02efdbf5313224e38cdf2f0725721ad06ef5dd
+state_head: a73a5ac008ee1c98afd7c5cee2586dfa0ca76585
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # STATE: Cadence
@@ -41,7 +41,7 @@ progress:
 
 ## Current Position
 
-Current Plan: 5 of 6
+Current Plan: 6 of 6
 Phase: 14 — session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 14 Plan 01 complete
@@ -87,6 +87,7 @@ Last activity: 2026-12-04 — Phase 14 Plan 01 complete
 | Phase 14 P03 | 8min | 3 tasks | 11 files |
 | Phase 14 P05 | 6min | 3 tasks | 13 files |
 | Phase 14 P02 | 12min | 2 tasks | 6 files |
+| Phase 14 P04 | 4min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -136,8 +137,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T10:26:16.468Z
-**Stopped at:** Completed 14-02-PLAN.md
+**Last session:** 2026-12-04T10:31:32.764Z
+**Stopped at:** Completed 14-04-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -203,6 +204,9 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 14]: Web keeps the access token in module memory only; refresh posts an empty body with credentials:'include' and never returns a refresh token to the SPA
 - [Phase 14]: AuthContext boots from /auth/refresh; a sessionEstablished ref prevents a late boot refresh from signing out a fresh login/register
 - [Phase 14]: Playwright helpers mock /api/auth/refresh and seed no localStorage; auth.spec reload proves cookie bootstrap
+- [Phase 14]: Comment visibility runs one correlated EXISTS query after owner/friend checks; public entries and in-club club-only entries are admitted
+- [Phase 14]: Private clubs answer 404 (not 403) on detail and leaderboard; leaderboard drops userEmail and filters skipped runs while keeping NULL-outcome legacy logs
+- [Phase 14]: Feed uses two SQL predicates scoped by the entry's own club_id, never by any shared club membership
 
 ## Operator Next Steps
 
