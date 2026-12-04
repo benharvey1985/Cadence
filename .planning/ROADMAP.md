@@ -85,12 +85,12 @@ Plans:
   4. `upgrade.sh` records the running backend image, and the prepared restore command works from a container-only checkout.
   5. Orphan routes are removed or wired, pacing reaches the projection panel, the leaderboard drops skipped runs, and the Phase 10 report body matches its frontmatter.
 
-**Plans:** 1/6 plans executed across 3 waves
+**Plans:** 2/6 plans executed across 3 waves
 
 Plans:
 **Wave 1**
 - [x] 14-01-PLAN.md — httpOnly refresh cookie, body/cookie response split, CSRF gate, refresh rate-limit fix (SEC-01)
-- [ ] 14-03-PLAN.md — migration 0008, partial share unique index, conflict-aware share racing proof (SEC-03)
+- [x] 14-03-PLAN.md — migration 0008, partial share unique index, conflict-aware share racing proof (SEC-03)
 - [ ] 14-05-PLAN.md — deterministic upgrade image, container-only restore-apply, image contents (OPS-04)
 
 **Wave 2** *(blocked on Wave 1)*
@@ -122,7 +122,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1 → 13 �
 | 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
 | 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | Complete | 2026-12-04 |
 | 13 — Sync correctness | v1.2 | 4/4 | Complete    | 2026-12-04 |
-| 14 — Session & surface hardening | v1.2 | 1/6 | In Progress | — |
+| 14 — Session & surface hardening | v1.2 | 2/6 | In Progress | — |
 
 ---
 

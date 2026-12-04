@@ -4,18 +4,18 @@ milestone: v1.2
 milestone_name: Hardening II
 current_phase: 14
 current_phase_name: session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
-current_plan: 2 of 6
+current_plan: 3 of 6
 status: executing
-stopped_at: Completed 14-01-PLAN.md (cookie refresh surface)
-last_updated: "2026-12-04T09:55:59.609Z"
+stopped_at: Completed 14-03-PLAN.md
+last_updated: "2026-12-04T10:02:20.099Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: 9fa55a0485a89065299f26a9ac8130231cad73a7
+state_head: e8091cfee8a9aaa3ce5c22f4936a75efd8c5088a
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # STATE: Cadence
@@ -41,7 +41,7 @@ progress:
 
 ## Current Position
 
-Current Plan: 2 of 6
+Current Plan: 3 of 6
 Phase: 14 — session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 14 Plan 01 complete
@@ -84,6 +84,7 @@ Last activity: 2026-12-04 — Phase 14 Plan 01 complete
 | Phase 13 P03 | 5min | 3 tasks | 4 files |
 | Phase 13 P04 | 8min | 3 tasks | 9 files |
 | Phase 14 P01 | 4 | 3 tasks | 11 files |
+| Phase 14 P03 | 8min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -133,8 +134,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T09:55:59.577Z
-**Stopped at:** Completed 14-01-PLAN.md (cookie refresh surface)
+**Last session:** 2026-12-04T10:02:20.034Z
+**Stopped at:** Completed 14-03-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -193,6 +194,7 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 14]: SameSite plus a Sec-Fetch-Site/Origin gate on /refresh and /logout protects the cookie endpoints without a CSRF token or CORS credentials change
 - [Phase 14]: /auth/refresh is no longer IP-rate-limited (web bootstrap); login/register keep the limiter
 - [Phase 14]: COOKIE_SECURE overrides the Secure flag; default is NODE_ENV === production, with a documented plain-HTTP LAN escape hatch
+- [Phase 14]: One 0008 migration carries both the plan-share partial unique index and activity_entries.club_id; drizzle onConflictDoNothing takes `where`, not `targetWhere`
 
 ## Operator Next Steps
 
