@@ -65,7 +65,20 @@ const sourceWorkouts = [{
   isCompleted: true,
 }];
 
-type InsertCall = { table: unknown; values: Record<string, unknown> };
+type InsertCall = {
+  table: unknown;
+  values: Record<string, unknown>;
+  conflict?: { target?: unknown; where?: unknown };
+};
+
+/** Structural search that tolerates the circular table<->column references in Drizzle SQL. */
+function sqlContains(value: unknown, needle: string, seen = new WeakSet<object>()): boolean {
+  if (typeof value === 'string') return value.includes(needle);
+  if (typeof value !== 'object' || value === null) return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  return Object.values(value as Record<string, unknown>).some((entry) => sqlContains(entry, needle, seen));
+}
 
 function setupShareTransaction(options: {
   source?: typeof source | null;
@@ -74,23 +87,32 @@ function setupShareTransaction(options: {
   weeks?: typeof sourceWeeks;
   workouts?: typeof sourceWorkouts;
   insertError?: unknown;
+  planInsertResult?: 'inserted' | 'conflict';
+  winner?: { id: string } | null;
 } = {}) {
   const inserts: InsertCall[] = [];
   const updates: Array<{ table: unknown }> = [];
+  const whereCalls: unknown[][] = [];
   const selectQueue: unknown[][] = [
     options.source === undefined ? [source] : options.source === null ? [] : [options.source],
     options.recipient === undefined ? [{ id: 'recipient-1' }] : options.recipient ?? [],
     options.existingCopy ? [options.existingCopy] : [],
-    options.weeks ?? sourceWeeks,
-    options.workouts ?? sourceWorkouts,
   ];
+  if (options.planInsertResult === 'conflict') {
+    // The lost-race re-read: one extra select before the week/workout reads.
+    selectQueue.push(options.winner ? [options.winner] : []);
+  }
+  selectQueue.push(options.weeks ?? sourceWeeks, options.workouts ?? sourceWorkouts);
   let weekCounter = 0;
 
   const builderFor = (result: unknown[]) => {
     const promise = Promise.resolve(result);
     const builder = {
       from: () => builder,
-      where: () => builder,
+      where: (...args: unknown[]) => {
+        whereCalls.push(args);
+        return builder;
+      },
       orderBy: () => builder,
       limit: () => builder,
       then: (onFulfilled?: (value: unknown[]) => unknown, onRejected?: (reason: unknown) => unknown) =>
@@ -113,7 +135,8 @@ function setupShareTransaction(options: {
     }),
     insert: vi.fn((table: unknown) => ({
       values: (values: Record<string, unknown>) => {
-        inserts.push({ table, values });
+        const call: InsertCall = { table, values };
+        inserts.push(call);
         if (options.insertError && table === plans) throw options.insertError;
         let inserted: Record<string, unknown> = values;
         if (table === plans) {
@@ -122,10 +145,18 @@ function setupShareTransaction(options: {
           weekCounter += 1;
           inserted = { id: `new-week-${weekCounter}`, ...values };
         }
-        return {
-          returning: async () => [inserted],
+        const rows = table === plans && options.planInsertResult === 'conflict' ? [] : [inserted];
+        const result = {
+          returning: async () => rows,
           then: (onFulfilled?: (value: unknown[]) => unknown, onRejected?: (reason: unknown) => unknown) =>
-            Promise.resolve([inserted]).then(onFulfilled, onRejected),
+            Promise.resolve(rows).then(onFulfilled, onRejected),
+        };
+        return {
+          ...result,
+          onConflictDoNothing: (config: InsertCall['conflict']) => {
+            call.conflict = config;
+            return result;
+          },
         };
       },
     })),
@@ -134,7 +165,7 @@ function setupShareTransaction(options: {
   mockTransaction.mockImplementationOnce(
     async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx),
   );
-  return { tx, inserts, updates };
+  return { tx, inserts, updates, whereCalls };
 }
 
 beforeEach(() => {
@@ -246,5 +277,46 @@ describe('PlanService.share', () => {
 
     await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
       .rejects.toMatchObject({ statusCode: 409, code: 'TEMPLATE_UNAVAILABLE' });
+  });
+
+  it('inserts with the partial unique index as the conflict target', async () => {
+    const { inserts } = setupShareTransaction();
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
+      .resolves.toBe('new-plan-id');
+
+    const planInsert = inserts.find((call) => call.table === plans);
+    expect(planInsert?.conflict?.target).toEqual([plans.userId, plans.sharedFromPlanId]);
+    // The predicate is what lets Postgres infer the partial index (T-14-10).
+    expect(sqlContains(planInsert?.conflict?.where, 'shared_from_plan_id')).toBe(true);
+    expect(sqlContains(planInsert?.conflict?.where, 'IS NOT NULL')).toBe(true);
+  });
+
+  it('returns the winner copy when the conflict-aware insert writes nothing', async () => {
+    const { inserts } = setupShareTransaction({
+      planInsertResult: 'conflict',
+      winner: { id: 'winner-copy' },
+    });
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
+      .resolves.toBe('winner-copy');
+    expect(inserts.filter((call) => call.table === planWeeks)).toHaveLength(0);
+  });
+
+  it('throws 409 SHARE_CONFLICT when the insert conflicts and the winner is not visible', async () => {
+    const { inserts } = setupShareTransaction({ planInsertResult: 'conflict', winner: null });
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
+      .rejects.toMatchObject({ statusCode: 409, code: 'SHARE_CONFLICT' });
+    expect(inserts.filter((call) => call.table === planWeeks)).toHaveLength(0);
+  });
+
+  it('returns a resumed copy from the fast path without filtering on paused status', async () => {
+    const { inserts, whereCalls } = setupShareTransaction({ existingCopy: { id: 'resumed-copy' } });
+
+    await expect(PlanService.share('source-plan', 'user-1', { recipientEmail: 'friend@example.com' }))
+      .resolves.toBe('resumed-copy');
+    expect(inserts).toHaveLength(0);
+    expect(whereCalls.some((args) => sqlContains(args, 'paused'))).toBe(false);
   });
 });
