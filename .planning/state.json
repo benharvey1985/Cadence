@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.1 — Hardening & Depth",
+  "milestone": "v1.2 — Hardening II",
   "phases": [
     {
       "number": "1",
@@ -71,13 +71,18 @@
     {
       "number": "12.1",
       "name": "v1.1 Blocker Fixes",
+      "status": "complete"
+    },
+    {
+      "number": "13",
+      "name": "Sync correctness",
       "status": "in_progress"
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 13 (14 of 15 roadmap phases complete) · executing"
   },
-  "updated_at": "2026-12-04T00:23:39.398Z"
+  "updated_at": "2026-12-04T08:18:47.334Z"
 }
