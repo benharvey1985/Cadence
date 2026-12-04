@@ -17,11 +17,6 @@ export class PlanController {
     res.json({ data: plan, error: null });
   }
 
-  static async progress(req: Request, res: Response) {
-    const stats = await PlanService.getProgressStats(req.params.id as string, req.user!.id);
-    res.json({ data: stats, error: null });
-  }
-
   static async projection(req: Request, res: Response) {
     const projection = await PlanService.getProjection(req.params.id as string, req.user!.id);
     res.json({ data: projection, error: null });

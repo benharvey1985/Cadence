@@ -6,11 +6,10 @@ import { app } from '../app';
 // ---------------------------------------------------------------------------
 // Mock PlanService
 // ---------------------------------------------------------------------------
-const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProgressStats, mockGetProjection, mockUpdate, mockDelete, mockDuplicate } = vi.hoisted(() => ({
+const { mockCreate, mockListByUser, mockGetWithSchedule, mockGetProjection, mockUpdate, mockDelete, mockDuplicate } = vi.hoisted(() => ({
   mockCreate: vi.fn<(data: any) => any>(),
   mockListByUser: vi.fn<(data: any) => any>(),
   mockGetWithSchedule: vi.fn<(data: any) => any>(),
-  mockGetProgressStats: vi.fn<(data: any) => any>(),
   mockGetProjection: vi.fn<(data: any) => any>(),
   mockUpdate: vi.fn<(data: any) => any>(),
   mockDelete: vi.fn<(data: any) => any>(),
@@ -22,7 +21,6 @@ vi.mock('../services/plan.service', () => ({
     create: mockCreate,
     listByUser: mockListByUser,
     getWithSchedule: mockGetWithSchedule,
-    getProgressStats: mockGetProgressStats,
     getProjection: mockGetProjection,
     update: mockUpdate,
     delete: mockDelete,
@@ -296,39 +294,12 @@ describe('Plan Routes', () => {
     });
   });
 
-  // --- PLAN-05: Progress stats ---
+  // --- LEAN-01: the orphan progress endpoint is gone ---
   describe('GET /api/plans/:id/progress', () => {
-    it('returns 200 with progress stats', async () => {
-      const mockStats = {
-        totalPlannedWorkouts: 48,
-        completedWorkouts: 12,
-        completionPercentage: 25,
-        totalPlannedDistance: 480,
-        totalCompletedDistance: null,
-        weeksRemaining: 9,
-        currentPhase: 'build',
-        daysUntilRace: 65,
-      };
-      mockGetProgressStats.mockResolvedValueOnce(mockStats);
-
+    it('returns 404 — no handler remains', async () => {
       const res = await api('/api/plans/plan-uuid-1/progress', { headers: authHeader });
 
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual({ data: mockStats, error: null });
-      expect(mockGetProgressStats).toHaveBeenCalledWith('plan-uuid-1', 'user-1');
-      expect(res.body.data.totalPlannedWorkouts).toBe(48);
-      expect(res.body.data.completedWorkouts).toBe(12);
-      expect(res.body.data.completionPercentage).toBe(25);
-    });
-
-    it('returns 401 without auth', async () => {
-      const res = await api('/api/plans/plan-uuid-1/progress');
-
-      expect(res.status).toBe(401);
-      expect(res.body).toMatchObject({
-        data: null,
-        error: { code: 'UNAUTHORIZED' },
-      });
+      expect(res.status).toBe(404);
     });
   });
 

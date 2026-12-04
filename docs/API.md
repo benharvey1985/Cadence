@@ -272,25 +272,6 @@ Get a single plan with full workout schedule.
 }
 ```
 
-### GET /plans/:id/progress
-
-Get progress statistics for a plan.
-
-**Auth required**: Yes
-
-**Response** `200 OK`:
-
-```json
-{
-  "data": {
-    "totalWorkouts": 24,
-    "completedWorkouts": 12,
-    "completionRate": 0.5
-  },
-  "error": null
-}
-```
-
 ### PUT /plans/:id
 
 Update a plan's name or status.

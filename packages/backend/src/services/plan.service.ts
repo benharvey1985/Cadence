@@ -670,61 +670,6 @@ export class PlanService {
     }
   }
 
-  static async getProgressStats(planId: string, userId: string) {
-    const plan = await db.query.plans.findFirst({
-      where: and(eq(plans.id, planId), eq(plans.userId, userId)),
-    });
-
-    if (!plan) {
-      throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found');
-    }
-
-    const weeks: Array<{
-      weekNumber: number;
-      phase: string;
-      totalMileage: string | null;
-      workouts: Array<{ isCompleted: boolean }>;
-    }> = await db.query.planWeeks.findMany({
-      where: eq(planWeeks.planId, planId),
-      with: {
-        workouts: true,
-      },
-    }) as any;
-
-    const totalWorkouts = weeks.reduce((sum, w) => sum + w.workouts.length, 0);
-    const completedWorkouts = weeks.reduce(
-      (sum, w) => sum + w.workouts.filter((wo: { isCompleted: boolean }) => wo.isCompleted).length,
-      0,
-    );
-    const totalPlannedDistance = weeks.reduce(
-      (sum, w) => sum + Number(w.totalMileage),
-      0,
-    );
-
-    const today = new Date();
-    const raceDate = new Date(plan.raceDate);
-    const daysUntilRace = Math.ceil((raceDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-    const weeksElapsed = Math.floor(
-      (today.getTime() - new Date(plan.createdAt).getTime()) / (7 * 24 * 60 * 60 * 1000),
-    );
-    const currentWeek = weeks.find((w) => w.weekNumber === weeksElapsed + 1);
-    const currentPhase = weeksElapsed >= plan.durationWeeks ? 'completed' : (currentWeek?.phase ?? 'base');
-
-    return {
-      totalPlannedWorkouts: totalWorkouts,
-      completedWorkouts,
-      completionPercentage: totalWorkouts > 0
-        ? Math.round((completedWorkouts / totalWorkouts) * 100)
-        : 0,
-      totalPlannedDistance,
-      totalCompletedDistance: null,
-      weeksRemaining: Math.max(0, plan.durationWeeks - weeksElapsed),
-      currentPhase,
-      daysUntilRace: Math.max(0, daysUntilRace),
-    };
-  }
-
   private static async generateSchedule(tx: any, planId: string) {
     const [plan] = await tx.select().from(plans).where(eq(plans.id, planId)).limit(1);
     const [template] = await tx.select().from(planTemplates).where(eq(planTemplates.id, plan.templateId)).limit(1);

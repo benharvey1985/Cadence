@@ -9,7 +9,6 @@ const router = Router();
 router.use(authenticate); // All plan routes require auth
 router.post('/', validate(createPlanSchema), PlanController.create);
 router.get('/', PlanController.list);
-router.get('/:id/progress', PlanController.progress);
 router.get('/:id/projection', PlanController.projection);
 router.get('/:id', PlanController.getById);
 router.put('/:id', validate(updatePlanSchema), PlanController.update);
