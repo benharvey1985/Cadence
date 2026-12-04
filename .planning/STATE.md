@@ -5,16 +5,16 @@ milestone_name: Hardening II
 current_phase: 13
 current_phase_name: Sync correctness
 status: In progress
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-12-04T08:18:51.891Z"
+stopped_at: Completed 13-03-PLAN.md
+last_updated: "2026-12-04T08:27:01.799Z"
 last_activity: 2026-12-04
 last_activity_desc: v1.2 created from the ponytail audit findings
-state_head: 4e5acd66778227398978bc712ffbb86962bb08ef
+state_head: 4d0eebc30ee44dcd880bb14572cc425bace2688e
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # STATE: Cadence
@@ -41,7 +41,7 @@ progress:
 ## Current Position
 
 Phase: 13 — Sync correctness
-Plan: 2 of 4
+Plan: 3 of 4
 Status: In progress — Wave 1 (13-01) and Wave 2 (13-02) complete; Wave 3 next
 Last activity: 2026-12-04 — Completed 13-02-PLAN.md
 
@@ -80,6 +80,7 @@ Last activity: 2026-12-04 — Completed 13-02-PLAN.md
 | Phase 12.1 P01 | 6min | 4 tasks | 10 files |
 | Phase 13 P01 | 6 | 3 tasks | 15 files |
 | Phase 13 P02 | 3min | 3 tasks | 5 files |
+| Phase 13 P03 | 5min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -129,8 +130,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T08:18:51.872Z
-**Stopped at:** Completed 13-02-PLAN.md
+**Last session:** 2026-12-04T08:27:01.779Z
+**Stopped at:** Completed 13-03-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -179,6 +180,9 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 13]: Migration 0007 converts the eight sync timestamps with USING ... AT TIME ZONE 'UTC' so conversion is session-TimeZone independent; prune is age-only (90 days)
 - [Phase 13]: ignoreMissing on the shared delete softens only absent rows; a changed plan linkage still returns 409
 - [Phase 13]: A repeated created push id is re-parsed with updateWorkoutLogSchema and updated in place; foreign ids still return WORKOUT_LOG_ID_NOT_OWNED
+- [Phase 13]: Pull reads the DB clock as epoch ms, clamps a future cursor, and returns dbNow-10s
+- [Phase 13]: created/updated split is on server created_at; equal timestamps are updates and a null cursor makes everything created
+- [Phase 13]: plan_weeks/plan_workouts are scoped by nested inArray subqueries rooted at plans.user_id; no LIMIT on pull
 
 ## Operator Next Steps
 
