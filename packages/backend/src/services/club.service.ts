@@ -108,16 +108,15 @@ export class ClubService {
       throw new AppError(403, 'CLUB_NOT_PUBLIC', 'This club requires an invite');
     }
 
-    const existing = await db.select()
-      .from(clubMembers)
-      .where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, userId)))
-      .limit(1);
+    // Race-safe join: the unique pair makes a second insert a no-op (audit #9).
+    const [membership] = await db.insert(clubMembers)
+      .values({ clubId, userId })
+      .onConflictDoNothing()
+      .returning({ id: clubMembers.id });
 
-    if (existing.length) {
+    if (!membership) {
       throw new AppError(409, 'ALREADY_MEMBER', 'Already a member of this club');
     }
-
-    await db.insert(clubMembers).values({ clubId, userId });
 
     await db.update(clubs)
       .set({ memberCount: sql`member_count + 1` })
@@ -129,13 +128,26 @@ export class ClubService {
   static async removeMember(clubId: string, userId: string, memberId: string) {
     await this.requireAdmin(clubId, userId);
 
+    const [target] = await db.select()
+      .from(clubMembers)
+      .where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, memberId)))
+      .limit(1);
+    if (!target) {
+      throw new AppError(404, 'MEMBER_NOT_FOUND', 'Member not found in club');
+    }
+
+    if (target.role === 'admin') {
+      const admins = await db.select({ id: clubMembers.id })
+        .from(clubMembers)
+        .where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.role, 'admin')));
+      if (admins.length <= 1) {
+        throw new AppError(400, 'LAST_ADMIN', 'A club needs at least one admin');
+      }
+    }
+
     const [membership] = await db.delete(clubMembers)
       .where(and(eq(clubMembers.clubId, clubId), eq(clubMembers.userId, memberId)))
       .returning();
-
-    if (!membership) {
-      throw new AppError(404, 'MEMBER_NOT_FOUND', 'Member not found in club');
-    }
 
     await db.update(clubs)
       .set({ memberCount: sql`GREATEST(member_count - 1, 0)` })

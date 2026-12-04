@@ -1,0 +1,2 @@
+CREATE INDEX "refresh_tokens_user_id_idx" ON "refresh_tokens" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "workout_logs_user_date_idx" ON "workout_logs" USING btree ("user_id","date");

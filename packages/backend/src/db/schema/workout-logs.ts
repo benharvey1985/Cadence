@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, uuid, text, timestamp, integer, decimal, date, boolean, smallint, check, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, integer, decimal, date, boolean, smallint, check, uniqueIndex, index } from 'drizzle-orm/pg-core';
 import { users } from './users';
 import { planWorkouts } from './plan-workouts';
 
@@ -33,6 +33,7 @@ export const workoutLogs = pgTable('workout_logs', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
+  userDateIdx: index('workout_logs_user_date_idx').on(table.userId, table.date),
   oneLogPerPlanWorkout: uniqueIndex('workout_logs_one_log_per_plan_workout')
     .on(table.planWorkoutId)
     .where(sql`${table.planWorkoutId} IS NOT NULL`),

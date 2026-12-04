@@ -100,8 +100,8 @@ export class FriendService {
         eq(friendships.status, 'accepted'),
       ),
       with: {
-        requester: { columns: { id: true, name: true, email: true } },
-        addressee: { columns: { id: true, name: true, email: true } },
+        requester: { columns: { id: true, name: true } },
+        addressee: { columns: { id: true, name: true } },
       },
     });
 
@@ -116,7 +116,7 @@ export class FriendService {
     const pending = await db.query.friendships.findMany({
       where: and(eq(friendships.addresseeId, userId), eq(friendships.status, 'pending')),
       with: {
-        requester: { columns: { id: true, name: true, email: true } },
+        requester: { columns: { id: true, name: true } },
       },
       orderBy: [desc(friendships.createdAt)],
     });
