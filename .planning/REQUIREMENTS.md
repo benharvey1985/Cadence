@@ -4,7 +4,7 @@
 
 ## Sync correctness
 
-- [ ] **SYNC-01**: A workout deleted on one device is removed on the other after a sync (tombstones, not silence).
+- [x] **SYNC-01**: A workout deleted on one device is removed on the other after a sync (tombstones, not silence).
 - [ ] **SYNC-02**: Pull cannot lose records: per-table cursor advances only past rows actually returned, and week/workout queries are user-scoped in SQL.
 - [ ] **SYNC-03**: Pull reports `created` vs `updated` correctly; WatermelonDB applies edits instead of treating them as inserts.
 

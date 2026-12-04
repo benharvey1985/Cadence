@@ -2,25 +2,25 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Hardening II
-status: Ready to plan
-stopped_at: Completed 12.1-01-PLAN.md
-last_updated: "2026-12-04T00:23:39.384Z"
+status: In progress
+stopped_at: Completed 13-01-PLAN.md
+last_updated: "2026-12-04T08:13:07.362Z"
 last_activity: 2026-12-04
 last_activity_desc: v1.2 created from the ponytail audit findings
-state_head: 6f7c348794171b0be85f98acac99af33bf68a22c
+state_head: a9bdd0c3b2564a98fce917205d7d0430b5325bb9
 progress:
-  total_phases: 7
-  completed_phases: 6
-  total_plans: 27
-  completed_plans: 27
-  percent: 86
-current_phase: "12.1"
+  total_phases: 1
+  completed_phases: 0
+  total_plans: 4
+  completed_plans: 1
+  percent: 25
+current_phase: "13"
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-04
-**Current state:** v1.1 milestone — Phase 12.1 blocker fixes executed, awaiting verification
+**Current state:** v1.2 — Phase 13 executing; Wave 1 (13-01) complete, Wave 2 (13-02) next
 
 ---
 
@@ -40,10 +40,10 @@ current_phase: "12.1"
 
 ## Current Position
 
-Phase: Milestone v1.1 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.1 completed and archived
+Phase: 13 — Sync correctness
+Plan: 1 of 4
+Status: In progress — Wave 1 (13-01) complete; Wave 2 (13-02) next
+Last activity: 2026-12-04 — Completed 13-01-PLAN.md
 
 ## Performance Metrics
 
@@ -78,6 +78,7 @@ Last activity: 2026-12-04 — Milestone v1.1 completed and archived
 | Phase 12 P05 | 6min | 3 tasks | 7 files |
 | Phase 12 P07 | 2 min | 2 tasks | 3 files |
 | Phase 12.1 P01 | 6min | 4 tasks | 10 files |
+| Phase 13 P01 | 6 | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -127,8 +128,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T00:20:40.587Z
-**Stopped at:** Completed 12.1-01-PLAN.md
+**Last session:** 2026-12-04T08:13:07.344Z
+**Stopped at:** Completed 13-01-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -173,6 +174,8 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 12]: Restore/upgrade exit codes documented from the script headers (2/3/4/5/6/7 and 2/4/5/6/7/8)
 - [Phase 12.1]: Activity entries are written inside the workout-log transaction with privacy 'public'; delete removes the entry before the log because the FK is ON DELETE SET NULL
 - [Phase 12.1]: Web token refresh is single-flight and limited to 401 TOKEN_EXPIRED, retried once, because the server revokes a reused refresh token family
+- [Phase 13]: sync_tombstones uses deleted_at timestamptz from creation with PK (table_name, record_id); a repeated delete upserts deleted_at=now() and never rewrites user_id
+- [Phase 13]: Migration 0007 converts the eight sync timestamps with USING ... AT TIME ZONE 'UTC' so conversion is session-TimeZone independent; prune is age-only (90 days)
 
 ## Operator Next Steps
 
