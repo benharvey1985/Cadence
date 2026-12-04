@@ -1,6 +1,7 @@
 import { eq, and, inArray, isNull, between, asc, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { workoutLogs } from '../db/schema/workout-logs';
+import { activityEntries } from '../db/schema/activity-entries';
 import { planWorkouts } from '../db/schema/plan-workouts';
 import { planWeeks } from '../db/schema/plan-weeks';
 import { plans } from '../db/schema/plans';
@@ -379,6 +380,14 @@ export class WorkoutLogService {
       throw mapWorkoutLogDbError(error);
     }
 
+    // Feed entries are produced here so HTTP create and sync push both get one.
+    // privacy must be explicit: the column defaults to 'private', which the feed filters out.
+    await tx.insert(activityEntries).values({
+      userId,
+      workoutLogId: log.id,
+      privacy: 'public',
+    });
+
     if (planId) {
       await SafetyLockService.activateForLog(
         tx,
@@ -591,6 +600,10 @@ export class WorkoutLogService {
         if (initial.planWorkoutId !== null) {
           await this.lockPlanForWorkout(tx, userId, initial.planWorkoutId);
         }
+
+        // The FK is ON DELETE SET NULL, so deleting only the log would leave a
+        // ghost feed entry pointing at nothing.
+        await tx.delete(activityEntries).where(eq(activityEntries.workoutLogId, id));
 
         const [existing] = await tx.select()
           .from(workoutLogs)
