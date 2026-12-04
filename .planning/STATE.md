@@ -2,25 +2,25 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Hardening & Depth
-current_phase: 12
-status: completed
-stopped_at: Phase 12 complete — all phases complete
-last_updated: "2026-12-03T23:41:40.237Z"
-last_activity: 2026-12-03
-last_activity_desc: Phase 12 complete
-state_head: e04865fb22af07acf5fccb026a7851f5cfa202af
+current_phase: "12.1"
+status: in_progress
+stopped_at: Completed 12.1-01-PLAN.md
+last_updated: "2026-12-04T00:20:40.811Z"
+last_activity: 2026-12-04
+last_activity_desc: 12.1-01 blocker fixes executed
+state_head: 5ff3b30540b5d2cc54023103e7d0ae8f48c67fa9
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 6
-  total_plans: 26
-  completed_plans: 26
-  percent: 100
+  total_plans: 27
+  completed_plans: 27
+  percent: 86
 ---
 
 # STATE: Cadence
 
-**Last updated:** 2026-12-03
-**Current state:** v1.1 milestone — Phases 8–11 complete; Phase 12 all 7 plans executed, awaiting verification
+**Last updated:** 2026-12-04
+**Current state:** v1.1 milestone — Phase 12.1 blocker fixes executed, awaiting verification
 
 ---
 
@@ -40,12 +40,12 @@ progress:
 
 ## Current Position
 
-Phase: 12
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-03 — Phase 12 complete
+Phase: 12.1
+Plan: 1 of 1
+Status: Plan 01 complete — awaiting phase verification
+Last activity: 2026-12-04 — 12.1-01 blocker fixes executed
 
-Progress: [██████████] 100%
+Progress: [█████████░] 86%
 
 ## Performance Metrics
 
@@ -79,6 +79,7 @@ Progress: [██████████] 100%
 | Phase 12 P06 | 2 min | 2 tasks | 3 files |
 | Phase 12 P05 | 6min | 3 tasks | 7 files |
 | Phase 12 P07 | 2 min | 2 tasks | 3 files |
+| Phase 12.1 P01 | 6min | 4 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -128,8 +129,8 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-03T19:28:17.187Z
-**Stopped at:** Phase 12 complete — all phases complete
+**Last session:** 2026-12-04T00:20:40.587Z
+**Stopped at:** Completed 12.1-01-PLAN.md
 **Resume file:** None
 
 ### Current Focus
@@ -172,3 +173,5 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 - [Phase 12]: Docs preserve the #safe-cutover anchor; the manual sequence became the script's numbered contract plus rollback
 - [Phase 12]: Restore docs state the read-error window as a limit: maintenance blocks writes but the apply holds ACCESS EXCLUSIVE and terminates other backends
 - [Phase 12]: Restore/upgrade exit codes documented from the script headers (2/3/4/5/6/7 and 2/4/5/6/7/8)
+- [Phase 12.1]: Activity entries are written inside the workout-log transaction with privacy 'public'; delete removes the entry before the log because the FK is ON DELETE SET NULL
+- [Phase 12.1]: Web token refresh is single-flight and limited to 401 TOKEN_EXPIRED, retried once, because the server revokes a reused refresh token family

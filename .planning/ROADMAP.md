@@ -172,6 +172,19 @@ Plans:
 
 **UI hint**: yes
 
+### Phase 12.1: v1.1 Blocker Fixes (gap closure)
+**Goal**: Close the four blockers found by the v1.1 milestone audit so the shipped app's social feed, mobile sync and web sessions actually work.
+**Depends on**: Phase 12
+**Requirements**: HARD-05 (verification), plus the v1.0 surfaces the audit named
+**Success Criteria** (what must be TRUE):
+  1. Creating/updating a workout writes an `activity_entries` row, and a friend's feed shows it.
+  2. An offline mobile workout syncs: local ids are UUIDs, push returns 2xx.
+  3. Pulled decimal columns are numbers on the client (no zeroed distances).
+  4. The web client refreshes an expired access token and retries once, or logs out cleanly.
+
+**Plans**: 1/1 plans executed
+- [x] 12.1-01-PLAN.md
+
 ## Progress
 
 **Execution Order:**
@@ -191,7 +204,8 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12
 | 10 — Runner Depth | v1.1 | 5/5 | Complete    | 2026-12-02 |
 | 10.1 — Runner Depth Gap Closure | v1.1 | 1/1 | Complete | 2026-12-03 |
 | 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
-| 12 — Ops & Observability | v1.1 | 7/7 | Complete    | 2026-12-03 |
+| 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
+| 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | In Progress | - |
 
 ---
 
