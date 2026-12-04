@@ -8,15 +8,12 @@ An open-source, self-hosted running training platform that users deploy on their
 
 Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
 
-## Current Milestone: v1.1 Hardening & Depth
+## Current State
 
-**Goal:** Harden deployment and test infrastructure, deepen the plan engine, add runner-facing goals/sharing, and improve self-hoster operations.
+**Shipped:** v1.1 Hardening & Depth (2026-12-04) — 7 phases, 27 plans.
+Deployment hardened (single non-root image, Compose health gating, 503 readiness), plan engine extended (intermediate/advanced templates, adaptation, pacing), runner depth (projection, sharing, celebrations), and operator ops (restore, upgrade, metrics, structured logs). A milestone audit closed four blockers (feed producer, mobile UUID ids, decimal sync, web token refresh); ten medium/low findings remain as named tech debt in `.planning/v1.1-MILESTONE-AUDIT.md`.
 
-**Target features:**
-- Multi-stage alpine build, reliable Compose health checks, full test suite in CI, verification reports
-- Target race time vs. projected, plan sharing/copy, PR/streak milestones
-- Intermediate/advanced templates, missed-workout/injury-aware adaptation, race-day pacing guidance
-- Restore-from-backup, automated upgrade/migration path, health/metrics and structured logs
+**Next Milestone Goals:** not yet defined. Run `/gsd-new-milestone` to choose the next scope.
 
 ## Requirements
 
@@ -130,4 +127,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-12-03 — Phase 12 (Ops & Observability) complete — v1.1 milestone complete*
+*Last updated: 2026-12-04 — v1.1 Hardening & Depth shipped*
