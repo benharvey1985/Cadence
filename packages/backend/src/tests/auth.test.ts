@@ -225,16 +225,16 @@ describe('Auth Routes', () => {
       });
     });
 
-    it('returns 400 when refresh token is missing', async () => {
+    it('returns 200 even when refresh token is missing (best-effort)', async () => {
       const res = await api('/api/auth/logout', {
         method: 'POST',
         body: JSON.stringify({}),
       });
 
-      expect(res.status).toBe(400);
-      expect(res.body).toMatchObject({
-        data: null,
-        error: { code: 'VALIDATION_ERROR' },
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        data: { message: 'Logged out successfully' },
+        error: null,
       });
     });
   });
@@ -277,16 +277,16 @@ describe('Auth Routes', () => {
       });
     });
 
-    it('returns 400 when refresh token is missing', async () => {
+    it('returns 401 when no refresh token is presented', async () => {
       const res = await api('/api/auth/refresh', {
         method: 'POST',
         body: JSON.stringify({}),
       });
 
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(401);
       expect(res.body).toMatchObject({
         data: null,
-        error: { code: 'VALIDATION_ERROR' },
+        error: { code: 'INVALID_REFRESH_TOKEN' },
       });
     });
   });

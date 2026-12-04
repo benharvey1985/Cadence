@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { app } from '../app';
 import { refreshCookieOptions } from '../lib/cookies';
+import { isOriginAllowed } from '../middleware/csrf.middleware';
 
 // Mirror auth.test.ts: these are controller/HTTP tests with the service mocked.
 const { mockRegister, mockLogin, mockRefresh, mockLogout } = vi.hoisted(() => ({
@@ -150,6 +151,85 @@ describe('Refresh cookie', () => {
       expect(res.body).toMatchObject({ data: null, error: { code: 'INVALID_REFRESH_TOKEN' } });
       expect(mockRefresh).not.toHaveBeenCalled();
       expect(res.setCookie).toHaveLength(0);
+    });
+  });
+
+  describe('CSRF gate', () => {
+    it('rejects a cross-site refresh before touching the token', async () => {
+      const res = await api('/api/auth/refresh', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: 'body-refresh-token' }),
+        headers: { 'Sec-Fetch-Site': 'cross-site' },
+      });
+
+      expect(res.status).toBe(403);
+      expect(res.body).toMatchObject({ data: null, error: { code: 'CSRF_REJECTED' } });
+      expect(mockRefresh).not.toHaveBeenCalled();
+    });
+
+    it('allows a refresh with no Origin (mobile/curl)', async () => {
+      mockRefresh.mockResolvedValueOnce(tokenPair);
+
+      const res = await api('/api/auth/refresh', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: 'body-refresh-token' }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockRefresh).toHaveBeenCalledWith('body-refresh-token');
+    });
+
+    it('isOriginAllowed rejects a mismatched concrete origin and allows the match', () => {
+      expect(isOriginAllowed('https://evil.example', 'https://app.example')).toBe(false);
+      expect(isOriginAllowed('https://app.example', 'https://app.example')).toBe(true);
+      expect(isOriginAllowed(undefined, 'https://app.example')).toBe(true);
+      expect(isOriginAllowed('https://anything.example', '*')).toBe(true);
+    });
+  });
+
+  describe('logout', () => {
+    it('revokes the cookie token and clears the cookie with the same path', async () => {
+      mockLogout.mockResolvedValueOnce(undefined);
+
+      const res = await api('/api/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: { Cookie: 'cadence_refresh=cookie-refresh-token' },
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockLogout).toHaveBeenCalledWith('cookie-refresh-token');
+      const cookie = refreshCookie(res.setCookie);
+      expect(cookie).toBeDefined();
+      expect(cookie).toContain('Path=/api/auth');
+      expect(cookie).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/);
+    });
+
+    it('returns 200 and still clears the cookie without any credential', async () => {
+      const res = await api('/api/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockLogout).not.toHaveBeenCalled();
+      expect(refreshCookie(res.setCookie)).toContain('Path=/api/auth');
+    });
+  });
+
+  describe('reload safety', () => {
+    it('allows eleven consecutive refreshes from one IP', async () => {
+      mockRefresh.mockResolvedValue(tokenPair);
+
+      for (let i = 0; i < 11; i += 1) {
+        const res = await api('/api/auth/refresh', {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken: 'body-refresh-token' }),
+        });
+        expect(res.status).toBe(200);
+      }
+
+      expect(mockRefresh).toHaveBeenCalledTimes(11);
     });
   });
 
