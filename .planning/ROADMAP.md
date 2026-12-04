@@ -57,14 +57,14 @@ Full phase detail: [v1.1 roadmap archive](.planning/milestones/v1.1-ROADMAP.md)
   2. Pull returns the full user-scoped delta from a database-clock cursor with no truncating LIMIT.
   3. Pull classifies rows as created or updated from server created_at, and push accepts a repeated created id as an update.
 
-**Plans:** 1/4 plans executed across 4 waves
+**Plans:** 2/4 plans executed across 4 waves
 
 Plans:
 **Wave 1**
 - [x] 13-01-PLAN.md — sync_tombstones table, timestamptz conversion, cursor indexes, post-0007 manifest (SYNC-01)
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 13-02-PLAN.md — transactional delete tombstones, idempotent created push, accepted workout deletes (SYNC-01)
+- [x] 13-02-PLAN.md — transactional delete tombstones, idempotent created push, accepted workout deletes (SYNC-01)
 
 **Wave 3** *(blocked on Wave 2)*
 - [ ] 13-03-PLAN.md — DB-clock delta pull, SQL user scoping, created/updated split, no LIMIT (SYNC-01, SYNC-02, SYNC-03)
@@ -93,7 +93,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 12.1 → 13 �
 | 11 — Deployment Hardening | v1.1 | 4/4 | Complete    | 2026-12-03 |
 | 12 — Ops & Observability | v1.1 | 7/7 | Complete | 2026-12-03 |
 | 12.1 — v1.1 Blocker Fixes | v1.1 | 1/1 | Complete | 2026-12-04 |
-| 13 — Sync correctness | v1.2 | 1/4 | In Progress | — |
+| 13 — Sync correctness | v1.2 | 2/4 | In Progress | — |
 
 ---
 
