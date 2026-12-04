@@ -6,40 +6,39 @@ interface ApiResponse<T> {
   meta?: Record<string, unknown>;
 }
 
+// SEC-01: the access token lives only here. The refresh token is an httpOnly
+// cookie the browser sends to /api/auth, so no script can read or persist either.
+let accessToken: string | null = null;
+
 let refreshPromise: Promise<boolean> | null = null;
 
-function getToken(): string | null {
-  return localStorage.getItem('accessToken');
+export function setAccessToken(token: string | null) {
+  accessToken = token;
 }
 
-function clearTokens() {
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
+function getToken(): string | null {
+  return accessToken;
 }
 
 async function refreshSession(): Promise<boolean> {
-  const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) return false;
-
   try {
     // Bare fetch: going through request() would recurse on the 401 that started this.
     const res = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      body: JSON.stringify({}),
     });
     if (!res.ok) throw new Error('Refresh failed');
 
-    const body = await res.json() as { data?: { accessToken?: string; refreshToken?: string } };
-    const accessToken = body?.data?.accessToken;
-    const rotatedRefreshToken = body?.data?.refreshToken;
-    if (!accessToken || !rotatedRefreshToken) throw new Error('Malformed refresh response');
+    const body = await res.json() as { data?: { accessToken?: string; user?: unknown } };
+    const token = body?.data?.accessToken;
+    if (!token) throw new Error('Malformed refresh response');
 
-    localStorage.setItem('accessToken', accessToken);
-    localStorage.setItem('refreshToken', rotatedRefreshToken);
+    accessToken = token;
     return true;
   } catch {
-    clearTokens();
+    accessToken = null;
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('auth:logout'));
     }

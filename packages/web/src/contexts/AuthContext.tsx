@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api } from '../api/client';
+import { api, setAccessToken } from '../api/client';
 
 export interface CurrentUser {
   id: string;
@@ -10,7 +10,6 @@ export interface CurrentUser {
 
 interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   user: CurrentUser;
 }
 
@@ -29,29 +28,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // SEC-01: boot from the httpOnly refresh cookie. A rejected call means the
+  // visitor has no session — signed out, not an error worth surfacing.
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
-
-    api.get<{ id: string; email: string; isAdmin: boolean }>('/auth/me')
+    api.post<{ accessToken: string; user: CurrentUser }>('/auth/refresh', {})
       .then((res) => {
-        setUser({ ...res.data, name: null });
+        setAccessToken(res.data.accessToken);
+        setUser(res.data.user);
       })
       .catch(() => {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        setAccessToken(null);
+        setUser(null);
       })
       .finally(() => setIsLoading(false));
   }, []);
 
-  // The API client clears tokens and fires this when a token refresh fails.
+  // The API client clears the in-memory token and fires this when a refresh fails.
   useEffect(() => {
     const onLogout = () => {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      setAccessToken(null);
       setUser(null);
     };
 
@@ -62,30 +57,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     const res = await api.post<AuthResponse>('/auth/login', { email, password });
 
-    localStorage.setItem('accessToken', res.data.accessToken);
-    localStorage.setItem('refreshToken', res.data.refreshToken);
+    setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   };
 
   const register = async (input: { email: string; password: string; name?: string }) => {
     const res = await api.post<AuthResponse>('/auth/register', input);
 
-    localStorage.setItem('accessToken', res.data.accessToken);
-    localStorage.setItem('refreshToken', res.data.refreshToken);
+    setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   };
 
   const logout = async () => {
-    const refreshToken = localStorage.getItem('refreshToken');
     try {
-      if (refreshToken) {
-        await api.post('/auth/logout', { refreshToken });
-      }
+      // The refresh cookie is the credential; there is no token to send in the body.
+      await api.post('/auth/logout', {});
     } catch {
-      // Best-effort — clear tokens regardless
+      // Best-effort — clear the in-memory session regardless
     }
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    setAccessToken(null);
     setUser(null);
   };
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from './client';
+import { api, setAccessToken } from './client';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -12,14 +12,13 @@ const expired = () => json({ data: null, error: { code: 'TOKEN_EXPIRED', message
 
 let dispatchEvent: ReturnType<typeof vi.fn>;
 let fetchMock: ReturnType<typeof vi.fn>;
+let storageMock: { getItem: ReturnType<typeof vi.fn>; setItem: ReturnType<typeof vi.fn>; removeItem: ReturnType<typeof vi.fn> };
 
 beforeEach(() => {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => { store.set(key, value); },
-    removeItem: (key: string) => { store.delete(key); },
-  });
+  setAccessToken(null);
+
+  storageMock = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() };
+  vi.stubGlobal('localStorage', storageMock);
 
   dispatchEvent = vi.fn();
   vi.stubGlobal('window', { dispatchEvent });
@@ -37,14 +36,19 @@ function authHeader(call: unknown[]): string | undefined {
   return (init?.headers as Record<string, string> | undefined)?.Authorization;
 }
 
+function expectNoStorage() {
+  expect(storageMock.getItem).not.toHaveBeenCalled();
+  expect(storageMock.setItem).not.toHaveBeenCalled();
+  expect(storageMock.removeItem).not.toHaveBeenCalled();
+}
+
 describe('api client token refresh', () => {
-  it('refreshes once, retries with the new token, and stores the rotated pair', async () => {
-    localStorage.setItem('accessToken', 'old-token');
-    localStorage.setItem('refreshToken', 'refresh-1');
+  it('refreshes once with an empty cookie-mode body, retries with the new token, and stores nothing', async () => {
+    setAccessToken('old-token');
 
     fetchMock
       .mockResolvedValueOnce(expired())
-      .mockResolvedValueOnce(json({ data: { accessToken: 'new-token', refreshToken: 'refresh-2' } }))
+      .mockResolvedValueOnce(json({ data: { accessToken: 'new-token', user: { id: 'user-1' } } }))
       .mockResolvedValueOnce(json({ data: { ok: true } }));
 
     const res = await api.get<{ ok: boolean }>('/workouts');
@@ -55,49 +59,51 @@ describe('api client token refresh', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/workouts');
     expect(authHeader(fetchMock.mock.calls[0])).toBe('Bearer old-token');
 
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/refresh');
-    expect(JSON.parse((fetchMock.mock.calls[1][1] as RequestInit).body as string))
-      .toEqual({ refreshToken: 'refresh-1' });
+    const refreshCall = fetchMock.mock.calls[1];
+    expect(refreshCall[0]).toBe('/api/auth/refresh');
+    const refreshInit = refreshCall[1] as RequestInit;
+    expect(JSON.parse(refreshInit.body as string)).toEqual({});
+    expect(refreshInit.credentials).toBe('include');
 
     expect(fetchMock.mock.calls[2][0]).toBe('/api/workouts');
     expect(authHeader(fetchMock.mock.calls[2])).toBe('Bearer new-token');
 
-    expect(localStorage.getItem('accessToken')).toBe('new-token');
-    expect(localStorage.getItem('refreshToken')).toBe('refresh-2');
     expect(dispatchEvent).not.toHaveBeenCalled();
+    expectNoStorage();
   });
 
-  it('clears tokens and signals logout when the refresh fails', async () => {
-    localStorage.setItem('accessToken', 'old-token');
-    localStorage.setItem('refreshToken', 'refresh-1');
+  it('clears the in-memory token and signals logout when the refresh fails', async () => {
+    setAccessToken('old-token');
 
     fetchMock
       .mockResolvedValueOnce(expired())
-      .mockResolvedValueOnce(json({ data: null, error: { code: 'TOKEN_REUSE', message: 'Token reused' } }, 401));
+      .mockResolvedValueOnce(json({ data: null, error: { code: 'TOKEN_REUSE', message: 'Token reused' } }, 401))
+      .mockResolvedValueOnce(json({ data: { ok: true } }));
 
     await expect(api.get('/workouts')).rejects.toMatchObject({ code: 'TOKEN_EXPIRED' });
 
-    expect(localStorage.getItem('accessToken')).toBeNull();
-    expect(localStorage.getItem('refreshToken')).toBeNull();
     expect(dispatchEvent).toHaveBeenCalledTimes(1);
     expect((dispatchEvent.mock.calls[0][0] as Event).type).toBe('auth:logout');
     expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // The cleared token is not reattached to the next request.
+    await api.get('/after');
+    expect(authHeader(fetchMock.mock.calls[2])).toBeUndefined();
+    expectNoStorage();
   });
 
   it('shares one refresh between concurrent 401s', async () => {
-    localStorage.setItem('accessToken', 'old-token');
-    localStorage.setItem('refreshToken', 'refresh-1');
+    setAccessToken('old-token');
 
     let releaseRefresh: (response: Response) => void = () => {};
     const refreshResponse = new Promise<Response>((resolve) => {
       releaseRefresh = resolve;
     });
 
-    fetchMock.mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (url === '/api/auth/refresh') return refreshResponse;
-      if (localStorage.getItem('accessToken') === 'old-token') {
-        return Promise.resolve(expired());
-      }
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
+      if (auth === 'Bearer old-token') return Promise.resolve(expired());
       return Promise.resolve(json({ data: { ok: true } }));
     });
 
@@ -106,12 +112,13 @@ describe('api client token refresh', () => {
 
     // Let both 401s join the same in-flight refresh before it resolves.
     await new Promise((resolve) => setTimeout(resolve, 10));
-    releaseRefresh(json({ data: { accessToken: 'new-token', refreshToken: 'refresh-2' } }));
+    releaseRefresh(json({ data: { accessToken: 'new-token', user: { id: 'user-1' } } }));
 
     const results = await Promise.all([first, second]);
 
     expect(results.map((r) => r.data.ok)).toEqual([true, true]);
     const refreshCalls = fetchMock.mock.calls.filter((call) => call[0] === '/api/auth/refresh');
     expect(refreshCalls).toHaveLength(1);
+    expectNoStorage();
   });
 });
