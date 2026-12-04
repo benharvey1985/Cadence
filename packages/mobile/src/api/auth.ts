@@ -43,7 +43,8 @@ export async function refresh(refreshToken: string): Promise<{ accessToken: stri
 
 export async function logout(): Promise<void> {
   try {
-    await api.post('/auth/logout');
+    const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+    await api.post('/auth/logout', refreshToken ? { refreshToken } : {});
   } catch {
     // Proceed with local cleanup even if API call fails
   } finally {

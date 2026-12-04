@@ -20,6 +20,7 @@ All environment variables are read from the process environment at startup. A `.
 | `JWT_REFRESH_EXPIRES_IN` | No | `7d` | Refresh token lifetime. Uses the same duration format. |
 | `LOG_LEVEL` | No | `info` | Minimum log level to emit. One of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. |
 | `CORS_ORIGIN` | No | `*` | Allowed CORS origin. Passed directly to the `cors` middleware `origin` option. Set to a specific origin (e.g., `https://app.example.com`) in production. |
+| `COOKIE_SECURE` | No | `NODE_ENV === 'production'` | Forces the `Secure` flag on the web refresh cookie. Accepts `true` or `false`. Set `false` only on a plain-HTTP LAN install (see [Refresh cookie](#refresh-cookie-sec-01)). |
 | `LOG_DIR` | No | `/var/log/cadence` | Absolute directory for the rotating `cadence.log` sink and the admin log viewer. In production pino writes here as well as to stdout, and `GET /api/admin/logs` reads `cadence.log` from it. A relative or empty value fails startup validation. The image creates the default path and gives it UID 1001 ownership; Docker Compose mounts the `cadence_logs` volume at this path. |
 | `BACKUP_DIR` | No | `/var/backups/cadence` | Absolute directory path where admin `pg_dump` backups are written. Must be writable by UID 1001 inside the container. A relative or empty value fails startup validation. Docker Compose mounts the `cadence_backups` named volume at this path. |
 
@@ -50,6 +51,7 @@ The application does not use a standalone configuration file. All configuration 
 - `JWT_ACCESS_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN`: validated as strings
 - `LOG_LEVEL`: validated as a strict enum (`fatal`, `error`, `warn`, `info`, `debug`, `trace`)
 - `CORS_ORIGIN`: validated as a string
+- `COOKIE_SECURE`: optional `true` / `false`; when absent the cookie's `Secure` flag follows `NODE_ENV === 'production'`
 - `BACKUP_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/backups/cadence`
 - `LOG_DIR`: validated as an absolute path (`startsWith('/')`) with a default of `/var/log/cadence`
 
@@ -166,6 +168,20 @@ Authentication uses the `jose` library (version 6.x) for JWT signing and verific
 ### Refresh token rotation
 
 When a refresh token is used to obtain a new token pair, the old refresh token is invalidated and a new one is issued. This limits the window of vulnerability if a refresh token is compromised.
+
+### Refresh cookie (SEC-01)
+
+The web client no longer stores the refresh token in `localStorage`. `POST /auth/login`, `/auth/register` and `/auth/refresh` set it in an `httpOnly`, `SameSite=Lax` cookie named `cadence_refresh`, scoped to `Path=/api/auth`. The SPA keeps only the short-lived access token in memory and bootstraps from `/auth/refresh`; a cookie-only refresh response contains the access token and user, never the refresh token. Mobile has no cookie jar, so a refresh token posted in the body still returns the full rotated pair.
+
+`COOKIE_SECURE` accepts `'true'` or `'false'`:
+
+- Absent → `secure` is `NODE_ENV === 'production'`.
+- Production must be served over HTTPS.
+- On a plain-HTTP LAN install set `COOKIE_SECURE=false`. Otherwise the browser silently discards the `Secure` cookie and the web session appears to log out every 15 minutes (when the in-memory access token expires and `/auth/refresh` finds no cookie).
+
+Split-origin deployments are **not supported** by this cookie mode: the SPA and API must share an origin. The default `CORS_ORIGIN='*'` cannot carry credentials, so serving the SPA from one host and the API from another would require `credentials: true` plus `SameSite=None`, which this cookie design deliberately does not do.
+
+`POST /auth/refresh` and `POST /auth/logout` reject requests marked `Sec-Fetch-Site: cross-site`, or carrying an `Origin` that does not match a concrete `CORS_ORIGIN`, with `403 CSRF_REJECTED`. `/auth/refresh` is not IP-rate-limited so that page reloads do not consume the login limiter's budget.
 
 ## CORS Configuration
 
