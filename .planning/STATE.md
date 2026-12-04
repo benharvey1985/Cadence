@@ -1,12 +1,12 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.1
-milestone_name: Hardening & Depth
-status: Awaiting next milestone
+milestone: v1.2
+milestone_name: Hardening II
+status: Ready to plan
 stopped_at: Completed 12.1-01-PLAN.md
 last_updated: "2026-12-04T00:23:39.384Z"
 last_activity: 2026-12-04
-last_activity_desc: Milestone v1.1 completed and archived
+last_activity_desc: v1.2 created from the ponytail audit findings
 state_head: 6f7c348794171b0be85f98acac99af33bf68a22c
 progress:
   total_phases: 7
