@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { format } from 'date-fns';
 
 export interface WorkoutFormData {
   planWorkoutId?: string | null;
@@ -238,6 +239,11 @@ export function WorkoutForm({ initialValues, onSubmit, onCancel, submitLabel }: 
           onChange={(e) => setDate(e.target.value)}
           required
         />
+        {/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(new Date(`${date}T12:00:00`).getTime()) && (
+          <span style={{ display: 'block', marginTop: '5px', fontSize: '12px', lineHeight: 1.4, color: 'var(--color-gray-500)' }}>
+            {format(new Date(`${date}T12:00:00`), 'EEEE, d MMMM yyyy')}
+          </span>
+        )}
         {errors.date && <span style={formStyle.error}>{errors.date}</span>}
       </div>
 
@@ -290,7 +296,7 @@ export function WorkoutForm({ initialValues, onSubmit, onCancel, submitLabel }: 
           value={perceivedEffort}
           onChange={(e) => setPerceivedEffort(e.target.value)}
         >
-          <option value="">-- Select --</option>
+          <option value="">Select effort</option>
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <option key={n} value={n}>{n}</option>
           ))}

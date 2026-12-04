@@ -362,6 +362,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     gap: '20px',
+    maxWidth: '760px',
     margin: '0 0 28px',
   },
   detailTerm: {
@@ -429,10 +430,10 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     minHeight: '38px',
     padding: '8px 14px',
-    border: '1px solid var(--color-border-red)',
+    border: '1px solid var(--color-gray-300)',
     borderRadius: 'var(--radius-md)',
     background: 'var(--color-white)',
-    color: 'var(--color-red)',
+    color: 'var(--color-gray-700)',
     fontSize: '13px',
     lineHeight: 1.4,
     fontWeight: 600,
@@ -648,7 +649,7 @@ const responsiveStyles = `
   }
   .cadence-template-option.is-selected:not(.is-disabled):hover {
     border-color: var(--color-primary);
-    background: rgba(37, 99, 235, 0.09);
+    background: var(--color-primary-soft);
   }
   .cadence-template-option:focus-within {
     outline: 2px solid var(--color-primary);
@@ -703,15 +704,15 @@ const responsiveStyles = `
   }
   @media (max-width: 520px) {
     .cadence-plans-active-details {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 14px !important;
     }
     .cadence-plans-race-goal-grid {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) !important;
     }
     .cadence-plans-number-fields {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 0 !important;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -886,7 +887,7 @@ function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => v
     content = (
       <div>
         <h3 style={styles.stateTitle}>No target time yet</h3>
-        <p style={styles.stateText}>
+        <p style={{ ...styles.stateText, margin: '0 0 20px' }}>
           Set a goal finish time and Cadence will project your race-day result from your recent runs.
         </p>
         <button
@@ -987,6 +988,13 @@ function RaceGoalPanel({ plan, onSetTarget }: { plan: Plan; onSetTarget: () => v
       )}
     </section>
   );
+}
+
+function formatPlanDate(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  return format(date, 'EEEE, d MMMM yyyy');
 }
 
 export default function Plans() {
@@ -1407,7 +1415,7 @@ export default function Plans() {
         </button>
         <button
           type="button"
-          style={styles.rowActionDestructive}
+          style={{ ...styles.rowActionDestructive, ...(scope === 'active' ? { marginLeft: 'auto' } : {}) }}
           onClick={() => openDeletePanel(plan.id)}
           disabled={planActionLoading}
         >
@@ -1508,13 +1516,13 @@ export default function Plans() {
         </div>
       )}
 
-      {!loading && !loadError && allPlans.length > 0 && (
+      {!loading && !loadError && allPlans.some((plan) => plan.id !== activePlan?.id) && (
         <section style={styles.activeCard} aria-labelledby="your-plans-heading">
           <h2 id="your-plans-heading" style={styles.activeName}>
-            Your plans
+            Other plans
           </h2>
           <div style={{ display: 'grid', gap: '16px', marginTop: '16px' }}>
-            {allPlans.map((plan) => {
+            {allPlans.filter((plan) => plan.id !== activePlan?.id).map((plan) => {
               return (
                 <div
                   key={plan.id}
@@ -1713,7 +1721,8 @@ export default function Plans() {
                   aria-describedby={`plan-start-date-help${errors.startDate ? ' plan-start-date-error' : ''}`}
                 />
                 <p id="plan-start-date-help" style={styles.fieldHelp}>
-                  Sunday in UTC. The beginner schedule runs Monday, Wednesday, and Friday.
+                  {formatPlanDate(startDate) ? `Starts ${formatPlanDate(startDate)}. ` : ''}
+                  The beginner schedule runs Monday, Wednesday, and Friday.
                 </p>
                 {errors.startDate && (
                   <p id="plan-start-date-error" style={styles.fieldError}>
@@ -1748,6 +1757,9 @@ export default function Plans() {
                 aria-invalid={Boolean(errors.raceDate)}
                 aria-describedby={errors.raceDate ? 'plan-race-date-error' : undefined}
               />
+              {!errors.raceDate && formatPlanDate(raceDate) && (
+                <p style={styles.fieldHelp}>Race day is {formatPlanDate(raceDate)}.</p>
+              )}
               {errors.raceDate && (
                 <p id="plan-race-date-error" style={styles.fieldError}>
                   {errors.raceDate}

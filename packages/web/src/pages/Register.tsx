@@ -1,86 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: '100vh',
-    background: 'var(--color-gray-50)',
-  },
-  card: {
-    width: '100%',
-    maxWidth: '400px',
-    padding: '32px',
-    background: 'var(--color-white)',
-    borderRadius: 'var(--radius-lg)',
-    boxShadow: 'var(--shadow-md)',
-  },
-  title: {
-    fontSize: '24px',
-    fontWeight: 700,
-    color: 'var(--color-gray-900)',
-    marginBottom: '8px',
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: '14px',
-    color: 'var(--color-gray-500)',
-    marginBottom: '24px',
-    textAlign: 'center',
-  },
-  input: {
-    width: '100%',
-    padding: '10px 12px',
-    border: '1px solid var(--color-gray-300)',
-    borderRadius: 'var(--radius-md)',
-    fontSize: '14px',
-    outline: 'none',
-    boxSizing: 'border-box',
-  },
-  button: {
-    width: '100%',
-    padding: '10px 16px',
-    background: 'var(--color-primary)',
-    color: 'var(--color-white)',
-    border: 'none',
-    borderRadius: 'var(--radius-md)',
-    fontSize: '14px',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-    cursor: 'not-allowed',
-  },
-  error: {
-    padding: '10px 12px',
-    background: '#fef2f2',
-    color: '#dc2626',
-    borderRadius: 'var(--radius-md)',
-    fontSize: '13px',
-    marginBottom: '16px',
-    border: '1px solid #fecaca',
-  },
-  field: {
-    marginBottom: '16px',
-  },
-  label: {
-    display: 'block',
-    fontSize: '13px',
-    fontWeight: 600,
-    color: 'var(--color-gray-700)',
-    marginBottom: '4px',
-  },
-  loginLink: {
-    textAlign: 'center',
-    marginTop: '16px',
-    fontSize: '13px',
-    color: 'var(--color-gray-500)',
-  },
-};
+import {
+  AuthShell,
+  fieldLabelStyle,
+  formErrorStyle,
+  submitButtonStyle,
+  textInputStyle,
+} from '../components/ui';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -114,28 +41,37 @@ export default function Register() {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.title}>Cadence</h1>
-        <p style={styles.subtitle}>Create your account</p>
+    <AuthShell>
+      <div className="cadence-auth-form">
+        <p style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-gray-500)', marginBottom: '10px' }}>
+          Start training
+        </p>
+        <h1 style={{ fontSize: '28px', lineHeight: 1.15, fontWeight: 700, marginBottom: '6px' }}>
+          Create your account
+        </h1>
+        <p style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--color-gray-600)', marginBottom: '28px' }}>
+          Set a race date and Cadence writes the weeks between here and there.
+        </p>
 
-        {error && <div style={styles.error}>{error}</div>}
+        {error && <div style={formErrorStyle} role="alert">{error}</div>}
 
         <form onSubmit={handleSubmit}>
-          <div style={styles.field}>
-            <label style={styles.label} htmlFor="name">Name (optional)</label>
+          <div style={{ marginBottom: '16px' }}>
+            <label style={fieldLabelStyle} htmlFor="name">Name <span style={{ color: 'var(--color-gray-400)', fontWeight: 400 }}>(optional)</span></label>
             <input
               id="name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              style={styles.input}
+              autoComplete="name"
+              className="cadence-operate-input"
+              style={textInputStyle}
             />
           </div>
 
-          <div style={styles.field}>
-            <label style={styles.label} htmlFor="email">Email</label>
+          <div style={{ marginBottom: '16px' }}>
+            <label style={fieldLabelStyle} htmlFor="email">Email</label>
             <input
               id="email"
               type="email"
@@ -143,13 +79,15 @@ export default function Register() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
-              style={styles.input}
+              autoComplete="email"
+              className="cadence-operate-input"
+              style={textInputStyle}
               autoFocus
             />
           </div>
 
-          <div style={styles.field}>
-            <label style={styles.label} htmlFor="password">Password</label>
+          <div style={{ marginBottom: '16px' }}>
+            <label style={fieldLabelStyle} htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
@@ -158,12 +96,14 @@ export default function Register() {
               placeholder="At least 8 characters"
               required
               minLength={8}
-              style={styles.input}
+              autoComplete="new-password"
+              className="cadence-operate-input"
+              style={textInputStyle}
             />
           </div>
 
-          <div style={styles.field}>
-            <label style={styles.label} htmlFor="confirmPassword">Confirm password</label>
+          <div style={{ marginBottom: '24px' }}>
+            <label style={fieldLabelStyle} htmlFor="confirmPassword">Confirm password</label>
             <input
               id="confirmPassword"
               type="password"
@@ -171,26 +111,28 @@ export default function Register() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your password"
               required
-              style={styles.input}
+              autoComplete="new-password"
+              className="cadence-operate-input"
+              style={textInputStyle}
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            style={{ ...styles.button, ...(loading ? styles.buttonDisabled : {}) }}
+            style={{ ...submitButtonStyle, ...(loading ? { opacity: 0.6, cursor: 'not-allowed' } : {}) }}
           >
-            {loading ? 'Creating account...' : 'Create account'}
+            {loading ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 
-        <p style={styles.loginLink}>
+        <p style={{ textAlign: 'center', marginTop: '22px', fontSize: '13px', color: 'var(--color-gray-500)' }}>
           Already have an account?{' '}
-          <Link to="/login" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>
+          <Link to="/login" style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none' }}>
             Sign in
           </Link>
         </p>
       </div>
-    </div>
+    </AuthShell>
   );
 }

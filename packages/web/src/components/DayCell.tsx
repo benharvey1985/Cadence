@@ -18,22 +18,23 @@ interface DayCellProps {
 const styles: Record<string, CSSProperties> = {
   cell: {
     border: '1px solid var(--color-gray-200)',
-    borderRadius: 'var(--radius-md)',
+    borderRadius: 'var(--radius-lg)',
     background: 'var(--color-white)',
     minWidth: 0,
     minHeight: '148px',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
+    boxShadow: 'var(--shadow-sm)',
   },
   today: {
     borderColor: 'var(--color-primary)',
-    boxShadow: 'inset 0 0 0 1px var(--color-primary)',
+    boxShadow: 'inset 0 0 0 1px var(--color-primary), var(--shadow-md)',
   },
   header: {
     width: '100%',
     minHeight: '58px',
-    padding: '8px 10px',
+    padding: '12px 12px 10px',
     border: 0,
     borderBottom: '1px solid var(--color-gray-100)',
     background: 'transparent',
@@ -48,17 +49,19 @@ const styles: Record<string, CSSProperties> = {
   },
   dayName: {
     fontSize: '11px',
-    fontWeight: 650,
+    fontWeight: 600,
     textTransform: 'uppercase',
-    letterSpacing: '0.03em',
-    color: 'var(--color-gray-600)',
+    letterSpacing: '0.07em',
+    color: 'var(--color-gray-500)',
   },
   dayNumber: {
-    fontSize: '18px',
-    lineHeight: 1.3,
-    fontWeight: 700,
+    fontSize: '22px',
+    lineHeight: 1.2,
+    fontWeight: 600,
     color: 'var(--color-gray-900)',
+    fontFamily: 'var(--font-mono)',
     fontVariantNumeric: 'tabular-nums',
+    letterSpacing: '-0.03em',
   },
   todayLabel: {
     color: 'var(--color-primary)',
@@ -68,12 +71,13 @@ const styles: Record<string, CSSProperties> = {
     letterSpacing: '0.03em',
   },
   detailsLabel: {
-    color: 'var(--color-gray-600)',
-    fontSize: '10px',
+    color: 'var(--color-gray-500)',
+    fontSize: '11px',
     fontWeight: 600,
+    whiteSpace: 'nowrap',
   },
   workoutList: {
-    padding: '7px',
+    padding: '8px',
     display: 'flex',
     flexDirection: 'column',
     gap: '7px',
@@ -104,7 +108,8 @@ const styles: Record<string, CSSProperties> = {
   },
   rest: {
     padding: '4px 2px',
-    color: 'var(--color-gray-600)',
+    color: 'var(--color-gray-400)',
+    background: 'transparent',
   },
   titleRow: {
     display: 'flex',
@@ -156,10 +161,26 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 650,
     textUnderlineOffset: '3px',
   },
-  freeFormTitle: {
-    fontWeight: 650,
+  freeFormLog: {
+    background: 'var(--color-gray-50)',
+    border: '1px solid var(--color-gray-200)',
+    color: 'var(--color-gray-800)',
+  },
+  freeFormType: {
+    fontWeight: 600,
     fontSize: '11px',
-    color: 'var(--color-gray-600)',
+    color: 'var(--color-primary)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.03em',
+    marginBottom: '2px',
+  },
+  freeFormTitle: {
+    fontWeight: 600,
+    fontSize: '11px',
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: 'var(--color-gray-400)',
+    padding: '2px 2px 0',
   },
   expanded: {
     padding: '10px',
@@ -222,31 +243,43 @@ export function DayCell({
   const detailsId = `day-details-${date}`;
   const dateNumber = date.slice(8, 10);
   const fullDate = formatCalendarDate(date);
+  const hasDetails =
+    freeFormLogs.length > 0 || workouts.some((workout) => workout.workoutType !== 'rest');
+
+  const headerContent = (
+    <span>
+      <span style={{ ...styles.dayName, display: 'block' }}>
+        {dayName}{isToday && <span style={styles.todayLabel}> · Today</span>}
+      </span>
+      <time className="cadence-day-number" style={styles.dayNumber} dateTime={date}>{Number(dateNumber)}</time>
+    </span>
+  );
 
   return (
     <div
+      className={`cadence-day${isToday ? ' is-today' : ''}`}
       style={{ ...styles.cell, ...(isToday ? styles.today : {}) }}
       role="listitem"
       aria-label={`${dayName}, ${fullDate}${isToday ? ', today' : ''}`}
     >
-      <button
-        type="button"
-        style={styles.header}
-        onClick={onToggleExpand}
-        aria-expanded={expanded}
-        aria-controls={detailsId}
-        aria-label={`${expanded ? 'Hide' : 'Show'} details for ${dayName}, ${fullDate}`}
-      >
-        <span>
-          <span style={{ ...styles.dayName, display: 'block' }}>
-            {dayName}{isToday && <span style={styles.todayLabel}> · Today</span>}
-          </span>
-          <time style={styles.dayNumber} dateTime={date}>{Number(dateNumber)}</time>
-        </span>
-        <span style={styles.detailsLabel}>{expanded ? 'Hide' : 'Details'}</span>
-      </button>
+      {hasDetails ? (
+        <button
+          type="button"
+          className="cadence-day-header"
+          style={styles.header}
+          onClick={onToggleExpand}
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          aria-label={`${expanded ? 'Hide' : 'Show'} details for ${dayName}, ${fullDate}`}
+        >
+          {headerContent}
+          <span style={styles.detailsLabel}>{expanded ? 'Hide' : 'Details'}</span>
+        </button>
+      ) : (
+        <div className="cadence-day-header" style={{ ...styles.header, cursor: 'default' }}>{headerContent}</div>
+      )}
 
-      <div style={styles.workoutList}>
+      <div className="cadence-day-body" style={styles.workoutList}>
         {workouts.map((workout) => {
           const isRest = workout.workoutType === 'rest';
           const isPlannedSession = workout.status === 'planned' && !isRest;
@@ -330,9 +363,9 @@ export function DayCell({
 
         {freeFormLogs.length > 0 && <div style={styles.freeFormTitle}>Free-form logs</div>}
         {freeFormLogs.map((log) => (
-          <div key={log.id} style={{ ...styles.workoutItem, ...styles.completed }}>
-            <div style={styles.workoutType}>Free-form</div>
-            <div>{log.distanceKm} km · {log.durationMinutes} min</div>
+          <div key={log.id} style={{ ...styles.workoutItem, ...styles.freeFormLog }}>
+            <div style={styles.freeFormType}>Free-form</div>
+            <div className="cadence-num">{log.distanceKm} km · {log.durationMinutes} min</div>
           </div>
         ))}
 
@@ -342,7 +375,7 @@ export function DayCell({
       </div>
 
       {expanded && (
-        <div id={detailsId} style={styles.expanded}>
+        <div id={detailsId} className="cadence-day-details" style={styles.expanded}>
           {workouts.map((workout) => (
             <div key={workout.id} style={styles.expandedWorkout}>
               <strong>{formatWorkoutType(workout.workoutType)}</strong>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../api/client';
+import { EmptyState, PageHeader } from '../components/ui';
 
 interface UserInfo {
   id: string;
@@ -23,13 +24,6 @@ const containerStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '24px',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '24px',
-  fontWeight: 700,
-  color: 'var(--color-gray-900)',
-  margin: 0,
 };
 
 const loadingStyle: React.CSSProperties = {
@@ -147,11 +141,6 @@ const sendButtonStyle: React.CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-const emptyStyle: React.CSSProperties = {
-  fontSize: '14px',
-  color: 'var(--color-gray-500)',
-};
-
 export default function Friends() {
   const [friends, setFriends] = useState<FriendItem[]>([]);
   const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
@@ -248,7 +237,10 @@ export default function Friends() {
 
   return (
     <div style={containerStyle}>
-      <h1 style={titleStyle}>Friends</h1>
+      <PageHeader
+        title="Friends"
+        description="Follow other runners to see their sessions in your feed."
+      />
 
       {/* Pending Requests */}
       {pendingRequests.length > 0 && (
@@ -287,7 +279,8 @@ export default function Friends() {
         <div style={formStyle}>
           <input
             style={inputStyle}
-            placeholder="Enter user ID to send friend request"
+            placeholder="Runner ID"
+            aria-label="Runner ID"
             value={friendIdInput}
             onChange={(e) => setFriendIdInput(e.target.value)}
           />
@@ -307,9 +300,10 @@ export default function Friends() {
           My Friends ({friends.length})
         </div>
         {friends.length === 0 ? (
-          <div style={emptyStyle}>
-            No friends yet. Send a friend request to get started!
-          </div>
+          <EmptyState
+            title="No friends yet"
+            description="Send a request above to connect with another runner. Their workouts then show up in your feed."
+          />
         ) : (
           friends.map((f) => (
             <div key={f.id} style={friendRowStyle}>

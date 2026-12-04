@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { Card, EmptyState, PageHeader } from '../components/ui';
 
 interface Club {
   id: string;
@@ -23,19 +24,6 @@ const containerStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '24px',
-};
-
-const headerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '24px',
-  fontWeight: 700,
-  color: 'var(--color-gray-900)',
-  margin: 0,
 };
 
 const loadingStyle: React.CSSProperties = {
@@ -222,15 +210,15 @@ export default function Clubs() {
 
   return (
     <div style={containerStyle}>
-      <div style={headerStyle}>
-        <h1 style={titleStyle}>Clubs</h1>
-        <button
-          style={createButtonStyle}
-          onClick={() => setShowForm(!showForm)}
-        >
-          {showForm ? 'Cancel' : 'Create Club'}
-        </button>
-      </div>
+      <PageHeader
+        title="Clubs"
+        description="Train with other runners. Clubs share a feed and a member list."
+        action={
+          <button style={createButtonStyle} onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Cancel' : 'Create Club'}
+          </button>
+        }
+      />
 
       {showForm && (
         <div style={formCardStyle}>
@@ -291,9 +279,12 @@ export default function Clubs() {
           </Link>
         ))}
         {clubs.length === 0 && (
-          <div style={{ color: 'var(--color-gray-500)', fontSize: '14px' }}>
-            No clubs found. Create one to get started!
-          </div>
+          <Card style={{ gridColumn: '1 / -1' }}>
+            <EmptyState
+              title="No clubs yet"
+              description="Start one for your run crew, or ask a friend for an invite to theirs."
+            />
+          </Card>
         )}
       </div>
     </div>

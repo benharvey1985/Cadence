@@ -4,61 +4,67 @@ interface DashboardMetricsProps {
   weeklyTotal: number;
 }
 
-const cardContainerStyle: React.CSSProperties = {
-  display: 'flex',
-  gap: '16px',
-};
-
-const cardStyle: React.CSSProperties = {
-  flex: 1,
-  background: 'var(--color-white)',
-  borderRadius: 'var(--radius-md)',
-  boxShadow: 'var(--shadow-sm)',
-  padding: '20px',
-  textAlign: 'center',
-};
-
 const labelStyle: React.CSSProperties = {
-  fontSize: '13px',
-  color: 'var(--color-gray-600)',
-  fontWeight: 500,
-  marginBottom: '8px',
+  fontSize: '11px',
+  color: 'var(--color-gray-500)',
+  fontWeight: 600,
+  marginBottom: '10px',
   textTransform: 'uppercase',
-  letterSpacing: '0.5px',
+  letterSpacing: '0.08em',
+};
+
+const valueRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'baseline',
+  gap: '6px',
 };
 
 const valueStyle: React.CSSProperties = {
-  fontSize: '28px',
-  fontWeight: 700,
+  fontSize: '34px',
+  fontWeight: 600,
   color: 'var(--color-gray-900)',
-  lineHeight: 1.2,
+  lineHeight: 1,
 };
 
 const unitStyle: React.CSSProperties = {
   fontSize: '13px',
-  color: 'var(--color-gray-600)',
-  fontWeight: 400,
-  marginTop: '4px',
+  color: 'var(--color-gray-500)',
+  fontWeight: 500,
+};
+
+const hintStyle: React.CSSProperties = {
+  marginTop: '8px',
+  fontSize: '12px',
+  lineHeight: 1.4,
+  color: 'var(--color-gray-500)',
 };
 
 export function DashboardMetrics({ monthlyTotal, currentStreak, weeklyTotal }: DashboardMetricsProps) {
+  const stats = [
+    { label: 'Monthly mileage', value: monthlyTotal.toFixed(1), unit: 'km', hint: 'This calendar month' },
+    {
+      label: 'Current streak',
+      value: currentStreak,
+      unit: currentStreak === 1 ? 'day' : 'days',
+      hint: currentStreak > 0 ? 'Consecutive days with a run' : 'Log a run to start one',
+    },
+    { label: 'This week', value: weeklyTotal.toFixed(1), unit: 'km', hint: 'Monday to Sunday' },
+  ];
+
   return (
-    <div style={cardContainerStyle}>
-      <div style={cardStyle}>
-        <div style={labelStyle}>Monthly</div>
-        <div style={valueStyle}>{monthlyTotal.toFixed(1)}</div>
-        <div style={unitStyle}>km</div>
-      </div>
-      <div style={cardStyle}>
-        <div style={labelStyle}>Streak</div>
-        <div style={valueStyle}>{currentStreak}</div>
-        <div style={unitStyle}>days</div>
-      </div>
-      <div style={cardStyle}>
-        <div style={labelStyle}>This Week</div>
-        <div style={valueStyle}>{weeklyTotal.toFixed(1)}</div>
-        <div style={unitStyle}>km</div>
-      </div>
+    <div className="cadence-stat-band">
+      {stats.map((stat) => (
+        <div className="cadence-stat" key={stat.label}>
+          <div style={labelStyle}>{stat.label}</div>
+          <div style={valueRowStyle}>
+            <span className="cadence-num" style={valueStyle}>
+              {stat.value}
+            </span>
+            <span style={unitStyle}>{stat.unit}</span>
+          </div>
+          <div style={hintStyle}>{stat.hint}</div>
+        </div>
+      ))}
     </div>
   );
 }

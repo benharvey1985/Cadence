@@ -142,9 +142,11 @@ const styles: Record<string, CSSProperties> = {
     font: 'inherit',
     fontSize: '14px',
   },
-  inputReadOnly: {
-    background: 'var(--color-gray-50)',
-    color: 'var(--color-gray-600)',
+  dateValue: {
+    color: 'var(--color-gray-900)',
+    fontSize: '14px',
+    lineHeight: 1.5,
+    fontWeight: 500,
   },
   textarea: {
     width: '100%',
@@ -425,17 +427,9 @@ export function BeginnerWorkoutForm({
       </div>
 
       <div style={styles.field}>
-        <label htmlFor={`${id}-date`} style={styles.label}>Scheduled date</label>
-        <input
-          id={`${id}-date`}
-          className="cadence-operate-input"
-          style={{ ...styles.input, ...styles.inputReadOnly, ...disabledStyle }}
-          type="date"
-          value={date}
-          readOnly
-          disabled={submitting}
-        />
-        <span style={styles.help}>{formatCalendarDate(date)} · This planned workout must be logged on its scheduled date.</span>
+        <span style={styles.label}>Scheduled date</span>
+        <p style={styles.dateValue}>{formatCalendarDate(date)}</p>
+        <span style={styles.help}>This planned workout must be logged on its scheduled date.</span>
       </div>
 
       <fieldset
