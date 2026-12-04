@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and getting started
+    url: https://github.com/benharvey1985/Cadence/tree/main/docs
+    about: Install, configure, develop, test and troubleshoot Cadence.
+  - name: Deployment, upgrades and backups
+    url: https://github.com/benharvey1985/Cadence/blob/main/docs/DEPLOYMENT.md
+    about: Docker Compose, migrations, safe upgrades and the restore runbook.
+  - name: Report a security vulnerability
+    url: https://github.com/benharvey1985/Cadence/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue for a security problem.

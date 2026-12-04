@@ -1,0 +1,85 @@
+name: Feature request
+description: Propose a capability or a change to how Cadence works.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cadence is deliberately narrow: self-hosted training plans, workout
+        logging, progress and a small social layer. The strongest requests start
+        from a real training problem, not a comparison with a hosted product.
+
+        For setup or "how do I" questions, start with the documentation links in
+        the issue picker rather than opening a request.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation you are in and why the current behavior is not enough.
+      placeholder: I coach a small club and cannot see who has logged this week's sessions without opening every profile.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What should Cadence do? Keep it concrete enough to discuss.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you tried, or a smaller version that would already help.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest surface. Maintainers refine this with an area label.
+      options:
+        - Web dashboard
+        - Weekly calendar
+        - Training plans and recommendations
+        - Workout logging
+        - Offline sync (mobile)
+        - Mobile app
+        - Authentication and sessions
+        - Clubs, friends, feed or messages
+        - Admin panel
+        - Deployment, Docker or upgrades
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: How would you like to help?
+      description: This is optional and does not decide whether the request is accepted.
+      options:
+        - I can open a pull request
+        - I can test a build
+        - I can help with documentation
+        - I am only suggesting the idea
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find this request.
+          required: true
+        - label: This is one request, not several unrelated ideas in one issue.
+          required: true
+        - label: I have not included secrets or private user data.
+          required: true

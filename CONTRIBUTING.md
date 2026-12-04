@@ -78,21 +78,31 @@ For detailed development instructions, see [docs/DEVELOPMENT.md](docs/DEVELOPMEN
 
 ### Reporting Bugs
 
-If you find a bug, please open a GitHub Issue at <https://github.com/benharvey1985/Cadence/issues> and include:
+Open the [bug report form](https://github.com/benharvey1985/Cadence/issues/new?template=bug_report.yml). The form asks for the smallest reproduction, the Cadence version or commit, the deployment, the browser or device, and any redacted logs. That is the minimum needed to reproduce a self-hosted problem.
 
-- A clear, descriptive title.
-- Steps to reproduce the behavior.
-- Expected behavior versus actual behavior.
-- Screenshots or logs, if applicable.
-- Environment details (Node.js version, operating system, browser if relevant).
+Do not paste passwords, JWT secrets, database URLs, cookies, backups or another user's data. If you think you found a security vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ### Requesting Features
 
-Feature requests are welcome. Open an issue with the following:
+Open the [feature request form](https://github.com/benharvey1985/Cadence/issues/new?template=feature_request.yml). Start from the training or operator problem, describe the smallest solution that would help, and pick the area. Requests are reviewed on fit with the self-hosted, privacy-first scope -- not on how many hosted products already have the feature.
 
-- A clear description of the feature and the problem it solves.
-- Any relevant context or use cases.
-- If possible, a sketch of how the feature might work.
+### Issue Categories
+
+The issue forms apply a type label and `needs-triage` automatically. Maintainers add area labels and move the issue through triage. Keep one type label per issue so searches stay meaningful.
+
+| Label | Meaning |
+| --- | --- |
+| `bug` | Something is broken or behaves differently from the docs. |
+| `enhancement` | A new capability or a change to existing behavior. |
+| `question` | Usage or setup question that does not fit the forms. |
+| `documentation` | Docs are missing, wrong or unclear. |
+| `security` | Non-sensitive hardening work; vulnerabilities go through SECURITY.md. |
+| `needs-triage` | Waiting for a maintainer's first review. |
+| `confirmed-bug` | Reproduced by a maintainer. |
+| `approved-enhancement` / `approved-feature` | Accepted and ready for a contributor. |
+| `good first issue` / `help wanted` | Suitable for a first contribution or open for help. |
+
+Area labels are `frontend`, `backend`, `mobile`, `auth`, `api`, `plans`, `sync` and `deployment`, plus `security` when the issue is about hardening.
 
 ### Submitting Changes
 

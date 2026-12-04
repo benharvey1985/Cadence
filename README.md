@@ -83,6 +83,12 @@ Cadence/
 - [API reference](docs/API.md), [Configuration](docs/CONFIGURATION.md), [Testing](docs/TESTING.md)
 - [Web design system](packages/web/DESIGN.md) — tokens, components and layout rules
 
+## Contributing
+
+Use the issue forms for [bug reports](https://github.com/benharvey1985/Cadence/issues/new?template=bug_report.yml) and [feature requests](https://github.com/benharvey1985/Cadence/issues/new?template=feature_request.yml). They ask for the version, deployment and reproduction detail needed for a self-hosted setup. Development setup, commit conventions and the label taxonomy are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Report vulnerabilities privately through [SECURITY.md](SECURITY.md), never in a public issue.
+
 ## License
 
 MIT — free to use, modify, and distribute.

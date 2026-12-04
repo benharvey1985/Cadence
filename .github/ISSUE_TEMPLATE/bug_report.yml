@@ -1,0 +1,107 @@
+name: Bug report
+description: Something in Cadence behaves differently from what you expected.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Cadence is self-hosted, so the
+        version, deployment and server logs are usually what make a bug
+        reproducible.
+
+        **Do not include passwords, JWT secrets, database URLs, refresh cookies,
+        private user data or an unredacted `.env` file.** If you think you found
+        a security vulnerability, close this and use the private advisory link in
+        the issue picker instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior, including any error message verbatim.
+      placeholder: The Week page shows an empty grid after I log a session...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Number the smallest sequence that reliably reaches the problem.
+      placeholder: |
+        1. Start from a fresh database with `docker compose up -d`
+        2. Register an account and create a Beginner 5K plan
+        3. Log Monday's session as completed
+        4. Open Week
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest surface. Maintainers refine this with an area label.
+      options:
+        - Web dashboard
+        - Weekly calendar
+        - Training plans and recommendations
+        - Workout logging
+        - Offline sync (mobile)
+        - Mobile app (iOS)
+        - Mobile app (Android)
+        - Authentication and sessions
+        - Clubs, friends, feed or messages
+        - Admin panel
+        - Deployment, Docker or upgrades
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Cadence version or commit
+      description: The release tag or commit you are running.
+      placeholder: v1.3 or 42bc1f4
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, device and host
+      description: Browser and OS for the web app, device and OS for mobile, and the host OS for the server.
+      placeholder: Firefox 140 / macOS 15; iPhone 16 / iOS 18; Ubuntu 24.04 host
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Backend logs, browser console output or a screenshot. Redact secrets and personal data.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find the same problem.
+          required: true
+        - label: I removed passwords, tokens, cookies, database URLs and personal data from this report.
+          required: true
+        - label: I am running the latest release, or I have said which version I am on.
+          required: true
