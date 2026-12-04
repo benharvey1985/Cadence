@@ -76,13 +76,13 @@
     {
       "number": "13",
       "name": "Sync correctness",
-      "status": "in_progress"
+      "status": "complete"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 13 (14 of 15 roadmap phases complete) · executing"
+    "label": "Advance to the next step (plan phase 14)",
+    "reason": "Phase 14 (15 of 15 roadmap phases complete) — needs a plan"
   },
-  "updated_at": "2026-12-04T08:35:35.262Z"
+  "updated_at": "2026-12-04T08:43:57.114Z"
 }

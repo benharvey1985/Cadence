@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Hardening II
-current_phase: 13
-current_phase_name: Sync correctness
-status: In progress
-stopped_at: Completed 13-04-PLAN.md
-last_updated: "2026-12-04T08:35:46.196Z"
+current_phase: 14
+current_phase_name: session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
+status: planning
+stopped_at: Phase 13 complete, ready to plan Phase 14
+last_updated: "2026-12-04T08:43:57.095Z"
 last_activity: 2026-12-04
-last_activity_desc: v1.2 created from the ponytail audit findings
-state_head: f46ded04a33117c209a83cf27de3e7f6ce486a18
+last_activity_desc: Phase 13 complete, transitioned to Phase 14
+state_head: dfc52725ac19baa155ad6056121357702960c65f
 progress:
   total_phases: 1
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
   completed_plans: 4
 ---
@@ -40,10 +40,10 @@ progress:
 
 ## Current Position
 
-Phase: 13 — Sync correctness
-Plan: 4 of 4
-Status: In progress — Wave 1 (13-01) and Wave 2 (13-02) complete; Wave 3 next
-Last activity: 2026-12-04 — Completed 13-02-PLAN.md
+Phase: 14 — session & surface hardening — httponly refresh cookie, visibility rules, share index, operator/lean fixes
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-04 — Phase 13 complete, transitioned to Phase 14
 
 ## Performance Metrics
 
@@ -132,7 +132,7 @@ None.
 ## Session Continuity
 
 **Last session:** 2026-12-04T08:35:35.524Z
-**Stopped at:** Completed 13-04-PLAN.md
+**Stopped at:** Phase 13 complete, ready to plan Phase 14
 **Resume file:** None
 
 ### Current Focus
