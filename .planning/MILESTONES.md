@@ -1,5 +1,19 @@
 # Milestones
 
+## v1.3 Interface & release hygiene (Shipped: 2026-12-04)
+
+**Shipped as:** unplanned release — no GSD phase
+**Tag:** `v1.3`
+
+**Key accomplishments:**
+- Rebuilt the web interface around a documented token system (`packages/web/DESIGN.md`): shell-aligned navigation, stat band, labelled charts, responsive week rows, and refreshed plans, auth, and log surfaces.
+- Fixed web session refresh: refresh-token rows are keyed by the JWT `jti` and bootstrap uses the shared single-flight refresh, so a reload no longer revokes the token family.
+- Refreshed the README hero, decision diagram, and dashboard screenshot, and linked the web design system.
+
+No product requirements changed. GSD phases were not used; the release is recorded at milestone level rather than retro-fitted into PLAN/SUMMARY/VERIFICATION artifacts.
+
+---
+
 ## v1.2 Hardening II (Shipped: 2026-12-04)
 
 **Phases completed:** 2 phases, 10 plans, 26 tasks

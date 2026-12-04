@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v1.2 — Hardening II",
+  "milestone": "v1.3 — Interface & release hygiene",
   "phases": [
     {
       "number": "1",
@@ -85,9 +85,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-new-milestone",
+    "label": "Start next milestone",
+    "reason": "v1.3 shipped; no active milestone"
   },
-  "updated_at": "2026-12-04T10:48:42.462Z"
+  "updated_at": "2026-12-04T15:52:25.000Z"
 }

@@ -7,6 +7,7 @@
 - ✅ **v1.0 MVP** — Phases 1-7 (shipped 2026-07-18) — [archive](.planning/milestones/1.0-ROADMAP.md)
 - ✅ **v1.1 Hardening & Depth** — Phases 8-12.1 (shipped 2026-12-04) — [archive](.planning/milestones/v1.1-ROADMAP.md)
 - ✅ **v1.2 Hardening II** — Phases 13-14 (shipped 2026-12-04) — [archive](.planning/milestones/v1.2-ROADMAP.md)
+- ✅ **v1.3 Interface & release hygiene** — unplanned release (shipped 2026-12-04) — [release notes](.planning/MILESTONES.md)
 
 ## Phases
 

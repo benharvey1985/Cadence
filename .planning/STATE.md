@@ -1,32 +1,31 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.2
-milestone_name: Hardening II
+milestone: v1.3
+milestone_name: Interface & release hygiene
 status: Awaiting next milestone
-stopped_at: Phase 14 complete — all phases complete
-last_updated: "2026-12-04T10:48:42.448Z"
+stopped_at: v1.3 shipped — unplanned release, no phase
+last_updated: "2026-12-04T15:52:25.000Z"
 last_activity: 2026-12-04
-last_activity_desc: Milestone v1.2 completed and archived
-state_head: 321fa95b572324b01e7090b4298a8356953751b1
+last_activity_desc: v1.3 shipped — web redesign, refresh fix, README
+state_head: 42bc1f472cf508fd6bb0c1722bc5040a33a6a067
 progress:
-  total_phases: 2
-  completed_phases: 1
-  total_plans: 10
-  completed_plans: 10
-current_phase: 14
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # STATE: Cadence
 
 **Last updated:** 2026-12-04
-**Current state:** v1.2 — Phase 13 executing; Waves 1–2 (13-01, 13-02) complete, Wave 3 next
+**Current state:** v1.3 shipped — awaiting the next milestone
 
 ---
 
 ## Project Reference
 
 **Core value:** Runners can create a training plan, log their workouts, and see their progress — all self-hosted, all private, all free.
-**Milestone:** v1.1 Hardening & Depth — Phases 8–11 complete; Phase 12 executed · MIT license
+**Milestone:** v1.3 Interface & release hygiene — unplanned release, no GSD phase · MIT license
 
 ### Key Constraints
 
@@ -39,12 +38,14 @@ current_phase: 14
 
 ## Current Position
 
-Phase: Milestone v1.2 complete
+Phase: —
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.2 completed and archived
+Last activity: 2026-12-04 — v1.3 shipped (web redesign, refresh fix, README)
 
 ## Performance Metrics
+
+*v1.1 close-out metrics retained for history; v1.3 added no phases.*
 
 | Metric | Value |
 |--------|-------|
@@ -53,7 +54,7 @@ Last activity: 2026-12-04 — Milestone v1.2 completed and archived
 | **v1.1 phases planned** | 1/6 |
 | **Plans completed (v1.1)** | 26 |
 | **Plans created (v1.1)** | 26 |
-| **Tests passing (v1.0 baseline)** | 229 |
+| **Tests passing (current)** | 639 backend · 11 web |
 | **Source files** | 166 |
 | Phase 10 P01 | 6min | 4 tasks | 10 files |
 | Phase 10 P02 | 12min | 2 tasks | 5 files |
@@ -92,7 +93,7 @@ Last activity: 2026-12-04 — Milestone v1.2 completed and archived
 
 ### Active Decisions
 
-All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisions with ✓ Good outcomes). No open decisions — v1.1 scope confirmed (hardening, runner features, plan engine v2, ops).
+All decisions from v1.0 documented in PROJECT.md Key Decisions table (33 decisions with ✓ Good outcomes). No open decisions — v1.3 shipped as an unplanned release; the next milestone is not defined.
 
 - [Phase 10]: Migration 0004 adds plans race-time/provenance columns and a unique milestone_celebrations ledger — additive and nullable; matches the plan threat register
 - [Phase 10]: Projection uses Riegel 1.06 on the longest eligible run with explicit insufficiency gates — deterministic and testable via pinned asOfDate
@@ -136,26 +137,26 @@ None.
 
 ## Session Continuity
 
-**Last session:** 2026-12-04T10:37:43.065Z
-**Stopped at:** Phase 14 complete — all phases complete
+**Last session:** 2026-12-04T15:52:25.000Z
+**Stopped at:** v1.3 shipped — unplanned release, no GSD phase
 **Resume file:** None
 
 ### Current Focus
 
-Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts/upgrade.sh` with `.upgrade-state.json`, public `/api/metrics`, health `mode`, pino dual-write/rotation, and docs that name exactly those commands. All 7 plans have summaries; next is verification.
+v1.3 is shipped and tagged: web redesign, refresh-token fix, and README refresh. No active GSD milestone; the next step is defining one.
 
 ### Next Actions
 
-1. Verify Phase 12 (`/gsd-verify-work 12`) — plans are executed but no `12-VERIFICATION.md` exists yet
-2. Then the v1.1 milestone audit/ship path
+1. Run `/gsd-new-milestone` to scope the next milestone
+2. Decide whether the next milestone covers web performance (single ~814 kB bundle) or mobile depth
 
 ### Environment Notes
 
 - Working directory: `/Users/benharvey/Desktop/Desktop - Ben’s Mac mini/CodeProjects/Testing/Cadence`
-- Backend tests: `cd packages/backend && npx vitest run` (584 passed / 52 skipped)
+- Backend tests: `cd packages/backend && npx vitest run` (639 passed / 85 skipped)
 - Migration matrix: `RUN_DB_TESTS=1 npx vitest run src/tests/migration.integration.test.ts` (PG17 via `cadence-db-1`)
-- Web verification: `npm run typecheck -w packages/web && npm run build -w packages/web`
-- Date: 2026-12-03
+- Web verification: `cd packages/web && npx tsc -b && npx vitest run && npm run build`
+- Date: 2026-12-04
 
 ---
 
@@ -211,3 +212,4 @@ Phase 12 execution is complete: restore prepare + `scripts/restore.sh`, `scripts
 ## Operator Next Steps
 
 - Start the next milestone with /gsd-new-milestone
+- [v1.3]: Shipped as an unplanned release and recorded at milestone level; no PLAN/SUMMARY/VERIFICATION artifacts were fabricated to satisfy the CI gate.

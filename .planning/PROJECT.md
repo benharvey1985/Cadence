@@ -15,6 +15,8 @@ Deployment hardened (single non-root image, Compose health gating, 503 readiness
 
 **Shipped:** v1.2 Hardening II (2026-12-04) — 2 phases, 7 plans. Offline sync is now correct (tombstones, delta cursor, created vs updated), sessions use an httpOnly refresh cookie, visibility rules are enforced in SQL, sharing is race-free, operators get a deterministic upgrade image and a container-only restore path, and the remaining lean findings are closed.
 
+**Shipped:** v1.3 Interface & release hygiene (2026-12-04) — unplanned release, no GSD phase. The web interface was rebuilt around `packages/web/DESIGN.md`, the refresh-token reuse bug was fixed, and the README was refreshed. No product requirements changed.
+
 **Next Milestone Goals:** not yet defined. Run `/gsd-new-milestone`.
 
 ## Requirements
