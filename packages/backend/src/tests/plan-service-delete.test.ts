@@ -16,7 +16,12 @@ function setupDeleteTransaction(options: {
   lockError?: unknown;
   deletedPlan?: { id: string };
 } = {}) {
-  const selectQueue: unknown[] = [options.ownedPlan === undefined ? { id: 'plan-1' } : options.ownedPlan, options.v1Log];
+  const selectQueue: unknown[] = [
+    options.ownedPlan === undefined ? { id: 'plan-1' } : options.ownedPlan,
+    options.v1Log,
+    [], // plan weeks
+    [], // plan workouts (skipped when there are no weeks)
+  ];
   const selectBuilders: Array<{ forUpdate: ReturnType<typeof vi.fn> }> = [];
   const tx = {
     execute: vi.fn(async () => []),
@@ -32,10 +37,14 @@ function setupDeleteTransaction(options: {
         where: () => builder,
         limit: async () => [result],
         for: forUpdate,
+        then: (resolve: (rows: unknown[]) => unknown) => resolve(Array.isArray(result) ? result : [result]),
       };
       selectBuilders.push({ forUpdate });
       return builder;
     }),
+    insert: vi.fn(() => ({
+      values: () => ({ onConflictDoUpdate: async () => undefined }),
+    })),
     delete: vi.fn(() => ({
       where: () => ({
         returning: async () => {
